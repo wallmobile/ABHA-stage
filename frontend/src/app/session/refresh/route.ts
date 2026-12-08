@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { API_URL, clearSession, getRefreshToken, setSession, type TokenPair } from '@/lib/session';
+import { refreshOnce } from '@/lib/refresh';
+import { clearSession, getRefreshToken, setSession } from '@/lib/session';
 
 // Rotates the session cookies, then returns the user to where they were.
 export async function GET(req: NextRequest) {
@@ -9,16 +10,13 @@ export async function GET(req: NextRequest) {
 
   const refreshToken = await getRefreshToken();
   if (refreshToken) {
-    const res = await fetch(`${API_URL}/api/v1/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
-      cache: 'no-store',
-    });
-    if (res.ok) {
-      await setSession((await res.json()) as TokenPair);
+    const outcome = await refreshOnce(refreshToken);
+    if (outcome.kind === 'ok') {
+      await setSession(outcome.pair);
       return NextResponse.redirect(new URL(safeNext, req.url));
     }
+    // Keep the cookies: the session may well be fine once the server is reachable again.
+    if (outcome.kind === 'unavailable') return NextResponse.redirect(new URL('/login?error=unavailable', req.url));
   }
   await clearSession();
   return NextResponse.redirect(new URL('/login?error=expired', req.url));

@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The password comes from the committed, test-only .env.test so there is one source of truth.
+      - name: Start PostgreSQL
+        run: |
+          PW=$(grep '^DATABASE_URL=' backend/.env.test | sed -E 's#.*://[^:]+:([^@]+)@.*#\1#')
+          docker run -d --name pg -e POSTGRES_USER=hms -e POSTGRES_PASSWORD="$PW" -e POSTGRES_DB=hms_test -p 54329:5432 postgres:17
+          for i in $(seq 1 60); do docker exec pg pg_isready -h 127.0.0.1 -U hms -d hms_test && exit 0; sleep 1; done
+          exit 1
+      - run: npx prisma generate
+        working-directory: backend
+      - run: npm run typecheck -w @hms/backend
+      - run: npm run build -w @hms/backend
+      # Applies every migration to an empty database, then runs unit and end-to-end tests.
+      - run: npm test -w @hms/backend
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck -w @hms/frontend
+      - run: npm test -w @hms/frontend
+      - run: npm run build -w @hms/frontend
+
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck -w @hms/mobile-app
+      - run: npm test -w @hms/mobile-app -- --ci

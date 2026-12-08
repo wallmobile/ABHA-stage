@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { API_URL, clearSession, getAccessToken, getRefreshToken, setSession, type TokenPair } from '@/lib/session';
+import { refreshOnce } from '@/lib/refresh';
+import { API_URL, clearSession, getAccessToken, getRefreshToken, setSession } from '@/lib/session';
 
 /**
  * Same-origin proxy between the browser and the API. The browser never sees a token: they live in
@@ -12,22 +13,22 @@ const ALLOWED = new RegExp(
 );
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
-async function refresh(): Promise<string | null> {
+/** Returns a new access token, or the response to send when there is none. */
+async function refresh(): Promise<string | NextResponse> {
+  const unauthorized = () => NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
   const refreshToken = await getRefreshToken();
-  if (!refreshToken) return null;
-  const res = await fetch(`${API_URL}/api/v1/auth/refresh`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refreshToken }),
-    cache: 'no-store',
-  });
-  if (!res.ok) {
-    await clearSession();
-    return null;
+  if (!refreshToken) return unauthorized();
+  const outcome = await refreshOnce(refreshToken);
+  if (outcome.kind === 'unavailable') {
+    // Not a 401: the browser would treat that as "signed out".
+    return NextResponse.json({ message: 'The server is busy. Please try again.' }, { status: 503 });
   }
-  const pair = (await res.json()) as TokenPair;
-  await setSession(pair);
-  return pair.accessToken;
+  if (outcome.kind === 'rejected') {
+    await clearSession();
+    return unauthorized();
+  }
+  await setSession(outcome.pair);
+  return outcome.pair.accessToken;
 }
 
 async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
@@ -56,15 +57,14 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
       cache: 'no-store',
     });
 
-  let token = (await getAccessToken()) ?? (await refresh());
-  if (!token) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const token = (await getAccessToken()) ?? (await refresh());
+  if (token instanceof NextResponse) return token;
 
   let upstream = await call(token);
   if (upstream.status === 401) {
     const renewed = await refresh();
-    if (!renewed) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-    token = renewed;
-    upstream = await call(token);
+    if (renewed instanceof NextResponse) return renewed;
+    upstream = await call(renewed);
   }
 
   const text = await upstream.text();

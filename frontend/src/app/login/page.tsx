@@ -27,6 +27,7 @@ const MESSAGES: Record<string, string> = {
   invalid: 'Sign in failed. Check your hospital code, email and password.',
   rate: 'Too many attempts. Please wait a minute and try again.',
   expired: 'Your session has ended. Please sign in again.',
+  unavailable: 'The server could not be reached. Please try again in a minute.',
 };
 
 const BRAND = process.env.NEXT_PUBLIC_BRAND_NAME ?? 'MediCare+';
