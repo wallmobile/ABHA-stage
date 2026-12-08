@@ -56,6 +56,10 @@ Internal routes are under `/api/v1/abdm`. ABDM paths are under `/abha/api/v3` un
 
 Scan and Register processing runs through a PostgreSQL job queue (`backend/src/jobs/`): saved with the callback in one transaction, retried with backoff (3 attempts), safe across restarts and several API instances. Payloads hold record ids only. `JOBS_ENABLED=false` stops an instance from running jobs. There is no screen for failed jobs and finished rows are not purged yet.
 
+## Communication mobile (`CRT_ABHA_108`, `109`)
+
+A mobile other than the Aadhaar-linked one must be verified by OTP before the ABHA address, card or patient link are available. Only UIDAI and ABDM hold the full Aadhaar-linked number. NHA's collection says the `mobile` sent to `enrol/byAadhaar` is linked to the ABHA when it is the Aadhaar-linked one, otherwise it needs its own OTP, so the answer is read from ABDM: the Aadhaar OTP message must name a masked mobile ending in the entered digits, and the mobile ABDM put on the new ABHA (enrolment response and account profile) must be the entered one. A full number is compared in full (`exact`); a masked one only by its last digits (`last-digits`). Anything missing or different asks for the OTP. The result is in the audit log. **Confirm in the sandbox whether ABDM returns the linked mobile in full or masked**: if masked, a different number with the same last digits would not be caught. If the OTP cannot be completed, the ABHA already exists at ABDM: verify it later as an existing ABHA.
+
 ## Stored data
 
 Encrypted (AES-256-GCM): ABHA numbers, ABHA addresses, verified and shared profiles, ABDM user tokens. Matching uses keyed hashes. Aadhaar numbers, OTPs, photos and gateway tokens are not stored. `AbdmLog` holds metadata only. Patient name, phone and address stay unencrypted in `Patient`, as before.
@@ -65,7 +69,6 @@ Encrypted (AES-256-GCM): ABHA numbers, ABHA addresses, verified and shared profi
 | Cases | Gap |
 |---|---|
 | `VRFY_ABHA_101`, `201` | Offer to update the ABHA mobile when it differs from the hospital record |
-| `CRT_ABHA_108`, `109` | Verifying a different communication mobile is offered but not enforced |
 
 Mandatory for government entities only, not built: demographic authentication (`CRT_ABHA_301`–`309`). Optional, not built: biometric, face and driving licence enrolment; consent in other languages; ABHA QR reading.
 

@@ -29,11 +29,13 @@ export type AggregateAbhaSession = {
 export type AbhaSessionAvgAggregateOutputType = {
   resendCount: number | null
   attempts: number | null
+  mobileResends: number | null
 }
 
 export type AbhaSessionSumAggregateOutputType = {
   resendCount: number | null
   attempts: number | null
+  mobileResends: number | null
 }
 
 export type AbhaSessionMinAggregateOutputType = {
@@ -58,6 +60,10 @@ export type AbhaSessionMinAggregateOutputType = {
   userTokenEnc: string | null
   tokenExpiresAt: Date | null
   mobileTxnId: string | null
+  mobileRequired: boolean | null
+  mobileEnc: string | null
+  mobileOtpSentAt: Date | null
+  mobileResends: number | null
   verifiedAt: Date | null
   patientId: string | null
   createdAt: Date | null
@@ -86,6 +92,10 @@ export type AbhaSessionMaxAggregateOutputType = {
   userTokenEnc: string | null
   tokenExpiresAt: Date | null
   mobileTxnId: string | null
+  mobileRequired: boolean | null
+  mobileEnc: string | null
+  mobileOtpSentAt: Date | null
+  mobileResends: number | null
   verifiedAt: Date | null
   patientId: string | null
   createdAt: Date | null
@@ -115,6 +125,10 @@ export type AbhaSessionCountAggregateOutputType = {
   tokenExpiresAt: number
   consent: number
   mobileTxnId: number
+  mobileRequired: number
+  mobileEnc: number
+  mobileOtpSentAt: number
+  mobileResends: number
   verifiedAt: number
   patientId: number
   createdAt: number
@@ -126,11 +140,13 @@ export type AbhaSessionCountAggregateOutputType = {
 export type AbhaSessionAvgAggregateInputType = {
   resendCount?: true
   attempts?: true
+  mobileResends?: true
 }
 
 export type AbhaSessionSumAggregateInputType = {
   resendCount?: true
   attempts?: true
+  mobileResends?: true
 }
 
 export type AbhaSessionMinAggregateInputType = {
@@ -155,6 +171,10 @@ export type AbhaSessionMinAggregateInputType = {
   userTokenEnc?: true
   tokenExpiresAt?: true
   mobileTxnId?: true
+  mobileRequired?: true
+  mobileEnc?: true
+  mobileOtpSentAt?: true
+  mobileResends?: true
   verifiedAt?: true
   patientId?: true
   createdAt?: true
@@ -183,6 +203,10 @@ export type AbhaSessionMaxAggregateInputType = {
   userTokenEnc?: true
   tokenExpiresAt?: true
   mobileTxnId?: true
+  mobileRequired?: true
+  mobileEnc?: true
+  mobileOtpSentAt?: true
+  mobileResends?: true
   verifiedAt?: true
   patientId?: true
   createdAt?: true
@@ -212,6 +236,10 @@ export type AbhaSessionCountAggregateInputType = {
   tokenExpiresAt?: true
   consent?: true
   mobileTxnId?: true
+  mobileRequired?: true
+  mobileEnc?: true
+  mobileOtpSentAt?: true
+  mobileResends?: true
   verifiedAt?: true
   patientId?: true
   createdAt?: true
@@ -328,6 +356,10 @@ export type AbhaSessionGroupByOutputType = {
   tokenExpiresAt: Date | null
   consent: runtime.JsonValue | null
   mobileTxnId: string | null
+  mobileRequired: boolean
+  mobileEnc: string | null
+  mobileOtpSentAt: Date | null
+  mobileResends: number
   verifiedAt: Date | null
   patientId: string | null
   createdAt: Date
@@ -380,6 +412,10 @@ export type AbhaSessionWhereInput = {
   tokenExpiresAt?: Prisma.DateTimeNullableFilter<"AbhaSession"> | Date | string | null
   consent?: Prisma.JsonNullableFilter<"AbhaSession">
   mobileTxnId?: Prisma.StringNullableFilter<"AbhaSession"> | string | null
+  mobileRequired?: Prisma.BoolFilter<"AbhaSession"> | boolean
+  mobileEnc?: Prisma.StringNullableFilter<"AbhaSession"> | string | null
+  mobileOtpSentAt?: Prisma.DateTimeNullableFilter<"AbhaSession"> | Date | string | null
+  mobileResends?: Prisma.IntFilter<"AbhaSession"> | number
   verifiedAt?: Prisma.DateTimeNullableFilter<"AbhaSession"> | Date | string | null
   patientId?: Prisma.UuidNullableFilter<"AbhaSession"> | string | null
   createdAt?: Prisma.DateTimeFilter<"AbhaSession"> | Date | string
@@ -409,6 +445,10 @@ export type AbhaSessionOrderByWithRelationInput = {
   tokenExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   consent?: Prisma.SortOrderInput | Prisma.SortOrder
   mobileTxnId?: Prisma.SortOrderInput | Prisma.SortOrder
+  mobileRequired?: Prisma.SortOrder
+  mobileEnc?: Prisma.SortOrderInput | Prisma.SortOrder
+  mobileOtpSentAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  mobileResends?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   patientId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -441,6 +481,10 @@ export type AbhaSessionWhereUniqueInput = Prisma.AtLeast<{
   tokenExpiresAt?: Prisma.DateTimeNullableFilter<"AbhaSession"> | Date | string | null
   consent?: Prisma.JsonNullableFilter<"AbhaSession">
   mobileTxnId?: Prisma.StringNullableFilter<"AbhaSession"> | string | null
+  mobileRequired?: Prisma.BoolFilter<"AbhaSession"> | boolean
+  mobileEnc?: Prisma.StringNullableFilter<"AbhaSession"> | string | null
+  mobileOtpSentAt?: Prisma.DateTimeNullableFilter<"AbhaSession"> | Date | string | null
+  mobileResends?: Prisma.IntFilter<"AbhaSession"> | number
   verifiedAt?: Prisma.DateTimeNullableFilter<"AbhaSession"> | Date | string | null
   patientId?: Prisma.UuidNullableFilter<"AbhaSession"> | string | null
   createdAt?: Prisma.DateTimeFilter<"AbhaSession"> | Date | string
@@ -470,6 +514,10 @@ export type AbhaSessionOrderByWithAggregationInput = {
   tokenExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   consent?: Prisma.SortOrderInput | Prisma.SortOrder
   mobileTxnId?: Prisma.SortOrderInput | Prisma.SortOrder
+  mobileRequired?: Prisma.SortOrder
+  mobileEnc?: Prisma.SortOrderInput | Prisma.SortOrder
+  mobileOtpSentAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  mobileResends?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   patientId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -507,6 +555,10 @@ export type AbhaSessionScalarWhereWithAggregatesInput = {
   tokenExpiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"AbhaSession"> | Date | string | null
   consent?: Prisma.JsonNullableWithAggregatesFilter<"AbhaSession">
   mobileTxnId?: Prisma.StringNullableWithAggregatesFilter<"AbhaSession"> | string | null
+  mobileRequired?: Prisma.BoolWithAggregatesFilter<"AbhaSession"> | boolean
+  mobileEnc?: Prisma.StringNullableWithAggregatesFilter<"AbhaSession"> | string | null
+  mobileOtpSentAt?: Prisma.DateTimeNullableWithAggregatesFilter<"AbhaSession"> | Date | string | null
+  mobileResends?: Prisma.IntWithAggregatesFilter<"AbhaSession"> | number
   verifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"AbhaSession"> | Date | string | null
   patientId?: Prisma.UuidNullableWithAggregatesFilter<"AbhaSession"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"AbhaSession"> | Date | string
@@ -536,6 +588,10 @@ export type AbhaSessionCreateInput = {
   tokenExpiresAt?: Date | string | null
   consent?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mobileTxnId?: string | null
+  mobileRequired?: boolean
+  mobileEnc?: string | null
+  mobileOtpSentAt?: Date | string | null
+  mobileResends?: number
   verifiedAt?: Date | string | null
   patientId?: string | null
   createdAt?: Date | string
@@ -565,6 +621,10 @@ export type AbhaSessionUncheckedCreateInput = {
   tokenExpiresAt?: Date | string | null
   consent?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mobileTxnId?: string | null
+  mobileRequired?: boolean
+  mobileEnc?: string | null
+  mobileOtpSentAt?: Date | string | null
+  mobileResends?: number
   verifiedAt?: Date | string | null
   patientId?: string | null
   createdAt?: Date | string
@@ -594,6 +654,10 @@ export type AbhaSessionUpdateInput = {
   tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   consent?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mobileTxnId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mobileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mobileEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mobileOtpSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mobileResends?: Prisma.IntFieldUpdateOperationsInput | number
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   patientId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -623,6 +687,10 @@ export type AbhaSessionUncheckedUpdateInput = {
   tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   consent?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mobileTxnId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mobileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mobileEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mobileOtpSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mobileResends?: Prisma.IntFieldUpdateOperationsInput | number
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   patientId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -652,6 +720,10 @@ export type AbhaSessionCreateManyInput = {
   tokenExpiresAt?: Date | string | null
   consent?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mobileTxnId?: string | null
+  mobileRequired?: boolean
+  mobileEnc?: string | null
+  mobileOtpSentAt?: Date | string | null
+  mobileResends?: number
   verifiedAt?: Date | string | null
   patientId?: string | null
   createdAt?: Date | string
@@ -681,6 +753,10 @@ export type AbhaSessionUpdateManyMutationInput = {
   tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   consent?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mobileTxnId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mobileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mobileEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mobileOtpSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mobileResends?: Prisma.IntFieldUpdateOperationsInput | number
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   patientId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -710,6 +786,10 @@ export type AbhaSessionUncheckedUpdateManyInput = {
   tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   consent?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mobileTxnId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mobileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mobileEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mobileOtpSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mobileResends?: Prisma.IntFieldUpdateOperationsInput | number
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   patientId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -739,6 +819,10 @@ export type AbhaSessionCountOrderByAggregateInput = {
   tokenExpiresAt?: Prisma.SortOrder
   consent?: Prisma.SortOrder
   mobileTxnId?: Prisma.SortOrder
+  mobileRequired?: Prisma.SortOrder
+  mobileEnc?: Prisma.SortOrder
+  mobileOtpSentAt?: Prisma.SortOrder
+  mobileResends?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrder
   patientId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -748,6 +832,7 @@ export type AbhaSessionCountOrderByAggregateInput = {
 export type AbhaSessionAvgOrderByAggregateInput = {
   resendCount?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
+  mobileResends?: Prisma.SortOrder
 }
 
 export type AbhaSessionMaxOrderByAggregateInput = {
@@ -772,6 +857,10 @@ export type AbhaSessionMaxOrderByAggregateInput = {
   userTokenEnc?: Prisma.SortOrder
   tokenExpiresAt?: Prisma.SortOrder
   mobileTxnId?: Prisma.SortOrder
+  mobileRequired?: Prisma.SortOrder
+  mobileEnc?: Prisma.SortOrder
+  mobileOtpSentAt?: Prisma.SortOrder
+  mobileResends?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrder
   patientId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -800,6 +889,10 @@ export type AbhaSessionMinOrderByAggregateInput = {
   userTokenEnc?: Prisma.SortOrder
   tokenExpiresAt?: Prisma.SortOrder
   mobileTxnId?: Prisma.SortOrder
+  mobileRequired?: Prisma.SortOrder
+  mobileEnc?: Prisma.SortOrder
+  mobileOtpSentAt?: Prisma.SortOrder
+  mobileResends?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrder
   patientId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -809,6 +902,7 @@ export type AbhaSessionMinOrderByAggregateInput = {
 export type AbhaSessionSumOrderByAggregateInput = {
   resendCount?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
+  mobileResends?: Prisma.SortOrder
 }
 
 export type EnumAbhaSessionPurposeFieldUpdateOperationsInput = {
@@ -844,6 +938,10 @@ export type AbhaSessionSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   tokenExpiresAt?: boolean
   consent?: boolean
   mobileTxnId?: boolean
+  mobileRequired?: boolean
+  mobileEnc?: boolean
+  mobileOtpSentAt?: boolean
+  mobileResends?: boolean
   verifiedAt?: boolean
   patientId?: boolean
   createdAt?: boolean
@@ -873,6 +971,10 @@ export type AbhaSessionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   tokenExpiresAt?: boolean
   consent?: boolean
   mobileTxnId?: boolean
+  mobileRequired?: boolean
+  mobileEnc?: boolean
+  mobileOtpSentAt?: boolean
+  mobileResends?: boolean
   verifiedAt?: boolean
   patientId?: boolean
   createdAt?: boolean
@@ -902,6 +1004,10 @@ export type AbhaSessionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   tokenExpiresAt?: boolean
   consent?: boolean
   mobileTxnId?: boolean
+  mobileRequired?: boolean
+  mobileEnc?: boolean
+  mobileOtpSentAt?: boolean
+  mobileResends?: boolean
   verifiedAt?: boolean
   patientId?: boolean
   createdAt?: boolean
@@ -931,13 +1037,17 @@ export type AbhaSessionSelectScalar = {
   tokenExpiresAt?: boolean
   consent?: boolean
   mobileTxnId?: boolean
+  mobileRequired?: boolean
+  mobileEnc?: boolean
+  mobileOtpSentAt?: boolean
+  mobileResends?: boolean
   verifiedAt?: boolean
   patientId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type AbhaSessionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tenantId" | "facilityId" | "createdById" | "purpose" | "method" | "environment" | "status" | "txnId" | "otpSentAt" | "expiresAt" | "resendCount" | "attempts" | "message" | "failureCode" | "isNew" | "identifierEnc" | "profileEnc" | "userTokenEnc" | "tokenExpiresAt" | "consent" | "mobileTxnId" | "verifiedAt" | "patientId" | "createdAt" | "updatedAt", ExtArgs["result"]["abhaSession"]>
+export type AbhaSessionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tenantId" | "facilityId" | "createdById" | "purpose" | "method" | "environment" | "status" | "txnId" | "otpSentAt" | "expiresAt" | "resendCount" | "attempts" | "message" | "failureCode" | "isNew" | "identifierEnc" | "profileEnc" | "userTokenEnc" | "tokenExpiresAt" | "consent" | "mobileTxnId" | "mobileRequired" | "mobileEnc" | "mobileOtpSentAt" | "mobileResends" | "verifiedAt" | "patientId" | "createdAt" | "updatedAt", ExtArgs["result"]["abhaSession"]>
 
 export type $AbhaSessionPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "AbhaSession"
@@ -965,6 +1075,13 @@ export type $AbhaSessionPayload<ExtArgs extends runtime.Types.Extensions.Interna
     tokenExpiresAt: Date | null
     consent: runtime.JsonValue | null
     mobileTxnId: string | null
+    /**
+     * Enrolment only: the communication mobile differs from the Aadhaar one and still needs its OTP.
+     */
+    mobileRequired: boolean
+    mobileEnc: string | null
+    mobileOtpSentAt: Date | null
+    mobileResends: number
     verifiedAt: Date | null
     patientId: string | null
     createdAt: Date
@@ -1414,6 +1531,10 @@ export interface AbhaSessionFieldRefs {
   readonly tokenExpiresAt: Prisma.FieldRef<"AbhaSession", 'DateTime'>
   readonly consent: Prisma.FieldRef<"AbhaSession", 'Json'>
   readonly mobileTxnId: Prisma.FieldRef<"AbhaSession", 'String'>
+  readonly mobileRequired: Prisma.FieldRef<"AbhaSession", 'Boolean'>
+  readonly mobileEnc: Prisma.FieldRef<"AbhaSession", 'String'>
+  readonly mobileOtpSentAt: Prisma.FieldRef<"AbhaSession", 'DateTime'>
+  readonly mobileResends: Prisma.FieldRef<"AbhaSession", 'Int'>
   readonly verifiedAt: Prisma.FieldRef<"AbhaSession", 'DateTime'>
   readonly patientId: Prisma.FieldRef<"AbhaSession", 'String'>
   readonly createdAt: Prisma.FieldRef<"AbhaSession", 'DateTime'>

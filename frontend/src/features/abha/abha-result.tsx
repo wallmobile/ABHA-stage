@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/form';
@@ -99,46 +99,90 @@ function AddressStep({ session, onUpdated }: { session: AbhaSession; onUpdated: 
   );
 }
 
-/** Enrolment only: a communication mobile different from the Aadhaar one is verified by its own OTP. */
+/** Enrolment only: a communication mobile different from the Aadhaar one must be verified by its own OTP. */
 function MobileStep({ session, onUpdated }: { session: AbhaSession; onUpdated: (s: AbhaSession) => void }) {
   const toast = useToast();
-  const [mobile, setMobile] = useState('');
+  const required = session.mobileVerificationRequired;
+  const [mobile, setMobile] = useState(session.pendingMobile ?? '');
   const [otp, setOtp] = useState('');
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<{ mobile: string; resendsLeft: number; resendAvailableAt: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const wait = sent ? Math.max(0, Math.ceil((new Date(sent.resendAvailableAt).getTime() - now) / 1000)) : 0;
+
   const send = useMutation({
-    mutationFn: () => apiRequest<{ message: string }>(`abdm/enrol/${session.id}/mobile/otp`, { method: 'POST', body: { mobile } }),
+    mutationFn: () =>
+      apiRequest<{ message: string; resendsLeft: number; resendAvailableAt: string }>(`abdm/enrol/${session.id}/mobile/otp`, {
+        method: 'POST', body: { mobile },
+      }),
     onSuccess: (r) => {
-      setSent(true);
+      setError(null);
+      setSent({ mobile, resendsLeft: r.resendsLeft, resendAvailableAt: r.resendAvailableAt });
       toast.success(r.message);
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => setError(e.message),
   });
   const confirm = useMutation({
-    mutationFn: () => apiRequest<AbhaSession>(`abdm/enrol/${session.id}/mobile/verify`, { method: 'POST', body: { mobile, otp } }),
+    mutationFn: () => apiRequest<AbhaSession>(`abdm/enrol/${session.id}/mobile/verify`, { method: 'POST', body: { mobile: sent!.mobile, otp } }),
     onSuccess: (s) => {
       toast.success('Mobile number verified');
-      setSent(false);
+      setSent(null);
+      setOtp('');
+      setError(null);
       onUpdated(s);
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => setError(e.message),
   });
-  return (
-    <details className="rounded-lg border border-line p-4 text-sm">
-      <summary className="cursor-pointer font-medium">Verify a different communication mobile</summary>
-      <div className="mt-3 flex flex-wrap items-end gap-2">
+
+  const body = (
+    <div className="mt-3 space-y-3">
+      <div className="flex flex-wrap items-end gap-2">
         <Field label="Mobile" htmlFor="commMobile">
           <Input id="commMobile" inputMode="numeric" maxLength={10} value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))} />
         </Field>
-        <Button variant="secondary" loading={send.isPending} disabled={mobile.length !== 10} onClick={() => send.mutate()}>Send OTP</Button>
-        {sent ? (
-          <>
-            <Field label="OTP" htmlFor="commOtp">
-              <Input id="commOtp" inputMode="numeric" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} />
-            </Field>
-            <Button loading={confirm.isPending} disabled={otp.length !== 6} onClick={() => confirm.mutate()}>Verify mobile</Button>
-          </>
-        ) : null}
+        <Button variant="secondary" loading={send.isPending} disabled={mobile.length !== 10 || (wait > 0 && sent?.mobile === mobile)} onClick={() => send.mutate()}>
+          {sent && sent.mobile === mobile ? (wait > 0 ? `Resend OTP in ${wait}s` : 'Resend OTP') : 'Send OTP'}
+        </Button>
+        {sent ? <span className="pb-2 text-xs text-muted">{sent.resendsLeft} resend(s) left</span> : null}
       </div>
+      {sent ? (
+        <div className="flex flex-wrap items-end gap-2">
+          <Field label={`OTP sent to ${sent.mobile}`} htmlFor="commOtp">
+            <Input id="commOtp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} />
+          </Field>
+          <Button loading={confirm.isPending} disabled={otp.length !== 6} onClick={() => confirm.mutate()}>Verify mobile</Button>
+        </div>
+      ) : null}
+      {error ? <p role="alert" className="text-xs text-danger">{error}</p> : null}
+    </div>
+  );
+
+  if (required) {
+    return (
+      <section className="rounded-lg border border-warning bg-warning-soft p-4 text-sm">
+        <p className="font-semibold">Verify the communication mobile to continue</p>
+        <p className="mt-1">
+          This number could not be confirmed as the Aadhaar-linked mobile, so it needs its own OTP. The ABHA address, card and patient
+          registration open after it is verified.
+        </p>
+        {session.profile?.abhaNumber ? (
+          <p className="mt-1 text-muted">
+            ABHA number <strong>{session.profile.abhaNumber}</strong> has already been created. If the OTP cannot be completed now, verify
+            it later under Existing ABHA. Do not create it again.
+          </p>
+        ) : null}
+        {body}
+      </section>
+    );
+  }
+  return (
+    <details className="rounded-lg border border-line p-4 text-sm">
+      <summary className="cursor-pointer font-medium">Change the communication mobile</summary>
+      {body}
     </details>
   );
 }
@@ -386,22 +430,25 @@ export function AbhaResult({ session, facilityId, presetPatientId, canRegister, 
       </div>
       <ProfileDetails s={session} />
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" loading={card.isPending} onClick={() => card.mutate()}>Download ABHA card</Button>
+        {!session.mobileVerificationRequired ? (
+          <Button variant="secondary" loading={card.isPending} onClick={() => card.mutate()}>Download ABHA card</Button>
+        ) : null}
         <Button variant="ghost" onClick={onRestart}>Start another</Button>
       </div>
-      {session.purpose === 'ENROL' ? (
+      {session.purpose === 'ENROL' ? <MobileStep session={session} onUpdated={onUpdated} /> : null}
+      {!session.mobileVerificationRequired ? (
         <>
-          <MobileStep session={session} onUpdated={onUpdated} />
-          <AddressStep session={session} onUpdated={onUpdated} />
+          {session.purpose === 'ENROL' ? <AddressStep session={session} onUpdated={onUpdated} /> : null}
+          {/* Mounted only now, so the form is filled with the verified mobile. */}
+          <RegisterOrLink
+            key={session.id}
+            session={session}
+            facilityId={facilityId}
+            presetPatientId={presetPatientId}
+            canRegister={canRegister}
+          />
         </>
       ) : null}
-      <RegisterOrLink
-        key={session.id}
-        session={session}
-        facilityId={facilityId}
-        presetPatientId={presetPatientId}
-        canRegister={canRegister}
-      />
     </div>
   );
 }

@@ -821,6 +821,11 @@ model AbhaSession {
   tokenExpiresAt DateTime?
   consent        Json?
   mobileTxnId    String?
+  /// Enrolment only: the communication mobile differs from the Aadhaar one and still needs its OTP.
+  mobileRequired  Boolean   @default(false)
+  mobileEnc       String?
+  mobileOtpSentAt DateTime?
+  mobileResends   Int       @default(0)
   verifiedAt     DateTime?
   patientId      String?            @db.Uuid
   createdAt      DateTime           @default(now())

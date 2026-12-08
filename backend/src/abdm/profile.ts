@@ -69,6 +69,35 @@ export function toProfile(src: Record<string, any>): AbhaProfile {
   };
 }
 
+/** How sure we are that the communication mobile is the Aadhaar-linked one. */
+export type MobileMatch = 'exact' | 'last-digits' | 'none';
+
+const tenDigits = (v: string) => {
+  const d = v.replace(/\D/g, '');
+  return d.length >= 10 ? d.slice(-10) : null;
+};
+
+/**
+ * Whether the communication mobile is the Aadhaar-linked one, so no second OTP is needed (CRT_ABHA_108/109).
+ *
+ * Only UIDAI and ABDM hold the full Aadhaar-linked number. Per NHA's collection, the `mobile` sent to
+ * enrol/byAadhaar is linked to the ABHA when it is the Aadhaar-linked one, and otherwise needs its own OTP.
+ * So the answer is read from what ABDM sends back:
+ *   - the Aadhaar OTP message names the Aadhaar-linked mobile, masked to its last digits: these must match;
+ *   - the mobile on the new ABHA (enrolment response and account profile) must be the entered one.
+ * 'exact' when ABDM returned the full number, 'last-digits' when it was masked. Anything missing or different
+ * is 'none' and the OTP is asked for: an extra OTP is harmless, a skipped one is not.
+ */
+export function matchAadhaarMobile(entered: string, returned: unknown[], otpMessage: string | null): MobileMatch {
+  const hinted = /\*+(\d{2,})/.exec(otpMessage ?? '')?.[1];
+  if (!hinted || !entered.endsWith(hinted)) return 'none';
+  const values = returned.filter((v): v is string => typeof v === 'string' && /\d/.test(v));
+  const full = values.filter((v) => !v.includes('*')).map(tenDigits).filter((v): v is string => !!v);
+  if (full.length) return full.every((v) => v === entered) ? 'exact' : 'none';
+  const shown = values.map((v) => /\d{2,}$/.exec(v)?.[0]).filter((v): v is string => !!v);
+  return shown.length && shown.every((v) => entered.endsWith(v)) ? 'last-digits' : 'none';
+}
+
 export const ABHA_NUMBER = /^\d{2}-\d{4}-\d{4}-\d{4}$/;
 
 /** Accepts 14 digits with or without dashes and returns the dashed form ABDM requires. */

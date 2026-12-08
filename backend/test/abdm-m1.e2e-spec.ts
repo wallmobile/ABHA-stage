@@ -180,6 +180,61 @@ describe('ABDM M1 (e2e, simulated ABDM)', () => {
       expect(third.body.message).toBe('Maximum OTP resend attempts reached. Please try again after 30 mins');
     });
 
+    it('needs no second OTP for the Aadhaar mobile', async () => {
+      const s = await start('565656565656');
+      const before = mock.calls.length;
+      const done = await post(`/api/v1/abdm/enrol/${s.body.id}/verify`, reception, { otp: MOCK_OTP, mobile: '9000012345' });
+      expect(done.body).toMatchObject({ mobileVerificationRequired: false, pendingMobile: null });
+      const audit = await ctx.prisma.auditLog.findFirstOrThrow({ where: { action: 'abha.enrol.complete', resourceId: s.body.id } });
+      expect(audit.metadata).toMatchObject({ mobileMatch: 'exact' });
+      expect(mock.calls.slice(before).filter((c) => c.url.endsWith('/enrollment/request/otp'))).toHaveLength(0);
+    });
+
+    it('requires an OTP for a different communication mobile before anything else', async () => {
+      const s = await start('676767676767');
+      const id = s.body.id;
+      const done = await post(`/api/v1/abdm/enrol/${id}/verify`, reception, { otp: MOCK_OTP, mobile: '9888800000' });
+      expect(done.body).toMatchObject({ status: 'VERIFIED', mobileVerificationRequired: true, pendingMobile: '9888800000' });
+
+      const patient = await register({ fullName: 'Mobile Pending', phone: '+919888800000' });
+      for (const blocked of [
+        await get(`/api/v1/abdm/enrol/${id}/address-suggestions`, reception),
+        await post(`/api/v1/abdm/enrol/${id}/address`, reception, { abhaAddress: 'asha.new91' }),
+        await get(`/api/v1/abdm/sessions/${id}/card`, reception),
+        await post(`/api/v1/abdm/patients/${patient.body.id}/link`, reception, { sessionId: id }),
+      ]) {
+        expect(blocked.status).toBe(409);
+        expect(blocked.body.code).toBe('MOBILE_NOT_VERIFIED');
+      }
+
+      const send = () => post(`/api/v1/abdm/enrol/${id}/mobile/otp`, reception, { mobile: '9888800000' });
+      const confirm = (otp: string, mobile = '9888800000') => post(`/api/v1/abdm/enrol/${id}/mobile/verify`, reception, { otp, mobile });
+      expect((await confirm(MOCK_OTP)).status).toBe(400); // nothing sent yet
+      expect((await send()).body.resendsLeft).toBe(2);
+      const request = mock.calls.filter((c) => c.url.endsWith('/enrollment/request/otp')).at(-1)!;
+      expect(request.body.scope).toEqual(['abha-enrol', 'mobile-verify']);
+      expect(mock.decrypt(request.body.loginId)).toBe('9888800000');
+
+      expect((await send()).body.code).toBe('OTP_RESEND_TOO_SOON');
+      later(61_000);
+      expect((await send()).body.resendsLeft).toBe(1);
+      later(61_000);
+      expect((await send()).body.resendsLeft).toBe(0);
+      later(61_000);
+      expect((await send()).body.message).toBe('Maximum OTP resend attempts reached. Please try again after 30 mins');
+
+      reception = (await tokensFor(ctx, 'receptionist@abha-one.test', STRONG_PW, 'abha-one')).accessToken;
+      expect((await confirm(MOCK_OTP, '9777700000')).status).toBe(400); // not the number it was sent to
+      expect((await confirm('111111')).body.code).toBe('ABDM_OTP_INVALID');
+      expect((await get(`/api/v1/abdm/sessions/${id}`, reception)).body.mobileVerificationRequired).toBe(true);
+      const verified = await confirm(MOCK_OTP);
+      expect(verified.body).toMatchObject({ mobileVerificationRequired: false });
+      expect(verified.body.profile.mobile).toBe('9888800000');
+      expect((await get(`/api/v1/abdm/enrol/${id}/address-suggestions`, reception)).status).toBe(200);
+      const row = await ctx.prisma.abhaSession.findUniqueOrThrow({ where: { id } });
+      expect(row.mobileEnc).toBeNull();
+    });
+
     it('suggests and creates an ABHA address', async () => {
       const s = await start('444455556666');
       await post(`/api/v1/abdm/enrol/${s.body.id}/verify`, reception, { otp: MOCK_OTP, mobile: '9000012345' });
@@ -282,6 +337,23 @@ describe('ABDM M1 (e2e, simulated ABDM)', () => {
       const r = await register({ fullName: 'No Abha Person', phone: '+919000022222' });
       expect(r.status).toBe(201);
       expect((await get(`/api/v1/abdm/patients/${r.body.id}`, reception)).body.linked).toBe(false);
+    });
+
+    it('leaves a usable ABHA when the communication mobile OTP is never completed', async () => {
+      const s = await post('/api/v1/abdm/enrol/otp', reception, { facilityId: f1, aadhaar: '787878787878', consent: CONSENT });
+      const created = await post(`/api/v1/abdm/enrol/${s.body.id}/verify`, reception, { otp: MOCK_OTP, mobile: '9888811111' });
+      expect(created.body.mobileVerificationRequired).toBe(true);
+      const abhaNumber = created.body.profile.abhaNumber as string;
+      expect(abhaNumber).toBe('91-7878-7878-7878');
+
+      // Later: the same ABHA is verified as an existing one and linked, with no new enrolment.
+      const v = await verify('ABHA_OTP', { abhaNumber });
+      expect(v.body).toMatchObject({ status: 'VERIFIED', mobileVerificationRequired: false });
+      await ctx.prisma.patientAbhaAddress.updateMany({ where: { unlinkedAt: null }, data: { unlinkedAt: ctx.clock.current } });
+      const patient = await register({ fullName: 'Asha Simulated Rao', phone: '+919888811111' });
+      const linked = await post(`/api/v1/abdm/patients/${patient.body.id}/link`, reception, { sessionId: v.body.id });
+      expect(linked.status).toBe(200);
+      expect(linked.body).toMatchObject({ status: 'VERIFIED', abhaNumber });
     });
   });
 

@@ -8,6 +8,7 @@ import type { AbdmFetch } from './abdm-client';
  * Test values: OTP 123456 succeeds, 000000 is expired, anything else is wrong.
  *   Aadhaar 999999999999 -> rate limited; 888888888888 -> service unavailable; 777777777777 -> already has an ABHA.
  *   ABHA number 00-0000-0000-0000 or an address starting "nouser" -> not found.
+ *   The Aadhaar-linked mobile is 9000012345: enrolling with any other number requires a mobile OTP.
  *   Aadhaar 555555555555 (login) -> no ABHA on that Aadhaar. Mobile 9000000000 (search) -> no ABHA on that mobile.
  */
 export const MOCK_OTP = '123456';
@@ -67,7 +68,9 @@ export function createMockAbdm() {
       if (identifier === '888888888888') return fail(503, 'ABDM-1024', 'Service unavailable');
       const txnId = body.txnId || randomUUID();
       txns.set(txnId, { identifier: body.loginHint === 'mobile' ? (txns.get(txnId)?.identifier ?? identifier) : identifier, hint: body.loginHint });
-      return json(200, { txnId, message: 'OTP sent to mobile number ending ******2345' });
+      // The Aadhaar-linked mobile ends in 2345; an OTP to another mobile names that number's own last digits.
+      const ending = body.loginHint === 'mobile' ? identifier.slice(-4) : '2345';
+      return json(200, { txnId, message: `OTP sent to mobile number ending ******${ending}` });
     }
 
     const otp = body?.authData?.otp;
@@ -84,7 +87,8 @@ export function createMockAbdm() {
         const p = person(abha, `asha${txn.identifier.slice(-4)}@sbx`);
         return json(200, {
           message: exists ? 'This account already exist' : 'Account created successfully', isNew: !exists, txnId: otp.txnId,
-          tokens: issue(abha, p.abhaAddress), ABHAProfile: { ...p, phrAddress: [p.abhaAddress], dob: '05-07-1991' },
+          tokens: issue(abha, p.abhaAddress),
+          ABHAProfile: { ...p, mobile: body.authData.otp.mobile === p.mobile ? p.mobile : undefined, phrAddress: [p.abhaAddress], dob: '05-07-1991' },
         });
       }
       if (path.endsWith('/auth/byAbdm')) return json(200, { authResult: 'success', message: 'Mobile number linked successfully', txnId: otp.txnId });

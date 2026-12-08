@@ -1,7 +1,7 @@
 import { constants, generateKeyPairSync, privateDecrypt } from 'node:crypto';
 import { toAbdmException } from './client/errors';
 import { rsaEncryptForAbdm } from './crypto';
-import { addressProblem, dateOfBirthFrom, formatAbhaNumber, toProfile } from './profile';
+import { addressProblem, dateOfBirthFrom, formatAbhaNumber, matchAadhaarMobile, toProfile } from './profile';
 
 describe('ABDM rules', () => {
   it('formats ABHA numbers and rejects bad ones', () => {
@@ -21,6 +21,23 @@ describe('ABDM rules', () => {
     expect(dateOfBirthFrom({ yearOfBirth: '1991', monthOfBirth: '2', dayOfBirth: '31' }).dateOfBirth).toBeNull();
     expect(dateOfBirthFrom({ dob: '05-07-1991' }).dateOfBirth).toBe('1991-07-05');
     expect(dateOfBirthFrom({ yearOfBirth: '1991' })).toEqual({ dateOfBirth: null, yearOfBirth: 1991 });
+  });
+
+  it('reads from ABDM whether the communication mobile is the Aadhaar-linked one', () => {
+    const msg = 'OTP sent to mobile number ending ******2345';
+    // ABDM returned the full number: compared in full.
+    expect(matchAadhaarMobile('9000012345', ['9000012345', '+91 90000 12345'], msg)).toBe('exact');
+    expect(matchAadhaarMobile('9000012345', ['9000012345', '9111112345'], msg)).toBe('none');
+    // Masked, as in the published example: only the last digits can be compared.
+    expect(matchAadhaarMobile('9000012345', ['******2345', undefined], msg)).toBe('last-digits');
+    expect(matchAadhaarMobile('9000012345', ['******9999'], msg)).toBe('none');
+    // ABDM linked no mobile: not the Aadhaar one.
+    expect(matchAadhaarMobile('9000012345', [undefined, null], msg)).toBe('none');
+    // The OTP went to another number, whatever ABDM echoes back.
+    expect(matchAadhaarMobile('9111100000', ['9111100000'], msg)).toBe('none');
+    // No masked Aadhaar mobile in the OTP message: no evidence, so the OTP is asked for.
+    expect(matchAadhaarMobile('9000012345', ['9000012345'], null)).toBe('none');
+    expect(matchAadhaarMobile('9000012345', ['9000012345'], 'OTP sent successfully')).toBe('none');
   });
 
   it('drops masked mobiles and photos from profiles', () => {

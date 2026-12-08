@@ -32,6 +32,8 @@ export interface AbhaSession {
   resendsLeft: number;
   isNew: boolean | null;
   patientId: string | null;
+  mobileVerificationRequired: boolean;
+  pendingMobile: string | null;
   profile: AbhaProfile | null;
   existingPatient: (PatientRef & { gender: string; dateOfBirth: string; phone: string; address: string | null }) | null;
   /** Accounts found for a mobile number; set only while one is being chosen or verified. */
