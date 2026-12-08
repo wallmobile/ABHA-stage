@@ -1,0 +1,719 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum HospitalType {
+  CLINIC
+  HOSPITAL
+  NURSING_HOME
+  DIAGNOSTIC
+}
+
+model Tenant {
+  id        String       @id @default(uuid()) @db.Uuid
+  name      String
+  code      String       @unique
+  status    TenantStatus @default(ACTIVE)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  deletedAt DateTime?
+
+  /// Profile. All optional: tenants created before profiles existed have none.
+  type               HospitalType?
+  registrationNumber String?       @unique
+  email              String?
+  phone              String?
+  address            String?
+  city               String?
+  state              String?
+  pincode            String?
+
+  facilities Facility[]
+  users      User[]
+  roles      Role[]
+  auditLogs  AuditLog[]
+  patients   Patient[]
+}
+
+model Facility {
+  id        String    @id @default(uuid()) @db.Uuid
+  tenantId  String    @db.Uuid
+  name      String
+  code      String
+  address   String?
+  timezone  String    @default("Asia/Kolkata")
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  tenant       Tenant                   @relation(fields: [tenantId], references: [id])
+  assignments  UserFacilityAssignment[]
+  schedules    DoctorSchedule[]
+  appointments Appointment[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId])
+}
+
+/// tenantId is NULL only for platform-level users (Super Admin).
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  tenantId     String?   @db.Uuid
+  email        String
+  passwordHash String
+  fullName     String
+  isActive     Boolean   @default(true)
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  tenant     Tenant?                  @relation(fields: [tenantId], references: [id])
+  roles      UserRole[]
+  facilities UserFacilityAssignment[]
+  sessions   RefreshTokenSession[]
+  auditLogs  AuditLog[]
+
+  doctorSchedules     DoctorSchedule[]
+  doctorAppointments  Appointment[]        @relation("AppointmentDoctor")
+  createdAppointments Appointment[]        @relation("AppointmentCreator")
+  createdPatients     Patient[]
+  statusChanges       AppointmentHistory[]
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+}
+
+/// tenantId NULL = system role shared by all tenants; permissions come from the matrix in code, seeded here.
+model Role {
+  id          String  @id @default(uuid()) @db.Uuid
+  tenantId    String? @db.Uuid
+  name        String
+  description String?
+  isSystem    Boolean @default(false)
+
+  tenant      Tenant?          @relation(fields: [tenantId], references: [id])
+  users       UserRole[]
+  permissions RolePermission[]
+
+  @@unique([tenantId, name])
+}
+
+model Permission {
+  id          String  @id @default(uuid()) @db.Uuid
+  key         String  @unique
+  description String?
+
+  roles RolePermission[]
+}
+
+model UserRole {
+  userId String @db.Uuid
+  roleId String @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id])
+
+  @@id([userId, roleId])
+}
+
+model RolePermission {
+  roleId       String @db.Uuid
+  permissionId String @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@id([roleId, permissionId])
+}
+
+model UserFacilityAssignment {
+  userId     String @db.Uuid
+  facilityId String @db.Uuid
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  facility Facility @relation(fields: [facilityId], references: [id])
+
+  @@id([userId, facilityId])
+}
+
+model RefreshTokenSession {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  familyId   String    @db.Uuid
+  tokenHash  String    @unique
+  deviceInfo String?
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  rotatedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+}
+
+model AuditLog {
+  id            String   @id @default(uuid()) @db.Uuid
+  tenantId      String?  @db.Uuid
+  userId        String?  @db.Uuid
+  action        String
+  resourceType  String
+  resourceId    String?
+  correlationId String?
+  ip            String?
+  metadata      Json?
+  createdAt     DateTime @default(now())
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id])
+  user   User?   @relation(fields: [userId], references: [id])
+
+  @@index([tenantId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  UNDISCLOSED
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CHECKED_IN
+  IN_CONSULTATION
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+/// Hospital-internal patient record. ABHA identifiers are deliberately NOT stored here (separate link table in the ABDM phase).
+model Patient {
+  id                   String    @id @default(uuid()) @db.Uuid
+  tenantId             String    @db.Uuid
+  uhid                 String
+  fullName             String
+  fullNameNormalized   String
+  dateOfBirth          DateTime  @db.Date
+  gender               Gender
+  phone                String
+  email                String?
+  address              String?
+  registeredFacilityId String?   @db.Uuid
+  createdById          String    @db.Uuid
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  deletedAt            DateTime?
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id])
+  createdBy    User          @relation(fields: [createdById], references: [id])
+  appointments Appointment[]
+  encounters   Encounter[]
+
+  @@unique([tenantId, uhid])
+  @@index([tenantId, phone])
+  @@index([tenantId, fullNameNormalized])
+}
+
+/// One row per tenant; incremented atomically to mint UHIDs.
+model UhidSequence {
+  tenantId  String @id @db.Uuid
+  lastValue Int    @default(0)
+}
+
+/// Recurring weekly availability. Times are minutes since local midnight in the facility's timezone.
+model DoctorSchedule {
+  id          String  @id @default(uuid()) @db.Uuid
+  tenantId    String  @db.Uuid
+  facilityId  String  @db.Uuid
+  doctorId    String  @db.Uuid
+  dayOfWeek   Int
+  startMinute Int
+  endMinute   Int
+  slotMinutes Int
+  isActive    Boolean @default(true)
+
+  facility Facility @relation(fields: [facilityId], references: [id])
+  doctor   User     @relation(fields: [doctorId], references: [id])
+
+  @@index([tenantId, facilityId, doctorId])
+}
+
+model Appointment {
+  id             String            @id @default(uuid()) @db.Uuid
+  tenantId       String            @db.Uuid
+  facilityId     String            @db.Uuid
+  patientId      String            @db.Uuid
+  doctorId       String            @db.Uuid
+  startsAt       DateTime
+  endsAt         DateTime
+  /// Facility-local calendar day (YYYY-MM-DD) used for queues and tokens.
+  visitDate      DateTime          @db.Date
+  status         AppointmentStatus @default(BOOKED)
+  tokenNumber    Int?
+  reason         String?
+  cancelReason   String?
+  idempotencyKey String?
+  version        Int               @default(1)
+  createdById    String            @db.Uuid
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  facility  Facility             @relation(fields: [facilityId], references: [id])
+  patient   Patient              @relation(fields: [patientId], references: [id])
+  doctor    User                 @relation("AppointmentDoctor", fields: [doctorId], references: [id])
+  createdBy User                 @relation("AppointmentCreator", fields: [createdById], references: [id])
+  history   AppointmentHistory[]
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, facilityId, visitDate, doctorId])
+  @@index([tenantId, patientId, startsAt])
+}
+
+model AppointmentHistory {
+  id            String             @id @default(uuid()) @db.Uuid
+  appointmentId String             @db.Uuid
+  fromStatus    AppointmentStatus?
+  toStatus      AppointmentStatus
+  changedById   String             @db.Uuid
+  note          String?
+  createdAt     DateTime           @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  changedBy   User        @relation(fields: [changedById], references: [id])
+
+  @@index([appointmentId, createdAt])
+}
+
+// ======================= Phase 4: clinical, laboratory, pharmacy, billing =======================
+// Actor columns (recordedById, authorId, ...) hold user UUIDs without FK relations so clinical rows stay
+// independent of user lifecycle (users are soft-deleted, never removed). Tenant/facility columns are indexed.
+
+enum EncounterStatus {
+  OPEN
+  COMPLETED
+}
+
+enum NoteKind {
+  CONSULTATION
+  NURSING
+}
+
+enum DiagnosisType {
+  PRIMARY
+  SECONDARY
+}
+
+enum PrescriptionStatus {
+  ACTIVE
+  PARTIALLY_DISPENSED
+  DISPENSED
+  CANCELLED
+}
+
+enum LabStatus {
+  ORDERED
+  SAMPLE_COLLECTED
+  IN_PROCESS
+  RESULT_ENTERED
+  APPROVED
+  CANCELLED
+}
+
+enum LabPriority {
+  ROUTINE
+  URGENT
+  STAT
+}
+
+enum StockMovementType {
+  RECEIPT
+  DISPENSE
+  ADJUSTMENT
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  UPI
+}
+
+enum RefundStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+}
+
+model Encounter {
+  id                   String          @id @default(uuid()) @db.Uuid
+  tenantId             String          @db.Uuid
+  facilityId           String          @db.Uuid
+  patientId            String          @db.Uuid
+  doctorId             String          @db.Uuid
+  appointmentId        String?         @unique @db.Uuid
+  status               EncounterStatus @default(OPEN)
+  startedAt            DateTime        @default(now())
+  completedAt          DateTime?
+  followUpInstructions String?
+  followUpDate         DateTime?       @db.Date
+  version              Int             @default(1)
+
+  patient       Patient        @relation(fields: [patientId], references: [id])
+  vitals        Vital[]
+  notes         ClinicalNote[]
+  diagnoses     Diagnosis[]
+  prescriptions Prescription[]
+  labOrders     LabOrder[]
+
+  @@index([tenantId, patientId, startedAt])
+  @@index([tenantId, facilityId, doctorId, status])
+}
+
+/// Append-only. A wrong reading is voided and re-entered, never edited.
+model Vital {
+  id              String    @id @default(uuid()) @db.Uuid
+  tenantId        String    @db.Uuid
+  encounterId     String    @db.Uuid
+  recordedById    String    @db.Uuid
+  recordedAt      DateTime  @default(now())
+  systolic        Int?
+  diastolic       Int?
+  pulse           Int?
+  respiratoryRate Int?
+  spo2            Int?
+  temperatureC    Float?
+  weightKg        Float?
+  heightCm        Float?
+  voidedAt        DateTime?
+  voidedById      String?   @db.Uuid
+  voidReason      String?
+
+  encounter Encounter @relation(fields: [encounterId], references: [id])
+
+  @@index([encounterId, recordedAt])
+}
+
+/// Immutable versions. Amending inserts a new row pointing at the one it replaces (unique supersedesId).
+model ClinicalNote {
+  id              String    @id @default(uuid()) @db.Uuid
+  tenantId        String    @db.Uuid
+  encounterId     String    @db.Uuid
+  kind            NoteKind
+  authorId        String    @db.Uuid
+  text            String
+  supersedesId    String?   @unique @db.Uuid
+  supersededAt    DateTime?
+  amendmentReason String?
+  createdAt       DateTime  @default(now())
+
+  encounter Encounter @relation(fields: [encounterId], references: [id])
+
+  @@index([encounterId, createdAt])
+}
+
+model Diagnosis {
+  id              String        @id @default(uuid()) @db.Uuid
+  tenantId        String        @db.Uuid
+  encounterId     String        @db.Uuid
+  type            DiagnosisType
+  code            String?
+  description     String
+  authorId        String        @db.Uuid
+  enteredInError  Boolean       @default(false)
+  supersedesId    String?       @unique @db.Uuid
+  supersededAt    DateTime?
+  amendmentReason String?
+  createdAt       DateTime      @default(now())
+
+  encounter Encounter @relation(fields: [encounterId], references: [id])
+
+  @@index([encounterId, createdAt])
+}
+
+model Prescription {
+  id           String             @id @default(uuid()) @db.Uuid
+  tenantId     String             @db.Uuid
+  facilityId   String             @db.Uuid
+  encounterId  String             @db.Uuid
+  patientId    String             @db.Uuid
+  doctorId     String             @db.Uuid
+  status       PrescriptionStatus @default(ACTIVE)
+  cancelReason String?
+  createdAt    DateTime           @default(now())
+
+  encounter Encounter          @relation(fields: [encounterId], references: [id])
+  items     PrescriptionItem[]
+  dispenses DispensingRecord[]
+
+  @@index([tenantId, facilityId, status, createdAt])
+  @@index([encounterId])
+}
+
+model PrescriptionItem {
+  id              String  @id @default(uuid()) @db.Uuid
+  prescriptionId  String  @db.Uuid
+  medicineName    String
+  inventoryItemId String? @db.Uuid
+  dose            String
+  frequency       String
+  durationDays    Int
+  quantity        Int
+  instructions    String?
+
+  prescription Prescription     @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  dispensed    DispensingItem[]
+
+  @@index([prescriptionId])
+}
+
+model LabOrder {
+  id                  String      @id @default(uuid()) @db.Uuid
+  tenantId            String      @db.Uuid
+  facilityId          String      @db.Uuid
+  encounterId         String      @db.Uuid
+  patientId           String      @db.Uuid
+  orderedById         String      @db.Uuid
+  testName            String
+  testCode            String?
+  priority            LabPriority @default(ROUTINE)
+  status              LabStatus   @default(ORDERED)
+  cancelReason        String?
+  sampleCollectedAt   DateTime?
+  sampleCollectedById String?     @db.Uuid
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  encounter Encounter   @relation(fields: [encounterId], references: [id])
+  results   LabResult[]
+
+  @@index([tenantId, facilityId, status, createdAt])
+  @@index([encounterId])
+}
+
+/// Versioned. Exactly one non-superseded row per order (partial unique index in the migration).
+model LabResult {
+  id              String    @id @default(uuid()) @db.Uuid
+  tenantId        String    @db.Uuid
+  labOrderId      String    @db.Uuid
+  value           String
+  unit            String?
+  referenceRange  String?
+  flag            String?
+  enteredById     String    @db.Uuid
+  approvedById    String?   @db.Uuid
+  approvedAt      DateTime?
+  supersedesId    String?   @unique @db.Uuid
+  supersededAt    DateTime?
+  amendmentReason String?
+  createdAt       DateTime  @default(now())
+
+  labOrder LabOrder @relation(fields: [labOrderId], references: [id])
+
+  @@index([labOrderId, createdAt])
+}
+
+model InventoryItem {
+  id           String   @id @default(uuid()) @db.Uuid
+  tenantId     String   @db.Uuid
+  name         String
+  strength     String   @default("")
+  form         String   @default("")
+  unit         String   @default("unit")
+  reorderLevel Int      @default(0)
+  unitPrice    Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  batches StockBatch[]
+
+  @@unique([tenantId, name, strength, form])
+}
+
+model StockBatch {
+  id              String   @id @default(uuid()) @db.Uuid
+  tenantId        String   @db.Uuid
+  facilityId      String   @db.Uuid
+  inventoryItemId String   @db.Uuid
+  batchNumber     String
+  expiryDate      DateTime @db.Date
+  quantityOnHand  Int
+  receivedAt      DateTime @default(now())
+
+  item      InventoryItem   @relation(fields: [inventoryItemId], references: [id])
+  movements StockMovement[]
+
+  @@unique([facilityId, inventoryItemId, batchNumber])
+  @@index([tenantId, facilityId, inventoryItemId, expiryDate])
+}
+
+model StockMovement {
+  id            String            @id @default(uuid()) @db.Uuid
+  tenantId      String            @db.Uuid
+  facilityId    String            @db.Uuid
+  batchId       String            @db.Uuid
+  type          StockMovementType
+  quantityDelta Int
+  reason        String?
+  refType       String?
+  refId         String?           @db.Uuid
+  actorId       String            @db.Uuid
+  createdAt     DateTime          @default(now())
+
+  batch StockBatch @relation(fields: [batchId], references: [id])
+
+  @@index([tenantId, facilityId, createdAt])
+  @@index([batchId])
+}
+
+model DispensingRecord {
+  id             String   @id @default(uuid()) @db.Uuid
+  tenantId       String   @db.Uuid
+  facilityId     String   @db.Uuid
+  prescriptionId String   @db.Uuid
+  dispensedById  String   @db.Uuid
+  createdAt      DateTime @default(now())
+
+  prescription Prescription     @relation(fields: [prescriptionId], references: [id])
+  items        DispensingItem[]
+
+  @@index([prescriptionId])
+}
+
+model DispensingItem {
+  id                 String @id @default(uuid()) @db.Uuid
+  dispensingRecordId String @db.Uuid
+  prescriptionItemId String @db.Uuid
+  batchId            String @db.Uuid
+  quantity           Int
+
+  record           DispensingRecord @relation(fields: [dispensingRecordId], references: [id], onDelete: Cascade)
+  prescriptionItem PrescriptionItem @relation(fields: [prescriptionItemId], references: [id])
+
+  @@index([prescriptionItemId])
+}
+
+/// Generic per-tenant counter (invoice and receipt numbers).
+model TenantSequence {
+  tenantId  String @db.Uuid
+  name      String
+  lastValue Int    @default(0)
+
+  @@id([tenantId, name])
+}
+
+/// All money is integer minor units (paise). Currency is fixed to INR for now.
+model Invoice {
+  id             String        @id @default(uuid()) @db.Uuid
+  tenantId       String        @db.Uuid
+  facilityId     String        @db.Uuid
+  patientId      String        @db.Uuid
+  encounterId    String?       @db.Uuid
+  number         String?
+  status         InvoiceStatus @default(DRAFT)
+  total          Int           @default(0)
+  amountPaid     Int           @default(0)
+  amountRefunded Int           @default(0)
+  createdById    String        @db.Uuid
+  issuedAt       DateTime?
+  cancelledAt    DateTime?
+  cancelReason   String?
+  version        Int           @default(1)
+  createdAt      DateTime      @default(now())
+
+  items    InvoiceItem[]
+  payments Payment[]
+  refunds  Refund[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, facilityId, status, createdAt])
+  @@index([tenantId, patientId])
+}
+
+model InvoiceItem {
+  id          String @id @default(uuid()) @db.Uuid
+  invoiceId   String @db.Uuid
+  description String
+  quantity    Int
+  unitPrice   Int
+  lineTotal   Int
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+}
+
+model Payment {
+  id             String        @id @default(uuid()) @db.Uuid
+  tenantId       String        @db.Uuid
+  invoiceId      String        @db.Uuid
+  amount         Int
+  method         PaymentMethod
+  reference      String?
+  receiptNumber  String
+  receivedById   String        @db.Uuid
+  idempotencyKey String?
+  createdAt      DateTime      @default(now())
+
+  invoice Invoice  @relation(fields: [invoiceId], references: [id])
+  refunds Refund[]
+
+  @@unique([tenantId, receiptNumber])
+  @@unique([tenantId, idempotencyKey])
+  @@index([invoiceId])
+}
+
+model Refund {
+  id            String       @id @default(uuid()) @db.Uuid
+  tenantId      String       @db.Uuid
+  invoiceId     String       @db.Uuid
+  paymentId     String       @db.Uuid
+  amount        Int
+  reason        String
+  status        RefundStatus @default(REQUESTED)
+  requestedById String       @db.Uuid
+  decidedById   String?      @db.Uuid
+  decidedAt     DateTime?
+  decisionNote  String?
+  createdAt     DateTime     @default(now())
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+  payment Payment @relation(fields: [paymentId], references: [id])
+
+  @@index([invoiceId])
+  @@index([tenantId, status])
+}
