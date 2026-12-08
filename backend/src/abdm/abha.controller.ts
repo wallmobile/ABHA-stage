@@ -183,6 +183,20 @@ export class AbhaController {
     return this.abha.get(user, id);
   }
 
+  @Post('sessions/:id/mobile-update/otp')
+  @HttpCode(200)
+  @RequirePermissions(PERMISSIONS.ABHA_MANAGE)
+  updateMobileOtp(@Param('id', ParseUUIDPipe) id: string, @Body() dto: MobileDto, @CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {
+    return this.abha.updateMobileOtp(user, meta, id, dto.mobile);
+  }
+
+  @Post('sessions/:id/mobile-update/verify')
+  @HttpCode(200)
+  @RequirePermissions(PERMISSIONS.ABHA_MANAGE)
+  updateMobileVerify(@Param('id', ParseUUIDPipe) id: string, @Body() dto: EnrolVerifyDto, @CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {
+    return this.abha.updateMobileVerify(user, meta, id, dto.otp, dto.mobile);
+  }
+
   @Get('sessions/:id/card')
   @RequirePermissions(PERMISSIONS.ABHA_MANAGE)
   card(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {

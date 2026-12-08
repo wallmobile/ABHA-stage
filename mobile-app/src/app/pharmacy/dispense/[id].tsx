@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Pressable, Text } from 'react-native';
 import { apiFetch } from '../../../api/client';
 import { Button } from '../../../components/Button';
 import { Card, ErrorBanner, Heading, Loading, Muted, Screen } from '../../../components/Screen';
 import { TextField } from '../../../components/TextField';
+import { newIdempotencyKey } from '../../../features/appointments/time';
 import { useAuth } from '../../../features/auth/AuthContext';
 import { colors, radius, spacing } from '../../../theme/tokens';
 
@@ -91,9 +92,13 @@ export default function Dispense() {
     queryFn: ({ signal }) => apiFetch<Rx>(`/api/v1/prescriptions/${id}`, { signal }),
   });
 
+  // Reused if the same dispense is retried after a network failure, so the server dispenses only once.
+  const dispenseKey = useRef(newIdempotencyKey());
   const dispense = useMutation({
-    mutationFn: (lines: object[]) => apiFetch(`/api/v1/prescriptions/${id}/dispense`, { method: 'POST', body: { lines } }),
+    mutationFn: (lines: object[]) =>
+      apiFetch(`/api/v1/prescriptions/${id}/dispense`, { method: 'POST', body: { lines }, headers: { 'Idempotency-Key': dispenseKey.current } }),
     onSuccess: async () => {
+      dispenseKey.current = newIdempotencyKey();
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['prescriptions'] }),
         qc.invalidateQueries({ queryKey: ['prescription', id] }),

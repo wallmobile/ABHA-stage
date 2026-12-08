@@ -533,7 +533,9 @@ export const DispensingRecordScalarFieldEnum = {
   facilityId: 'facilityId',
   prescriptionId: 'prescriptionId',
   dispensedById: 'dispensedById',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  idempotencyKey: 'idempotencyKey',
+  requestHash: 'requestHash'
 } as const
 
 export type DispensingRecordScalarFieldEnum = (typeof DispensingRecordScalarFieldEnum)[keyof typeof DispensingRecordScalarFieldEnum]
@@ -690,6 +692,7 @@ export const AbhaSessionScalarFieldEnum = {
   mobileEnc: 'mobileEnc',
   mobileOtpSentAt: 'mobileOtpSentAt',
   mobileResends: 'mobileResends',
+  mobileOtpPurpose: 'mobileOtpPurpose',
   verifiedAt: 'verifiedAt',
   patientId: 'patientId',
   createdAt: 'createdAt',

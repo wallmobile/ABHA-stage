@@ -1,3 +1,4 @@
+import { parseTrustProxy } from '../common/trust-proxy';
 import { validateEnv } from './env';
 
 const base = {
@@ -19,6 +20,15 @@ describe('validateEnv', () => {
 
   it('rejects a missing database url', () => {
     expect(() => validateEnv({ JWT_ACCESS_SECRET: base.JWT_ACCESS_SECRET })).toThrow(/DATABASE_URL/);
+  });
+
+  it('trusts only named proxies for the client address, never everyone', () => {
+    expect(validateEnv(base).TRUST_PROXY).toBe('loopback');
+    for (const bad of ['true', 'TRUE', '*']) expect(() => validateEnv({ ...base, TRUST_PROXY: bad })).toThrow('TRUST_PROXY');
+    expect(parseTrustProxy('loopback')).toBe('loopback');
+    expect(parseTrustProxy(' 10.0.0.5 ,10.1.0.0/16 ')).toBe('10.0.0.5, 10.1.0.0/16');
+    expect(parseTrustProxy('2')).toBe(2);
+    expect(parseTrustProxy('none')).toBe(false);
   });
 
   it('requires ABDM credentials outside mock mode', () => {

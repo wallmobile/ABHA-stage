@@ -1,7 +1,7 @@
 import { constants, generateKeyPairSync, privateDecrypt } from 'node:crypto';
 import { toAbdmException } from './client/errors';
 import { rsaEncryptForAbdm } from './crypto';
-import { addressProblem, dateOfBirthFrom, formatAbhaNumber, matchAadhaarMobile, toProfile } from './profile';
+import { addressProblem, dateOfBirthFrom, formatAbhaNumber, matchAadhaarMobile, profileHoldsMobile, toProfile } from './profile';
 
 describe('ABDM rules', () => {
   it('formats ABHA numbers and rejects bad ones', () => {
@@ -38,6 +38,13 @@ describe('ABDM rules', () => {
     // No masked Aadhaar mobile in the OTP message: no evidence, so the OTP is asked for.
     expect(matchAadhaarMobile('9000012345', ['9000012345'], null)).toBe('none');
     expect(matchAadhaarMobile('9000012345', ['9000012345'], 'OTP sent successfully')).toBe('none');
+  });
+
+  it('reads back whether the ABHA now holds a mobile', () => {
+    expect(profileHoldsMobile('9777700000', '9777700000')).toBe(true);
+    expect(profileHoldsMobile('******0000', '9777700000')).toBe(true);
+    expect(profileHoldsMobile('9000012345', '9777700000')).toBe(false);
+    expect(profileHoldsMobile(null, '9777700000')).toBe(false);
   });
 
   it('drops masked mobiles and photos from profiles', () => {

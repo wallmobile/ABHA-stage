@@ -7,6 +7,8 @@ export interface AbhaProfile {
   dateOfBirth: string | null;
   yearOfBirth: number | null;
   mobile: string | null;
+  /** The mobile exactly as ABDM shows it on the profile, masked or not. For display and comparison only. */
+  mobileShown: string | null;
   address: string | null;
   pincode: string | null;
   districtName: string | null;
@@ -61,6 +63,7 @@ export function toProfile(src: Record<string, any>): AbhaProfile {
     ...dateOfBirthFrom(src),
     // A masked number is for display only and must never be written into a patient record.
     mobile: mobile && !mobile.includes('*') ? mobile : null,
+    mobileShown: mobile,
     address: text(src.address),
     pincode: text(src.pincode) ?? text(src.pinCode),
     districtName: text(src.districtName),
@@ -96,6 +99,14 @@ export function matchAadhaarMobile(entered: string, returned: unknown[], otpMess
   if (full.length) return full.every((v) => v === entered) ? 'exact' : 'none';
   const shown = values.map((v) => /\d{2,}$/.exec(v)?.[0]).filter((v): v is string => !!v);
   return shown.length && shown.every((v) => entered.endsWith(v)) ? 'last-digits' : 'none';
+}
+
+/** Whether the mobile ABDM shows on a profile (full or masked) is the given ten-digit number. */
+export function profileHoldsMobile(shown: string | null | undefined, mobile: string): boolean {
+  if (!shown) return false;
+  if (!shown.includes('*')) return tenDigits(shown) === mobile;
+  const tail = /\d{2,}$/.exec(shown)?.[0];
+  return !!tail && mobile.endsWith(tail);
 }
 
 export const ABHA_NUMBER = /^\d{2}-\d{4}-\d{4}-\d{4}$/;

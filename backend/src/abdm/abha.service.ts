@@ -10,7 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AbdmClient, isAddressMethod, type CallContext, type LoginMethod } from './client/abdm-client';
 import { AbdmException } from './client/errors';
 import { FieldCrypto } from './crypto';
-import { addressProblem, formatAbhaNumber, matchAadhaarMobile, toProfile, type AbhaProfile } from './profile';
+import { addressProblem, formatAbhaNumber, matchAadhaarMobile, profileHoldsMobile, toProfile, type AbhaProfile } from './profile';
 import { AbdmSettings } from './settings';
 
 // OTP rules from the M1 screen requirements.
@@ -121,6 +121,15 @@ export class AbhaService {
    */
   async mobileOtp(user: AuthUser, meta: RequestMeta, id: string, mobile: string) {
     const s = await this.verified(user, id, 'ENROL');
+    const resends = this.mobileResendCheck(s, mobile);
+    const sent = await this.client.enrolMobileOtp(this.ctx(user, s.facilityId, meta), s.txnId!, mobile);
+    const result = await this.mobileOtpSent(s, mobile, resends, sent, 'ENROL');
+    await this.record(user, meta, 'abha.enrol.mobile-otp', id);
+    return result;
+  }
+
+  /** Sixty seconds between sends, two resends for one number, then a 30 minute wait. Returns the new resend count. */
+  private mobileResendCheck(s: AbhaSession, mobile: string) {
     const now = this.now();
     const sameNumber = !!s.mobileOtpSentAt && !!s.mobileEnc && this.crypto.decrypt(s.mobileEnc) === mobile;
     const since = s.mobileOtpSentAt ? now.getTime() - s.mobileOtpSentAt.getTime() : Number.POSITIVE_INFINITY;
@@ -130,26 +139,85 @@ export class AbhaService {
     if (since < RESEND_AFTER_MS) {
       throw new HttpException({ message: `Wait ${Math.ceil((RESEND_AFTER_MS - since) / 1000)} seconds before sending another OTP`, code: 'OTP_RESEND_TOO_SOON' }, 429);
     }
-    const sent = await this.client.enrolMobileOtp(this.ctx(user, s.facilityId, meta), s.txnId!, mobile);
-    const resends = sameNumber ? (s.mobileResends >= MAX_RESENDS ? 0 : s.mobileResends + 1) : 0;
+    return sameNumber ? (s.mobileResends >= MAX_RESENDS ? 0 : s.mobileResends + 1) : 0;
+  }
+
+  private async mobileOtpSent(s: AbhaSession, mobile: string, resends: number, sent: { txnId?: string; message?: string }, purpose: 'ENROL' | 'UPDATE') {
+    if (!sent.txnId) throw new AbdmException('REJECTED', sent.message ?? 'ABDM did not start a transaction');
+    const now = this.now();
     await this.prisma.abhaSession.update({
-      where: { id },
-      data: { mobileTxnId: sent.txnId, mobileEnc: this.crypto.encrypt(mobile), mobileOtpSentAt: now, mobileResends: resends },
+      where: { id: s.id },
+      data: { mobileTxnId: sent.txnId, mobileEnc: this.crypto.encrypt(mobile), mobileOtpSentAt: now, mobileResends: resends, mobileOtpPurpose: purpose },
     });
-    await this.record(user, meta, 'abha.enrol.mobile-otp', id);
     return { message: sent.message ?? 'OTP sent', resendsLeft: MAX_RESENDS - resends, resendAvailableAt: new Date(now.getTime() + RESEND_AFTER_MS) };
+  }
+
+  /** The pending mobile OTP of this flow, sent to this number. */
+  private pendingMobileOtp(s: AbhaSession, mobile: string, purpose: 'ENROL' | 'UPDATE') {
+    if (!s.mobileTxnId || !s.mobileEnc || (s.mobileOtpPurpose ?? 'ENROL') !== purpose) throw new BadRequestException('Request a mobile OTP first');
+    // The OTP proves only the number it was sent to.
+    if (this.crypto.decrypt(s.mobileEnc) !== mobile) throw new BadRequestException('The OTP was sent to a different mobile number');
+    return s.mobileTxnId;
+  }
+
+  private userToken(s: AbhaSession) {
+    if (!s.userTokenEnc || !s.tokenExpiresAt || s.tokenExpiresAt <= this.now()) {
+      throw new AbdmException('TXN_EXPIRED', 'The ABHA session has expired; verify the ABHA again');
+    }
+    return this.crypto.decrypt(s.userTokenEnc);
+  }
+
+  /** ABHA address logins have no published call to change the mobile; ABHA number and enrolment tokens do. */
+  private canUpdateMobile(s: AbhaSession) {
+    return s.status === 'VERIFIED' && !s.mobileRequired && !isAddressMethod(s.method)
+      && !!s.userTokenEnc && !!s.tokenExpiresAt && s.tokenExpiresAt > this.now();
+  }
+
+  /**
+   * Changes the mobile on the ABHA itself (VRFY_ABHA_101/201, PROF_ABHA_601): offered when the hospital record
+   * holds a different number. The new number is proved by OTP before ABDM replaces the old one.
+   */
+  async updateMobileOtp(user: AuthUser, meta: RequestMeta, id: string, mobile: string) {
+    const s = await this.completed(user, id);
+    if (isAddressMethod(s.method)) {
+      throw new BadRequestException('The mobile cannot be changed after an ABHA address login. Verify the ABHA by its number first.');
+    }
+    const token = this.userToken(s);
+    const resends = this.mobileResendCheck(s, mobile);
+    const sent = await this.client.profileMobileOtp(this.ctx(user, s.facilityId, meta), token, mobile);
+    const result = await this.mobileOtpSent(s, mobile, resends, sent, 'UPDATE');
+    await this.record(user, meta, 'abha.mobile-update.otp', id);
+    return result;
+  }
+
+  async updateMobileVerify(user: AuthUser, meta: RequestMeta, id: string, otp: string, mobile: string) {
+    const s = await this.completed(user, id);
+    const txnId = this.pendingMobileOtp(s, mobile, 'UPDATE');
+    const token = this.userToken(s);
+    const ctx = this.ctx(user, s.facilityId, meta);
+    const res = await this.client.profileMobileVerify(ctx, token, txnId, otp);
+    if (String(res.authResult ?? '').toLowerCase() !== 'success') throw new AbdmException('OTP_INVALID', res.message ?? 'Mobile verification failed');
+    // Read the profile again, so the screen shows the mobile the ABHA now holds rather than what we sent.
+    const before = this.profileOf(s)!;
+    const after = await this.fullProfile(ctx, s.method, token, { ...before, mobileShown: null });
+    const confirmed = profileHoldsMobile(after.mobileShown, mobile);
+    const profile = confirmed ? { ...after, mobile } : after;
+    const updated = await this.prisma.abhaSession.update({
+      where: { id },
+      data: { profileEnc: this.crypto.encryptJson(profile), mobileTxnId: null, mobileEnc: null, mobileOtpPurpose: null, mobileOtpSentAt: null, mobileResends: 0 },
+    });
+    await this.record(user, meta, 'abha.mobile-update.done', id, { confirmedOnProfile: confirmed });
+    return { ...(await this.view(updated)), mobileUpdate: { message: res.message ?? null, confirmedOnProfile: confirmed } };
   }
 
   async mobileVerify(user: AuthUser, meta: RequestMeta, id: string, otp: string, mobile: string) {
     const s = await this.verified(user, id, 'ENROL');
-    if (!s.mobileTxnId || !s.mobileEnc) throw new BadRequestException('Request a mobile OTP first');
-    // The OTP proves only the number it was sent to.
-    if (this.crypto.decrypt(s.mobileEnc) !== mobile) throw new BadRequestException('The OTP was sent to a different mobile number');
-    const res = await this.client.enrolMobileVerify(this.ctx(user, s.facilityId, meta), s.mobileTxnId, otp);
+    const txnId = this.pendingMobileOtp(s, mobile, 'ENROL');
+    const res = await this.client.enrolMobileVerify(this.ctx(user, s.facilityId, meta), txnId, otp);
     if (String(res.authResult ?? '').toLowerCase() !== 'success') throw new AbdmException('OTP_INVALID', res.message ?? 'Mobile verification failed');
     const profile = { ...this.profileOf(s)!, mobile };
     const updated = await this.prisma.abhaSession.update({
-      where: { id }, data: { profileEnc: this.crypto.encryptJson(profile), mobileTxnId: null, mobileRequired: false, mobileEnc: null },
+      where: { id }, data: { profileEnc: this.crypto.encryptJson(profile), mobileTxnId: null, mobileRequired: false, mobileEnc: null, mobileOtpPurpose: null },
     });
     await this.record(user, meta, 'abha.enrol.mobile-verified', id);
     return this.view(updated);
@@ -590,6 +658,7 @@ export class AbhaService {
       patientId: s.patientId,
       mobileVerificationRequired: s.mobileRequired,
       pendingMobile: s.mobileRequired && s.mobileEnc ? this.crypto.decrypt(s.mobileEnc) : null,
+      canUpdateMobile: this.canUpdateMobile(s),
       profile,
       ...this.searchView(s),
       ...(profile ? await this.matches(s.tenantId, profile) : { existingPatient: null, candidates: [] }),

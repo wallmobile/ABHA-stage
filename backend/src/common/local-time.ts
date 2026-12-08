@@ -41,4 +41,17 @@ export function fromLocal(date: string, minuteOfDay: number, tz: string): Date {
   return new Date(guess - (asLocal - guess));
 }
 
+/**
+ * A YYYY-MM-DD date as midnight UTC, or null when it is not a real calendar date. JavaScript's Date silently
+ * rolls impossible dates forward (2027-02-31 becomes 3 March), which must never reach a record.
+ */
+export function parseCalendarDate(value: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value ? d : null;
+}
+
+/** Today's calendar date where the facility is (midnight UTC of that date, matching date-only columns). */
+export const facilityToday = (instant: Date, tz: string) => new Date(`${localParts(instant, tz).date}T00:00:00Z`);
+
 export const dayOfWeekOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();

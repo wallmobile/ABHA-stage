@@ -18,6 +18,11 @@ import type { InvoiceStatus, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 const MAX_UNIT_PRICE = 100_000_00; // INR 1,00,000 in paise per line unit
+/**
+ * INR 1,00,00,000 in paise. Money columns are 32-bit integers (largest about INR 2.1 crore), so a larger line or
+ * invoice used to fail with a server error. Raising this needs the money columns widened to BIGINT first.
+ */
+const MAX_INVOICE_TOTAL = 1_00_00_000_00;
 
 class LineDto {
   @ApiProperty() @IsString() @MinLength(2) @MaxLength(200) description: string;
@@ -56,6 +61,7 @@ class DecisionDto {
 }
 
 class RefundListQuery extends PageQuery {
+  @IsOptional() @IsUUID() facilityId?: string;
   @IsOptional() @IsIn(['REQUESTED', 'APPROVED', 'REJECTED']) status?: 'REQUESTED' | 'APPROVED' | 'REJECTED';
 }
 
@@ -291,6 +297,13 @@ export class BillingController {
   @RequirePermissions(PERMISSIONS.REFUND_REQUEST)
   async listRefunds(@Query() q: RefundListQuery, @CurrentUser() user: AuthUser) {
     const where: Prisma.RefundWhereInput = { tenantId: tenantOf(user), ...(q.status ? { status: q.status } : {}) };
+    // Same facility rule as invoices: a refund belongs to its invoice's facility.
+    if (q.facilityId) {
+      await requireFacility(this.prisma, user, q.facilityId);
+      where.invoice = { facilityId: q.facilityId };
+    } else if (!user.roles.includes('HOSPITAL_ADMIN')) {
+      where.invoice = { facilityId: { in: user.facilityIds } };
+    }
     const [items, total] = await Promise.all([
       this.prisma.refund.findMany({ where, orderBy: { createdAt: 'desc' }, ...pageArgs(q) }),
       this.prisma.refund.count({ where }),
@@ -343,9 +356,14 @@ export class BillingController {
 
   /** Totals are always computed here; clients never supply them. */
   private lines(items: LineDto[]) {
-    return items.map((i) => ({
+    const lines = items.map((i) => ({
       description: i.description.trim(), quantity: i.quantity, unitPrice: i.unitPrice, lineTotal: i.quantity * i.unitPrice,
     }));
+    const total = lines.reduce((s, i) => s + i.lineTotal, 0);
+    if (total > MAX_INVOICE_TOTAL) {
+      throw new BadRequestException('An invoice cannot exceed INR 1,00,00,000. Split it into more than one invoice.');
+    }
+    return lines;
   }
 
   private async nextNumber(tx: Prisma.TransactionClient, tenantId: string, name: string) {

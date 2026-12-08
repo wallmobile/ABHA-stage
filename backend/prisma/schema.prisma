@@ -610,10 +610,15 @@ model DispensingRecord {
   prescriptionId String   @db.Uuid
   dispensedById  String   @db.Uuid
   createdAt      DateTime @default(now())
+  /// Set when the client sent an Idempotency-Key: a retry of the same request returns this record.
+  idempotencyKey String?
+  /// Fingerprint of the request the key was used for, so a reused key with a different request is refused.
+  requestHash    String?
 
   prescription Prescription     @relation(fields: [prescriptionId], references: [id])
   items        DispensingItem[]
 
+  @@unique([tenantId, idempotencyKey])
   @@index([prescriptionId])
 }
 
@@ -826,6 +831,8 @@ model AbhaSession {
   mobileEnc       String?
   mobileOtpSentAt DateTime?
   mobileResends   Int       @default(0)
+  /// ENROL (communication mobile at creation) or UPDATE (changing the mobile on an existing ABHA).
+  mobileOtpPurpose String?
   verifiedAt     DateTime?
   patientId      String?            @db.Uuid
   createdAt      DateTime           @default(now())

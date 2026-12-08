@@ -54,6 +54,10 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "moduleNameMapper": {
+      "^react$": "<rootDir>/node_modules/react",
+      "^react/(.*)$": "<rootDir>/node_modules/react/$1"
+    },
     "testMatch": [
       "<rootDir>/src/__tests__/**/*.test.{ts,tsx}"
     ]

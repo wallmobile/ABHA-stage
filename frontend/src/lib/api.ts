@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { forwardedForCurrentRequest } from './forwarded';
 import { API_URL, getAccessToken, getRefreshToken } from './session';
 
 export interface Me {
@@ -33,7 +34,11 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   }
   const res = await fetch(`${API_URL}${path}`, {
     method: init.method ?? 'GET',
-    headers: { Authorization: `Bearer ${token}`, ...(init.body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(await forwardedForCurrentRequest()),
+    },
     body: init.body ? JSON.stringify(init.body) : undefined,
     cache: 'no-store',
   });

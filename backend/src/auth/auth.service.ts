@@ -55,19 +55,34 @@ export class AuthService {
       throw invalid;
     }
 
-    if (user.lockedUntil && user.lockedUntil > new Date()) {
+    // Claim this attempt before the password is checked, in one atomic statement, so guesses sent in parallel
+    // cannot all read the same count: at most MAX_FAILED_LOGINS of them ever reach the password check.
+    const now = new Date();
+    const lockUntil = new Date(now.getTime() + LOCK_MINUTES * 60_000);
+    // Timestamp columns hold UTC without a zone: compare with explicit UTC text, whatever the session time zone.
+    const utc = (d: Date) => d.toISOString().replace('Z', '');
+    const claimed = await this.prisma.$queryRaw<{ failedLogins: number }[]>`
+      UPDATE "User" SET "failedLogins" = "failedLogins" + 1
+      WHERE "id" = ${user.id}::uuid AND ("lockedUntil" IS NULL OR "lockedUntil" <= ${utc(now)}::timestamp)
+      RETURNING "failedLogins"`;
+    const attempt = claimed[0]?.failedLogins;
+    if (attempt === undefined || attempt > MAX_FAILED_LOGINS) {
+      // Over the limit without a lock in place (a burst outran it): set one, so the account unlocks on its own.
+      if (attempt !== undefined) {
+        await this.prisma.user.updateMany({
+          where: { id: user.id, OR: [{ lockedUntil: null }, { lockedUntil: { lte: now } }] },
+          data: { failedLogins: 0, lockedUntil: lockUntil },
+        });
+      }
       await this.audit.record({ action: 'auth.login.locked', resourceType: 'User', resourceId: user.id, tenantId, userId: user.id }, meta);
       throw invalid;
     }
 
     const ok = await verifyPassword(user.passwordHash, input.password).catch(() => false);
     if (!ok || !user.isActive) {
-      const failed = user.failedLogins + 1;
-      const lock = failed >= MAX_FAILED_LOGINS;
-      await this.prisma.user.update({
-        where: { id: user.id },
-        data: { failedLogins: lock ? 0 : failed, lockedUntil: lock ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null },
-      });
+      if (attempt >= MAX_FAILED_LOGINS) {
+        await this.prisma.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: lockUntil } });
+      }
       await this.audit.record({ action: 'auth.login.failed', resourceType: 'User', resourceId: user.id, tenantId, userId: user.id }, meta);
       throw invalid;
     }

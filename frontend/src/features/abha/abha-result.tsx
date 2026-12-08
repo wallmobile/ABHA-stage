@@ -9,6 +9,7 @@ import { Field, Input, Select } from '@/components/ui/form';
 import { ConfirmDialog } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 import { ApiError, apiRequest, type Paged } from '@/lib/client-api';
+import { LinkedMobileOffer, MobileUpdateOffer } from './mobile-update';
 import type { AbhaProfile, AbhaSession, PatientRef } from './types';
 
 function download(card: { contentType: string; base64: string }) {
@@ -223,8 +224,9 @@ function Comparison({ profile, record }: { profile: AbhaProfile; record: NonNull
 }
 
 /** Staff review the ABHA details, then register a new patient or link an existing one. */
-function RegisterOrLink({ session, facilityId, presetPatientId, canRegister }: {
+function RegisterOrLink({ session, facilityId, presetPatientId, canRegister, onUpdated }: {
   session: AbhaSession;
+  onUpdated: (s: AbhaSession) => void;
   facilityId: string;
   presetPatientId?: string;
   canRegister: boolean;
@@ -287,10 +289,13 @@ function RegisterOrLink({ session, facilityId, presetPatientId, canRegister }: {
 
   if (linkedTo) {
     return (
-      <p role="status" className="rounded-lg bg-success-soft p-3 text-sm">
-        Linked to patient {linkedTo.uhid ? <strong>{linkedTo.uhid}</strong> : 'record'}.{' '}
-        <Link className="font-semibold text-primary underline" href={`/patients${linkedTo.uhid ? `?q=${linkedTo.uhid}` : ''}`}>Open patients</Link>
-      </p>
+      <div className="space-y-3">
+        <p role="status" className="rounded-lg bg-success-soft p-3 text-sm">
+          Linked to patient {linkedTo.uhid ? <strong>{linkedTo.uhid}</strong> : 'record'}.{' '}
+          <Link className="font-semibold text-primary underline" href={`/patients${linkedTo.uhid ? `?q=${linkedTo.uhid}` : ''}`}>Open patients</Link>
+        </p>
+        <LinkedMobileOffer session={session} patientId={linkedTo.id} onUpdated={onUpdated} />
+      </div>
     );
   }
 
@@ -307,6 +312,9 @@ function RegisterOrLink({ session, facilityId, presetPatientId, canRegister }: {
           <p role="alert" className="font-medium">This ABHA profile is already linked to HMIS Beneficiary ID.</p>
           <p>Hospital patient ID {session.existingPatient.uhid}. Do not register again.</p>
           <Comparison profile={p} record={session.existingPatient} />
+          <div className="mt-2">
+            <MobileUpdateOffer session={session} recordPhone={session.existingPatient.phone} onUpdated={onUpdated} />
+          </div>
           <div className="mt-2">{linkButton(session.existingPatient, 'Refresh this link')}</div>
         </div>
       ) : null}
@@ -446,6 +454,7 @@ export function AbhaResult({ session, facilityId, presetPatientId, canRegister, 
             facilityId={facilityId}
             presetPatientId={presetPatientId}
             canRegister={canRegister}
+            onUpdated={onUpdated}
           />
         </>
       ) : null}

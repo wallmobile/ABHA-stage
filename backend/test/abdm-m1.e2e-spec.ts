@@ -357,6 +357,64 @@ describe('ABDM M1 (e2e, simulated ABDM)', () => {
     });
   });
 
+  describe('Updating the mobile on an ABHA', () => {
+    const otp = (id: string, mobile = '9777700000') => post(`/api/v1/abdm/sessions/${id}/mobile-update/otp`, reception, { mobile });
+    const confirm = (id: string, code: string, mobile = '9777700000') =>
+      post(`/api/v1/abdm/sessions/${id}/mobile-update/verify`, reception, { otp: code, mobile });
+
+    it('sends the published calls with the login X-token and shows the mobile the ABHA now holds', async () => {
+      const s = (await verify()).body;
+      expect(s.canUpdateMobile).toBe(true);
+      expect(s.profile.mobileShown).toBe('9000012345');
+      expect((await confirm(s.id, MOCK_OTP)).status).toBe(400); // nothing sent yet
+
+      const sent = await otp(s.id);
+      expect(sent.status).toBe(200);
+      expect(sent.body.message).toContain('0000');
+      const request = mock.calls.filter((c) => c.url.endsWith('/profile/account/request/otp')).at(-1)!;
+      expect(request.body).toMatchObject({ scope: ['abha-profile', 'mobile-verify'], loginHint: 'mobile', otpSystem: 'abdm' });
+      expect(mock.decrypt(request.body.loginId)).toBe('9777700000');
+      expect(request.headers['X-token']).toMatch(/^Bearer mock-user-/);
+      expect((await otp(s.id)).body.code).toBe('OTP_RESEND_TOO_SOON');
+
+      expect((await confirm(s.id, MOCK_OTP, '9666600000')).status).toBe(400); // not the number it was sent to
+      expect((await confirm(s.id, '111111')).body.code).toBe('ABDM_OTP_INVALID');
+      const done = await confirm(s.id, MOCK_OTP);
+      expect(done.status).toBe(200);
+      expect(done.body.mobileUpdate).toMatchObject({ confirmedOnProfile: true, message: 'Mobile Number linked successfully' });
+      expect(done.body.profile).toMatchObject({ mobile: '9777700000', mobileShown: '9777700000' });
+      const verifyCall = mock.calls.filter((c) => c.url.endsWith('/profile/account/verify')).at(-1)!;
+      expect(verifyCall.body.scope).toEqual(['abha-profile', 'mobile-verify']);
+      expect(await ctx.prisma.auditLog.count({ where: { action: 'abha.mobile-update.done', resourceId: s.id } })).toBe(1);
+      const row = await ctx.prisma.abhaSession.findUniqueOrThrow({ where: { id: s.id } });
+      expect(row.mobileEnc).toBeNull();
+    });
+
+    it('is not offered after an ABHA address login, or once the ABHA login has expired', async () => {
+      const a = await post('/api/v1/abdm/verify/otp', reception, { facilityId: f1, method: 'ADDRESS_MOBILE_OTP', abhaAddress: 'asha.rao@sbx' });
+      const done = (await post(`/api/v1/abdm/verify/${a.body.id}/confirm`, reception, { otp: MOCK_OTP })).body;
+      expect(done.canUpdateMobile).toBe(false);
+      expect((await otp(done.id)).status).toBe(400);
+
+      const s = (await verify()).body;
+      later(31 * 60_000);
+      reception = (await tokensFor(ctx, 'receptionist@abha-one.test', STRONG_PW, 'abha-one')).accessToken;
+      expect((await get(`/api/v1/abdm/sessions/${s.id}`, reception)).body.canUpdateMobile).toBe(false);
+      expect((await otp(s.id)).status).toBe(410);
+    });
+
+    it('keeps the enrolment mobile OTP and the update OTP apart', async () => {
+      const s = await post('/api/v1/abdm/enrol/otp', reception, { facilityId: f1, aadhaar: '898989898989', consent: CONSENT });
+      const created = (await post(`/api/v1/abdm/enrol/${s.body.id}/verify`, reception, { otp: MOCK_OTP, mobile: '9777700000' })).body;
+      expect(created).toMatchObject({ mobileVerificationRequired: true, canUpdateMobile: false });
+      expect((await otp(created.id)).body.code).toBe('MOBILE_NOT_VERIFIED');
+      await post(`/api/v1/abdm/enrol/${created.id}/mobile/otp`, reception, { mobile: '9777700000' });
+      expect((await confirm(created.id, MOCK_OTP)).status).toBe(409); // still pending, so no update either
+      expect((await post(`/api/v1/abdm/enrol/${created.id}/mobile/verify`, reception, { otp: MOCK_OTP, mobile: '9777700000' })).status).toBe(200);
+      expect((await get(`/api/v1/abdm/sessions/${created.id}`, reception)).body.canUpdateMobile).toBe(true);
+    });
+  });
+
   describe('Login by Aadhaar number', () => {
     const start = (aadhaar: string) => post('/api/v1/abdm/verify/otp', reception, { facilityId: f1, method: 'AADHAAR_NUMBER_OTP', aadhaar });
 

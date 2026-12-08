@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isUnsafeTrustProxy } from '../common/trust-proxy';
 
 const bool = z.enum(['true', 'false']).transform((v) => v === 'true');
 
@@ -14,6 +15,11 @@ export const envSchema = z.object({
     .string()
     .default('')
     .transform((v) => v.split(',').map((s) => s.trim()).filter(Boolean)),
+  /** Proxies allowed to pass on the client address (see common/trust-proxy.ts). */
+  TRUST_PROXY: z
+    .string()
+    .default('loopback')
+    .refine((v) => !isUnsafeTrustProxy(v), 'TRUST_PROXY must name the proxies (e.g. loopback or an IP), not trust everyone'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   JOBS_ENABLED: bool.default(true),
   ABDM_MODE: z.enum(['mock', 'sandbox', 'production']).default('mock'),

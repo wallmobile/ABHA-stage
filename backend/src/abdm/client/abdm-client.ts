@@ -159,6 +159,21 @@ export class AbdmClient {
     });
   }
 
+  /** Update the mobile on an ABHA (PROF_ABHA_601). Needs the X-token of an ABHA number login or enrolment. */
+  async profileMobileOtp(ctx: CallContext, userToken: string, mobile: string) {
+    return this.abha<{ txnId: string; message?: string }>(ctx, 'profile.mobile-otp', 'POST', '/abha/api/v3/profile/account/request/otp', {
+      headers: { 'X-token': `Bearer ${userToken}` },
+      body: { scope: ['abha-profile', 'mobile-verify'], loginHint: 'mobile', loginId: await this.encrypt(ctx, mobile), otpSystem: 'abdm' },
+    });
+  }
+
+  async profileMobileVerify(ctx: CallContext, userToken: string, txnId: string, otp: string) {
+    return this.abha<Record<string, any>>(ctx, 'profile.mobile-verify', 'POST', '/abha/api/v3/profile/account/verify', {
+      headers: { 'X-token': `Bearer ${userToken}` },
+      body: { scope: ['abha-profile', 'mobile-verify'], authData: { authMethods: ['otp'], otp: { txnId, otpValue: await this.encrypt(ctx, otp) } } },
+    });
+  }
+
   // ---- scan and register ---------------------------------------------------------------------
 
   async onShare(ctx: CallContext, body: unknown) {

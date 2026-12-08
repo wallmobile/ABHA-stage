@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { forwardedFor } from '@/lib/forwarded';
 import { refreshOnce } from '@/lib/refresh';
 import { API_URL, clearSession, getAccessToken, getRefreshToken, setSession } from '@/lib/session';
 
@@ -14,11 +15,11 @@ const ALLOWED = new RegExp(
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /** Returns a new access token, or the response to send when there is none. */
-async function refresh(): Promise<string | NextResponse> {
+async function refresh(clientAddress: string | null): Promise<string | NextResponse> {
   const unauthorized = () => NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
   const refreshToken = await getRefreshToken();
   if (!refreshToken) return unauthorized();
-  const outcome = await refreshOnce(refreshToken);
+  const outcome = await refreshOnce(refreshToken, clientAddress);
   if (outcome.kind === 'unavailable') {
     // Not a 401: the browser would treat that as "signed out".
     return NextResponse.json({ message: 'The server is busy. Please try again.' }, { status: 503 });
@@ -49,7 +50,7 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
       headers: {
         Authorization: `Bearer ${token}`,
         ...(body ? { 'Content-Type': 'application/json' } : {}),
-        'X-Forwarded-For': req.headers.get('x-forwarded-for') ?? '',
+        ...forwardedFor(clientAddress),
         // Lets the API de-duplicate retried bookings and payments.
         ...(req.headers.get('idempotency-key') ? { 'Idempotency-Key': req.headers.get('idempotency-key')! } : {}),
       },
@@ -57,12 +58,13 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
       cache: 'no-store',
     });
 
-  const token = (await getAccessToken()) ?? (await refresh());
+  const clientAddress = req.headers.get('x-forwarded-for');
+  const token = (await getAccessToken()) ?? (await refresh(clientAddress));
   if (token instanceof NextResponse) return token;
 
   let upstream = await call(token);
   if (upstream.status === 401) {
-    const renewed = await refresh();
+    const renewed = await refresh(clientAddress);
     if (renewed instanceof NextResponse) return renewed;
     upstream = await call(renewed);
   }

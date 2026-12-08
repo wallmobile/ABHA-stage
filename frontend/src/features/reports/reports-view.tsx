@@ -104,7 +104,13 @@ export function ReportsView() {
       ) : (
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat title="Invoiced" value={formatMoney(s.billing.invoiced)} hint={`${s.billing.invoices.reduce((n, r) => n + r.count, 0)} invoices`} />
+            <Stat
+              title="Invoiced"
+              value={formatMoney(s.billing.invoiced)}
+              hint={`${s.billing.invoices.filter((r) => r.status !== 'CANCELLED').reduce((n, r) => n + r.count, 0)} invoices${
+                s.billing.cancelled.count ? `, ${s.billing.cancelled.count} cancelled (${formatMoney(s.billing.cancelled.total)}) not counted` : ''
+              }`}
+            />
             <Stat title="Collected" value={formatMoney(s.billing.collected)} hint={`${s.billing.payments} payments`} />
             <Stat title="Outstanding" value={formatMoney(s.billing.outstanding)} />
             <Stat title="Refunded" value={formatMoney(s.billing.refunded)} />

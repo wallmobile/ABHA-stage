@@ -71,8 +71,12 @@ export class ReportsController {
       return { date: key, appointments: apptsByDay.get(key) ?? 0, collected: collectedByDay.get(key) ?? 0 };
     });
 
-    const invoiced = invoiceRows.reduce((n, r) => n + (r._sum.total ?? 0), 0);
-    const invoicePaid = invoiceRows.reduce((n, r) => n + (r._sum.amountPaid ?? 0), 0);
+    // A cancelled invoice is void: it was never owed, so it counts in neither invoiced nor outstanding.
+    // (Only unpaid invoices can be cancelled, so it holds no collected money either.)
+    const live = invoiceRows.filter((r) => r.status !== 'CANCELLED');
+    const invoiced = live.reduce((n, r) => n + (r._sum.total ?? 0), 0);
+    const invoicePaid = live.reduce((n, r) => n + (r._sum.amountPaid ?? 0), 0);
+    const cancelled = invoiceRows.find((r) => r.status === 'CANCELLED');
 
     return {
       scope: isPlatform ? 'platform' : 'tenant',
@@ -87,6 +91,7 @@ export class ReportsController {
         payments: paid._count._all,
         refunded: refunded._sum.amount ?? 0,
         outstanding: Math.max(0, invoiced - invoicePaid),
+        cancelled: { count: cancelled?._count._all ?? 0, total: cancelled?._sum.total ?? 0 },
       },
       inventory: { batchesExpiringIn30Days: expiring, batchesExpired: expired },
       daily: days,

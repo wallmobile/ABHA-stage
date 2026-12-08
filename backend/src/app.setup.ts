@@ -4,7 +4,9 @@ import { correlationId } from './common/correlation-id.middleware';
 import { buildOriginMatcher } from './common/cors-origins';
 import { AllExceptionsFilter } from './common/http-exception.filter';
 
-export function configureApp(app: INestApplication, corsOrigins: string[] = []) {
+export function configureApp(app: INestApplication, corsOrigins: string[] = [], trustProxy: string | number | false = 'loopback') {
+  // Without this the web portal's users all look like one client (its server) to the rate limiter and audit log.
+  (app.getHttpAdapter().getInstance() as { set(key: string, value: unknown): void }).set('trust proxy', trustProxy);
   app.use(correlationId);
   app.setGlobalPrefix('api');
   app.enableVersioning({ type: VersioningType.URI });

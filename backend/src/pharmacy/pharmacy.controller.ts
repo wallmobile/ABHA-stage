@@ -1,8 +1,9 @@
+import { createHash } from 'node:crypto';
 import {
-  BadRequestException, Body, ConflictException, Controller, Get, HttpCode, Inject, NotFoundException,
+  BadRequestException, Body, ConflictException, Controller, Get, Headers, HttpCode, Inject, NotFoundException,
   Param, ParseUUIDPipe, Post, Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiHeader, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min,
@@ -12,14 +13,20 @@ import { AuditService } from '../audit/audit.service';
 import { CurrentUser, Meta, RequirePermissions, type AuthUser, type RequestMeta } from '../common/auth.types';
 import { CLOCK, type Clock } from '../common/clock';
 import { canAccessFacility, requireFacility } from '../common/facility-scope';
-import { isUnique, tenantOf } from '../common/http';
+import { isUnique, parseIdempotencyKey, tenantOf } from '../common/http';
+import { facilityToday, parseCalendarDate } from '../common/local-time';
 import { PERMISSIONS } from '../common/permissions';
 import { PageQuery, pageArgs } from '../common/tenant-scope';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
-const todayOf = (clock: Clock) => new Date(`${clock.now().toISOString().slice(0, 10)}T00:00:00Z`);
 const NEAR_EXPIRY_DAYS = 30;
+
+/** Same prescription and same lines (in any order) give the same fingerprint. */
+const dispenseFingerprint = (prescriptionId: string, lines: { prescriptionItemId: string; inventoryItemId: string; quantity: number }[]) =>
+  createHash('sha256')
+    .update(JSON.stringify([prescriptionId, lines.map((l) => [l.prescriptionItemId, l.inventoryItemId, l.quantity]).sort()]))
+    .digest('hex');
 
 class CreateMedicineDto {
   @ApiProperty() @IsString() @MinLength(2) @MaxLength(120) name: string;
@@ -111,10 +118,10 @@ export class PharmacyController {
 
     let onHand = new Map<string, number>();
     if (q.facilityId) {
-      await requireFacility(this.prisma, user, q.facilityId);
+      const facility = await requireFacility(this.prisma, user, q.facilityId);
       const sums = await this.prisma.stockBatch.groupBy({
         by: ['inventoryItemId'],
-        where: { tenantId, facilityId: q.facilityId, inventoryItemId: { in: items.map((i) => i.id) }, expiryDate: { gte: todayOf(this.clock) } },
+        where: { tenantId, facilityId: q.facilityId, inventoryItemId: { in: items.map((i) => i.id) }, expiryDate: { gte: this.today(facility.timezone) } },
         _sum: { quantityOnHand: true },
       });
       onHand = new Map(sums.map((s) => [s.inventoryItemId, s._sum.quantityOnHand ?? 0]));
@@ -131,9 +138,9 @@ export class PharmacyController {
   @RequirePermissions(PERMISSIONS.INVENTORY_MANAGE)
   async receive(@Body() dto: ReceiveStockDto, @CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {
     const facility = await requireFacility(this.prisma, user, dto.facilityId);
-    const expiry = new Date(`${dto.expiryDate}T00:00:00Z`);
-    if (Number.isNaN(expiry.getTime())) throw new BadRequestException('Invalid expiryDate');
-    if (expiry <= todayOf(this.clock)) throw new BadRequestException('Cannot receive stock that is already expired');
+    const expiry = parseCalendarDate(dto.expiryDate);
+    if (!expiry) throw new BadRequestException('expiryDate is not a valid calendar date');
+    if (expiry <= this.today(facility.timezone)) throw new BadRequestException('Cannot receive stock that is already expired');
     const item = await this.prisma.inventoryItem.findFirst({ where: { id: dto.inventoryItemId, tenantId: facility.tenantId, isActive: true } });
     if (!item) throw new NotFoundException('Medicine not found');
 
@@ -193,7 +200,7 @@ export class PharmacyController {
       this.prisma.stockBatch.findMany({ where, include: { item: { select: { name: true, strength: true, form: true } } }, orderBy: [{ expiryDate: 'asc' }], ...pageArgs(q) }),
       this.prisma.stockBatch.count({ where }),
     ]);
-    const today = todayOf(this.clock).getTime();
+    const today = this.today(facility.timezone).getTime();
     return {
       items: rows.map((b) => {
         const days = Math.floor((b.expiryDate.getTime() - today) / 86_400_000);
@@ -210,7 +217,7 @@ export class PharmacyController {
     const items = await this.prisma.inventoryItem.findMany({ where: { tenantId: facility.tenantId, isActive: true }, orderBy: { name: 'asc' } });
     const sums = await this.prisma.stockBatch.groupBy({
       by: ['inventoryItemId'],
-      where: { facilityId: facility.id, expiryDate: { gte: todayOf(this.clock) } },
+      where: { facilityId: facility.id, expiryDate: { gte: this.today(facility.timezone) } },
       _sum: { quantityOnHand: true },
     });
     const onHand = new Map(sums.map((s) => [s.inventoryItemId, s._sum.quantityOnHand ?? 0]));
@@ -269,73 +276,117 @@ export class PharmacyController {
 
   @Post('prescriptions/:id/dispense')
   @HttpCode(201)
+  @ApiHeader({ name: 'Idempotency-Key', required: false, description: 'Retrying with the same key returns the original dispense instead of dispensing again.' })
   @RequirePermissions(PERMISSIONS.DISPENSE)
-  async dispense(@Param('id', ParseUUIDPipe) id: string, @Body() dto: DispenseDto, @CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {
+  async dispense(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DispenseDto,
+    @Headers('idempotency-key') rawKey: string | undefined,
+    @CurrentUser() user: AuthUser,
+    @Meta() meta: RequestMeta,
+  ) {
+    const key = parseIdempotencyKey(rawKey);
     const tenantId = tenantOf(user);
     const rxHead = await this.prisma.prescription.findFirst({ where: { id, tenantId }, select: { id: true, facilityId: true } });
     if (!rxHead || !canAccessFacility(user, rxHead.facilityId)) throw new NotFoundException('Prescription not found');
 
-    const record = await this.prisma.$transaction(async (tx) => {
-      // Serialise dispensing per prescription so "remaining quantity" cannot be double-counted.
-      await tx.$queryRaw`SELECT id FROM "Prescription" WHERE id = ${id}::uuid FOR UPDATE`;
-      const rx = await tx.prescription.findUniqueOrThrow({
-        where: { id }, include: { items: { include: { dispensed: { select: { quantity: true } } } } },
-      });
-      if (rx.status === 'CANCELLED' || rx.status === 'DISPENSED') throw new ConflictException(`Prescription is ${rx.status}`);
-
-      const rec = await tx.dispensingRecord.create({
-        data: { tenantId, facilityId: rx.facilityId, prescriptionId: id, dispensedById: user.id },
-      });
-      const today = todayOf(this.clock);
-
-      for (const line of dto.lines) {
-        const item = rx.items.find((i) => i.id === line.prescriptionItemId);
-        if (!item) throw new BadRequestException('Item does not belong to this prescription');
-        if (item.inventoryItemId && item.inventoryItemId !== line.inventoryItemId) {
-          throw new BadRequestException(`"${item.medicineName}" must be dispensed from the prescribed catalogue item`);
-        }
-        const already = item.dispensed.reduce((s, d) => s + d.quantity, 0);
-        // `already` includes lines for this item processed earlier in this request (see the push below).
-        const remaining = item.quantity - already;
-        if (line.quantity > remaining) throw new ConflictException(`Only ${remaining} of "${item.medicineName}" remain to be dispensed`);
-
-        const stockItem = await tx.inventoryItem.findFirst({ where: { id: line.inventoryItemId, tenantId, isActive: true } });
-        if (!stockItem) throw new NotFoundException('Medicine not found');
-
-        // FEFO: earliest-expiring, unexpired batches first.
-        const batches = await tx.stockBatch.findMany({
-          where: { facilityId: rx.facilityId, inventoryItemId: stockItem.id, quantityOnHand: { gt: 0 }, expiryDate: { gte: today } },
-          orderBy: [{ expiryDate: 'asc' }, { receivedAt: 'asc' }],
-        });
-        let needed = line.quantity;
-        for (const b of batches) {
-          if (needed === 0) break;
-          const take = Math.min(needed, b.quantityOnHand);
-          // The row-level guard makes a concurrent dispense from another prescription fail cleanly.
-          const claimed = await tx.stockBatch.updateMany({
-            where: { id: b.id, quantityOnHand: { gte: take } },
-            data: { quantityOnHand: { decrement: take } },
-          });
-          if (claimed.count !== 1) continue;
-          await tx.dispensingItem.create({ data: { dispensingRecordId: rec.id, prescriptionItemId: item.id, batchId: b.id, quantity: take } });
-          await tx.stockMovement.create({
-            data: { tenantId, facilityId: rx.facilityId, batchId: b.id, type: 'DISPENSE', quantityDelta: -take, refType: 'Prescription', refId: id, actorId: user.id },
-          });
-          needed -= take;
-        }
-        if (needed > 0) throw new ConflictException(`Insufficient unexpired stock for "${stockItem.name}"`);
-        // Refresh the in-memory tally so a second line for the same item sees this one.
-        item.dispensed.push({ quantity: line.quantity });
+    // A retried request (same key, same prescription, same lines) gets the original result; medicine is never
+    // handed out twice because the network dropped the first answer.
+    const requestHash = key ? dispenseFingerprint(id, dto.lines) : null;
+    const replay = async (db: Prisma.TransactionClient | PrismaService) => {
+      if (!key) return null;
+      const prior = await db.dispensingRecord.findFirst({ where: { tenantId, idempotencyKey: key }, include: { items: true } });
+      if (prior && (prior.prescriptionId !== id || prior.requestHash !== requestHash)) {
+        throw new ConflictException('Idempotency-Key was already used for a different dispense');
       }
+      return prior;
+    };
+    const earlier = await replay(this.prisma);
+    if (earlier) return earlier;
 
-      const fresh = await tx.prescriptionItem.findMany({ where: { prescriptionId: id }, include: { dispensed: { select: { quantity: true } } } });
-      const complete = fresh.every((i) => i.dispensed.reduce((s, d) => s + d.quantity, 0) >= i.quantity);
-      await tx.prescription.update({ where: { id }, data: { status: complete ? 'DISPENSED' : 'PARTIALLY_DISPENSED' } });
-      return tx.dispensingRecord.findUniqueOrThrow({ where: { id: rec.id }, include: { items: true } });
-    });
+    let outcome: { record: Awaited<ReturnType<typeof replay>> & object; replayed: boolean };
+    try {
+      outcome = await this.prisma.$transaction(async (tx) => {
+        // Serialise dispensing per prescription so "remaining quantity" cannot be double-counted.
+        await tx.$queryRaw`SELECT id FROM "Prescription" WHERE id = ${id}::uuid FOR UPDATE`;
+        // A twin of this request may have finished while we waited for the lock.
+        const twin = await replay(tx);
+        if (twin) return { record: twin, replayed: true };
+        const rx = await tx.prescription.findUniqueOrThrow({
+          where: { id }, include: { items: { include: { dispensed: { select: { quantity: true } } } } },
+        });
+        if (rx.status === 'CANCELLED' || rx.status === 'DISPENSED') throw new ConflictException(`Prescription is ${rx.status}`);
 
-    await this.audit.record({ action: 'pharmacy.dispense', resourceType: 'Prescription', resourceId: id, tenantId, userId: user.id, metadata: { lines: dto.lines.length } }, meta);
-    return record;
+        const rec = await tx.dispensingRecord.create({
+          data: { tenantId, facilityId: rx.facilityId, prescriptionId: id, dispensedById: user.id, idempotencyKey: key, requestHash },
+        });
+        const { timezone } = await tx.facility.findUniqueOrThrow({ where: { id: rx.facilityId }, select: { timezone: true } });
+        const today = this.today(timezone);
+
+        for (const line of dto.lines) {
+          const item = rx.items.find((i) => i.id === line.prescriptionItemId);
+          if (!item) throw new BadRequestException('Item does not belong to this prescription');
+          if (item.inventoryItemId && item.inventoryItemId !== line.inventoryItemId) {
+            throw new BadRequestException(`"${item.medicineName}" must be dispensed from the prescribed catalogue item`);
+          }
+          const already = item.dispensed.reduce((s, d) => s + d.quantity, 0);
+          // `already` includes lines for this item processed earlier in this request (see the push below).
+          const remaining = item.quantity - already;
+          if (line.quantity > remaining) throw new ConflictException(`Only ${remaining} of "${item.medicineName}" remain to be dispensed`);
+
+          const stockItem = await tx.inventoryItem.findFirst({ where: { id: line.inventoryItemId, tenantId, isActive: true } });
+          if (!stockItem) throw new NotFoundException('Medicine not found');
+
+          // FEFO: earliest-expiring, unexpired batches first.
+          const batches = await tx.stockBatch.findMany({
+            where: { facilityId: rx.facilityId, inventoryItemId: stockItem.id, quantityOnHand: { gt: 0 }, expiryDate: { gte: today } },
+            orderBy: [{ expiryDate: 'asc' }, { receivedAt: 'asc' }],
+          });
+          let needed = line.quantity;
+          for (const b of batches) {
+            if (needed === 0) break;
+            const take = Math.min(needed, b.quantityOnHand);
+            // The row-level guard makes a concurrent dispense from another prescription fail cleanly.
+            const claimed = await tx.stockBatch.updateMany({
+              where: { id: b.id, quantityOnHand: { gte: take } },
+              data: { quantityOnHand: { decrement: take } },
+            });
+            if (claimed.count !== 1) continue;
+            await tx.dispensingItem.create({ data: { dispensingRecordId: rec.id, prescriptionItemId: item.id, batchId: b.id, quantity: take } });
+            await tx.stockMovement.create({
+              data: { tenantId, facilityId: rx.facilityId, batchId: b.id, type: 'DISPENSE', quantityDelta: -take, refType: 'Prescription', refId: id, actorId: user.id },
+            });
+            needed -= take;
+          }
+          if (needed > 0) throw new ConflictException(`Insufficient unexpired stock for "${stockItem.name}"`);
+          // Refresh the in-memory tally so a second line for the same item sees this one.
+          item.dispensed.push({ quantity: line.quantity });
+        }
+
+        const fresh = await tx.prescriptionItem.findMany({ where: { prescriptionId: id }, include: { dispensed: { select: { quantity: true } } } });
+        const complete = fresh.every((i) => i.dispensed.reduce((s, d) => s + d.quantity, 0) >= i.quantity);
+        await tx.prescription.update({ where: { id }, data: { status: complete ? 'DISPENSED' : 'PARTIALLY_DISPENSED' } });
+        return { record: await tx.dispensingRecord.findUniqueOrThrow({ where: { id: rec.id }, include: { items: true } }), replayed: false };
+      });
+    } catch (e) {
+      // The twin committed between our check and our insert: answer with its result.
+      const twin = isUnique(e) ? await replay(this.prisma) : null;
+      if (twin) return twin;
+      throw e;
+    }
+
+    if (!outcome.replayed) {
+      await this.audit.record({ action: 'pharmacy.dispense', resourceType: 'Prescription', resourceId: id, tenantId, userId: user.id, metadata: { lines: dto.lines.length } }, meta);
+    }
+    return outcome.record;
+  }
+
+  /**
+   * Stock is good through its expiry date in the facility's own time zone. Using the UTC date instead let a batch
+   * that expired yesterday (IST) still be dispensed between midnight and 05:30.
+   */
+  private today(timezone: string) {
+    return facilityToday(this.clock.now(), timezone);
   }
 
   private presentRx<T extends { items: { quantity: number; dispensed: { quantity: number }[] }[] }>(rx: T) {

@@ -1,6 +1,7 @@
 import { Activity, ShieldCheck } from 'lucide-react';
 import { redirect } from 'next/navigation';
 import { Input } from '@/components/ui/form';
+import { forwardedForCurrentRequest } from '@/lib/forwarded';
 import { API_URL, setSession, type TokenPair } from '@/lib/session';
 
 async function login(formData: FormData) {
@@ -8,7 +9,8 @@ async function login(formData: FormData) {
   const tenantCode = String(formData.get('tenantCode') ?? '').trim();
   const res = await fetch(`${API_URL}/api/v1/auth/login`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    // Per-user login rate limit and audit IP, instead of this server's address for everyone.
+    headers: { 'Content-Type': 'application/json', ...(await forwardedForCurrentRequest()) },
     body: JSON.stringify({
       email: String(formData.get('email') ?? ''),
       password: String(formData.get('password') ?? ''),

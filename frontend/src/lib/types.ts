@@ -162,6 +162,8 @@ export interface ReportSummary {
     payments: number;
     refunded: number;
     outstanding: number;
+    /** Excluded from invoiced and outstanding. */
+    cancelled: { count: number; total: number };
   };
   inventory: { batchesExpiringIn30Days: number; batchesExpired: number };
   daily: { date: string; appointments: number; collected: number }[];

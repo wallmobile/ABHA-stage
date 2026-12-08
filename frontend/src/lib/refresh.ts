@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { forwardedFor } from './forwarded';
 import { API_URL, type TokenPair } from './session';
 
 /**
@@ -20,11 +21,11 @@ const REMEMBER_MS = 10_000;
 // On globalThis so separate route bundles in one process share it.
 const store = ((globalThis as { __hmsRefresh?: Map<string, Promise<RefreshOutcome>> }).__hmsRefresh ??= new Map());
 
-async function callApi(refreshToken: string): Promise<RefreshOutcome> {
+async function callApi(refreshToken: string, clientAddress?: string | null): Promise<RefreshOutcome> {
   try {
     const res = await fetch(`${API_URL}/api/v1/auth/refresh`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...forwardedFor(clientAddress) },
       body: JSON.stringify({ refreshToken }),
       cache: 'no-store',
     });
@@ -35,11 +36,11 @@ async function callApi(refreshToken: string): Promise<RefreshOutcome> {
   }
 }
 
-export function refreshOnce(refreshToken: string): Promise<RefreshOutcome> {
+export function refreshOnce(refreshToken: string, clientAddress?: string | null): Promise<RefreshOutcome> {
   const key = createHash('sha256').update(refreshToken).digest('hex');
   let pending = store.get(key);
   if (!pending) {
-    pending = callApi(refreshToken).then((outcome) => {
+    pending = callApi(refreshToken, clientAddress).then((outcome) => {
       // A temporary failure must be retryable at once.
       if (outcome.kind === 'unavailable') store.delete(key);
       else setTimeout(() => store.delete(key), REMEMBER_MS).unref?.();

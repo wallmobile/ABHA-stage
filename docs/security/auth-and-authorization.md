@@ -11,6 +11,13 @@
   revoked, current roles and permissions. Logout, deactivation, role change, password reset and tenant
   suspension therefore take effect immediately, not at token expiry.
 - Lockout: 5 failed logins lock the account for 15 minutes. Per-IP throttling applies to auth routes.
+- Client address: the web portal passes the user's address to the API in `X-Forwarded-For`, and the API believes
+  it only from proxies named in `TRUST_PROXY` (default `loopback`, the portal on the same machine). Rate limits and
+  audit IPs are therefore per user, not per portal server. In production, put a reverse proxy in front of the
+  portal that **overwrites** the header with the client address (nginx: `proxy_set_header X-Forwarded-For
+  $remote_addr;`), and set `TRUST_PROXY` to the portal's (and any API-side proxy's) addresses. Never `true`.
+  Many users behind one hospital network share a public address, and so share the login limit (`AUTH_RATE_LIMIT`,
+  10 a minute by default); raise it if that is too tight.
 - Errors never reveal whether an account, tenant or email exists.
 
 ## Authorization

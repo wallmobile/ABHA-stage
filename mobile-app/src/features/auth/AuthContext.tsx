@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError, apiFetch, setSessionExpiredHandler } from '../../api/client';
 import { clearTokens, loadTokens, saveTokens } from '../../api/session';
@@ -35,6 +36,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [facilityId, setFacilityId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+
+  // Patient data fetched by the last user must not survive into the next session on a shared device.
+  // Runs after the signed-in screens have unmounted, so nothing refetches what is being thrown away.
+  useEffect(() => {
+    if (status !== 'signedOut') return;
+    void queryClient.cancelQueries();
+    queryClient.clear();
+  }, [status, queryClient]);
 
   useEffect(() => {
     setSessionExpiredHandler(() => {
@@ -70,6 +80,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async (form: LoginForm) => {
     const tenantCode = form.tenantCode?.trim() || undefined;
+    // Belt and braces: nothing cached may carry over to whoever signs in next.
+    queryClient.clear();
     const tokens = await apiFetch<{ accessToken: string; refreshToken: string }>('/api/v1/auth/login', {
       method: 'POST',
       auth: false,
@@ -80,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSessionExpired(false);
     setMe(profile);
     setStatus('signedIn');
-  }, []);
+  }, [queryClient]);
 
   const signOut = useCallback(async () => {
     try {

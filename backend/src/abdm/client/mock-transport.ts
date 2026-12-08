@@ -17,8 +17,8 @@ export const MOCK_ABHA = '91-1111-2222-3333';
 export function createMockAbdm() {
   const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const der = publicKey.export({ format: 'der', type: 'spki' }).toString('base64');
-  const txns = new Map<string, { identifier: string; hint?: string }>();
-  const tokens = new Map<string, { abha: string; address: string }>();
+  const txns = new Map<string, { identifier: string; hint?: string; token?: string }>();
+  const tokens = new Map<string, { abha: string; address: string; mobile?: string }>();
   const calls: { url: string; method: string; headers: Record<string, string>; body: any }[] = [];
 
   const decrypt = (v: string) =>
@@ -61,6 +61,15 @@ export function createMockAbdm() {
       return json(200, [{ txnId: randomUUID(), ABHA: [entry(1, '33', 'Asha Simulated Rao'), entry(2, '44', 'Ravi Simulated Rao')] }]);
     }
 
+    if (path.endsWith('/profile/account/request/otp')) {
+      const token = (headers['X-token'] ?? '').replace('Bearer ', '');
+      if (!tokens.has(token)) return fail(401, '900901', 'Invalid Credentials');
+      const mobile = decrypt(body.loginId);
+      const txnId = randomUUID();
+      txns.set(txnId, { identifier: mobile, hint: 'profile-mobile', token });
+      return json(200, { txnId, message: `OTP sent to mobile number ending ******${mobile.slice(-4)}` });
+    }
+
     if (path.endsWith('/request/otp')) {
       let identifier = decrypt(body.loginId);
       if (body.loginHint === 'index') identifier = identifier === '2' ? '91-1111-2222-4444' : MOCK_ABHA;
@@ -92,6 +101,12 @@ export function createMockAbdm() {
         });
       }
       if (path.endsWith('/auth/byAbdm')) return json(200, { authResult: 'success', message: 'Mobile number linked successfully', txnId: otp.txnId });
+      if (path.endsWith('/profile/account/verify')) {
+        const holder = txn.hint === 'profile-mobile' ? tokens.get(txn.token!) : undefined;
+        if (!holder) return fail(400, 'ABDM-1017', 'Invalid transaction, either the transaction is expired or not found');
+        holder.mobile = txn.identifier;
+        return json(200, { txnId: otp.txnId, authResult: 'success', message: 'Mobile Number linked successfully', accounts: [{ ABHANumber: holder.abha }] });
+      }
       if (txn.identifier === '00-0000-0000-0000') return fail(404, 'ABDM-1114', 'User not found.');
       if (txn.hint === 'aadhaar') {
         if (txn.identifier === '555555555555') return fail(404, 'ABDM-1114', 'No ABHA user registered with this Aadhaar number.');
@@ -121,7 +136,7 @@ export function createMockAbdm() {
     if (path.endsWith('/abha-card') || path.endsWith('/phr-card')) {
       return new Response(Buffer.from('SIMULATED ABHA CARD'), { status: 200, headers: { 'content-type': 'text/plain' } });
     }
-    return json(200, person(holder.abha, holder.address));
+    return json(200, { ...person(holder.abha, holder.address), ...(holder.mobile ? { mobile: holder.mobile } : {}) });
   };
 
   return { fetch, calls, decrypt };

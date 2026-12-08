@@ -31,6 +31,8 @@ export type DispensingRecordMinAggregateOutputType = {
   prescriptionId: string | null
   dispensedById: string | null
   createdAt: Date | null
+  idempotencyKey: string | null
+  requestHash: string | null
 }
 
 export type DispensingRecordMaxAggregateOutputType = {
@@ -40,6 +42,8 @@ export type DispensingRecordMaxAggregateOutputType = {
   prescriptionId: string | null
   dispensedById: string | null
   createdAt: Date | null
+  idempotencyKey: string | null
+  requestHash: string | null
 }
 
 export type DispensingRecordCountAggregateOutputType = {
@@ -49,6 +53,8 @@ export type DispensingRecordCountAggregateOutputType = {
   prescriptionId: number
   dispensedById: number
   createdAt: number
+  idempotencyKey: number
+  requestHash: number
   _all: number
 }
 
@@ -60,6 +66,8 @@ export type DispensingRecordMinAggregateInputType = {
   prescriptionId?: true
   dispensedById?: true
   createdAt?: true
+  idempotencyKey?: true
+  requestHash?: true
 }
 
 export type DispensingRecordMaxAggregateInputType = {
@@ -69,6 +77,8 @@ export type DispensingRecordMaxAggregateInputType = {
   prescriptionId?: true
   dispensedById?: true
   createdAt?: true
+  idempotencyKey?: true
+  requestHash?: true
 }
 
 export type DispensingRecordCountAggregateInputType = {
@@ -78,6 +88,8 @@ export type DispensingRecordCountAggregateInputType = {
   prescriptionId?: true
   dispensedById?: true
   createdAt?: true
+  idempotencyKey?: true
+  requestHash?: true
   _all?: true
 }
 
@@ -160,6 +172,8 @@ export type DispensingRecordGroupByOutputType = {
   prescriptionId: string
   dispensedById: string
   createdAt: Date
+  idempotencyKey: string | null
+  requestHash: string | null
   _count: DispensingRecordCountAggregateOutputType | null
   _min: DispensingRecordMinAggregateOutputType | null
   _max: DispensingRecordMaxAggregateOutputType | null
@@ -190,6 +204,8 @@ export type DispensingRecordWhereInput = {
   prescriptionId?: Prisma.UuidFilter<"DispensingRecord"> | string
   dispensedById?: Prisma.UuidFilter<"DispensingRecord"> | string
   createdAt?: Prisma.DateTimeFilter<"DispensingRecord"> | Date | string
+  idempotencyKey?: Prisma.StringNullableFilter<"DispensingRecord"> | string | null
+  requestHash?: Prisma.StringNullableFilter<"DispensingRecord"> | string | null
   prescription?: Prisma.XOR<Prisma.PrescriptionScalarRelationFilter, Prisma.PrescriptionWhereInput>
   items?: Prisma.DispensingItemListRelationFilter
 }
@@ -201,12 +217,15 @@ export type DispensingRecordOrderByWithRelationInput = {
   prescriptionId?: Prisma.SortOrder
   dispensedById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  requestHash?: Prisma.SortOrderInput | Prisma.SortOrder
   prescription?: Prisma.PrescriptionOrderByWithRelationInput
   items?: Prisma.DispensingItemOrderByRelationAggregateInput
 }
 
 export type DispensingRecordWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  tenantId_idempotencyKey?: Prisma.DispensingRecordTenantIdIdempotencyKeyCompoundUniqueInput
   AND?: Prisma.DispensingRecordWhereInput | Prisma.DispensingRecordWhereInput[]
   OR?: Prisma.DispensingRecordWhereInput[]
   NOT?: Prisma.DispensingRecordWhereInput | Prisma.DispensingRecordWhereInput[]
@@ -215,9 +234,11 @@ export type DispensingRecordWhereUniqueInput = Prisma.AtLeast<{
   prescriptionId?: Prisma.UuidFilter<"DispensingRecord"> | string
   dispensedById?: Prisma.UuidFilter<"DispensingRecord"> | string
   createdAt?: Prisma.DateTimeFilter<"DispensingRecord"> | Date | string
+  idempotencyKey?: Prisma.StringNullableFilter<"DispensingRecord"> | string | null
+  requestHash?: Prisma.StringNullableFilter<"DispensingRecord"> | string | null
   prescription?: Prisma.XOR<Prisma.PrescriptionScalarRelationFilter, Prisma.PrescriptionWhereInput>
   items?: Prisma.DispensingItemListRelationFilter
-}, "id">
+}, "id" | "tenantId_idempotencyKey">
 
 export type DispensingRecordOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -226,6 +247,8 @@ export type DispensingRecordOrderByWithAggregationInput = {
   prescriptionId?: Prisma.SortOrder
   dispensedById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  requestHash?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.DispensingRecordCountOrderByAggregateInput
   _max?: Prisma.DispensingRecordMaxOrderByAggregateInput
   _min?: Prisma.DispensingRecordMinOrderByAggregateInput
@@ -241,6 +264,8 @@ export type DispensingRecordScalarWhereWithAggregatesInput = {
   prescriptionId?: Prisma.UuidWithAggregatesFilter<"DispensingRecord"> | string
   dispensedById?: Prisma.UuidWithAggregatesFilter<"DispensingRecord"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"DispensingRecord"> | Date | string
+  idempotencyKey?: Prisma.StringNullableWithAggregatesFilter<"DispensingRecord"> | string | null
+  requestHash?: Prisma.StringNullableWithAggregatesFilter<"DispensingRecord"> | string | null
 }
 
 export type DispensingRecordCreateInput = {
@@ -249,6 +274,8 @@ export type DispensingRecordCreateInput = {
   facilityId: string
   dispensedById: string
   createdAt?: Date | string
+  idempotencyKey?: string | null
+  requestHash?: string | null
   prescription: Prisma.PrescriptionCreateNestedOneWithoutDispensesInput
   items?: Prisma.DispensingItemCreateNestedManyWithoutRecordInput
 }
@@ -260,6 +287,8 @@ export type DispensingRecordUncheckedCreateInput = {
   prescriptionId: string
   dispensedById: string
   createdAt?: Date | string
+  idempotencyKey?: string | null
+  requestHash?: string | null
   items?: Prisma.DispensingItemUncheckedCreateNestedManyWithoutRecordInput
 }
 
@@ -269,6 +298,8 @@ export type DispensingRecordUpdateInput = {
   facilityId?: Prisma.StringFieldUpdateOperationsInput | string
   dispensedById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.PrescriptionUpdateOneRequiredWithoutDispensesNestedInput
   items?: Prisma.DispensingItemUpdateManyWithoutRecordNestedInput
 }
@@ -280,6 +311,8 @@ export type DispensingRecordUncheckedUpdateInput = {
   prescriptionId?: Prisma.StringFieldUpdateOperationsInput | string
   dispensedById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   items?: Prisma.DispensingItemUncheckedUpdateManyWithoutRecordNestedInput
 }
 
@@ -290,6 +323,8 @@ export type DispensingRecordCreateManyInput = {
   prescriptionId: string
   dispensedById: string
   createdAt?: Date | string
+  idempotencyKey?: string | null
+  requestHash?: string | null
 }
 
 export type DispensingRecordUpdateManyMutationInput = {
@@ -298,6 +333,8 @@ export type DispensingRecordUpdateManyMutationInput = {
   facilityId?: Prisma.StringFieldUpdateOperationsInput | string
   dispensedById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type DispensingRecordUncheckedUpdateManyInput = {
@@ -307,6 +344,8 @@ export type DispensingRecordUncheckedUpdateManyInput = {
   prescriptionId?: Prisma.StringFieldUpdateOperationsInput | string
   dispensedById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type DispensingRecordListRelationFilter = {
@@ -319,6 +358,11 @@ export type DispensingRecordOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type DispensingRecordTenantIdIdempotencyKeyCompoundUniqueInput = {
+  tenantId: string
+  idempotencyKey: string
+}
+
 export type DispensingRecordCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   tenantId?: Prisma.SortOrder
@@ -326,6 +370,8 @@ export type DispensingRecordCountOrderByAggregateInput = {
   prescriptionId?: Prisma.SortOrder
   dispensedById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  requestHash?: Prisma.SortOrder
 }
 
 export type DispensingRecordMaxOrderByAggregateInput = {
@@ -335,6 +381,8 @@ export type DispensingRecordMaxOrderByAggregateInput = {
   prescriptionId?: Prisma.SortOrder
   dispensedById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  requestHash?: Prisma.SortOrder
 }
 
 export type DispensingRecordMinOrderByAggregateInput = {
@@ -344,6 +392,8 @@ export type DispensingRecordMinOrderByAggregateInput = {
   prescriptionId?: Prisma.SortOrder
   dispensedById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  requestHash?: Prisma.SortOrder
 }
 
 export type DispensingRecordScalarRelationFilter = {
@@ -413,6 +463,8 @@ export type DispensingRecordCreateWithoutPrescriptionInput = {
   facilityId: string
   dispensedById: string
   createdAt?: Date | string
+  idempotencyKey?: string | null
+  requestHash?: string | null
   items?: Prisma.DispensingItemCreateNestedManyWithoutRecordInput
 }
 
@@ -422,6 +474,8 @@ export type DispensingRecordUncheckedCreateWithoutPrescriptionInput = {
   facilityId: string
   dispensedById: string
   createdAt?: Date | string
+  idempotencyKey?: string | null
+  requestHash?: string | null
   items?: Prisma.DispensingItemUncheckedCreateNestedManyWithoutRecordInput
 }
 
@@ -461,6 +515,8 @@ export type DispensingRecordScalarWhereInput = {
   prescriptionId?: Prisma.UuidFilter<"DispensingRecord"> | string
   dispensedById?: Prisma.UuidFilter<"DispensingRecord"> | string
   createdAt?: Prisma.DateTimeFilter<"DispensingRecord"> | Date | string
+  idempotencyKey?: Prisma.StringNullableFilter<"DispensingRecord"> | string | null
+  requestHash?: Prisma.StringNullableFilter<"DispensingRecord"> | string | null
 }
 
 export type DispensingRecordCreateWithoutItemsInput = {
@@ -469,6 +525,8 @@ export type DispensingRecordCreateWithoutItemsInput = {
   facilityId: string
   dispensedById: string
   createdAt?: Date | string
+  idempotencyKey?: string | null
+  requestHash?: string | null
   prescription: Prisma.PrescriptionCreateNestedOneWithoutDispensesInput
 }
 
@@ -479,6 +537,8 @@ export type DispensingRecordUncheckedCreateWithoutItemsInput = {
   prescriptionId: string
   dispensedById: string
   createdAt?: Date | string
+  idempotencyKey?: string | null
+  requestHash?: string | null
 }
 
 export type DispensingRecordCreateOrConnectWithoutItemsInput = {
@@ -503,6 +563,8 @@ export type DispensingRecordUpdateWithoutItemsInput = {
   facilityId?: Prisma.StringFieldUpdateOperationsInput | string
   dispensedById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.PrescriptionUpdateOneRequiredWithoutDispensesNestedInput
 }
 
@@ -513,6 +575,8 @@ export type DispensingRecordUncheckedUpdateWithoutItemsInput = {
   prescriptionId?: Prisma.StringFieldUpdateOperationsInput | string
   dispensedById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type DispensingRecordCreateManyPrescriptionInput = {
@@ -521,6 +585,8 @@ export type DispensingRecordCreateManyPrescriptionInput = {
   facilityId: string
   dispensedById: string
   createdAt?: Date | string
+  idempotencyKey?: string | null
+  requestHash?: string | null
 }
 
 export type DispensingRecordUpdateWithoutPrescriptionInput = {
@@ -529,6 +595,8 @@ export type DispensingRecordUpdateWithoutPrescriptionInput = {
   facilityId?: Prisma.StringFieldUpdateOperationsInput | string
   dispensedById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   items?: Prisma.DispensingItemUpdateManyWithoutRecordNestedInput
 }
 
@@ -538,6 +606,8 @@ export type DispensingRecordUncheckedUpdateWithoutPrescriptionInput = {
   facilityId?: Prisma.StringFieldUpdateOperationsInput | string
   dispensedById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   items?: Prisma.DispensingItemUncheckedUpdateManyWithoutRecordNestedInput
 }
 
@@ -547,6 +617,8 @@ export type DispensingRecordUncheckedUpdateManyWithoutPrescriptionInput = {
   facilityId?: Prisma.StringFieldUpdateOperationsInput | string
   dispensedById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -587,6 +659,8 @@ export type DispensingRecordSelect<ExtArgs extends runtime.Types.Extensions.Inte
   prescriptionId?: boolean
   dispensedById?: boolean
   createdAt?: boolean
+  idempotencyKey?: boolean
+  requestHash?: boolean
   prescription?: boolean | Prisma.PrescriptionDefaultArgs<ExtArgs>
   items?: boolean | Prisma.DispensingRecord$itemsArgs<ExtArgs>
   _count?: boolean | Prisma.DispensingRecordCountOutputTypeDefaultArgs<ExtArgs>
@@ -599,6 +673,8 @@ export type DispensingRecordSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   prescriptionId?: boolean
   dispensedById?: boolean
   createdAt?: boolean
+  idempotencyKey?: boolean
+  requestHash?: boolean
   prescription?: boolean | Prisma.PrescriptionDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["dispensingRecord"]>
 
@@ -609,6 +685,8 @@ export type DispensingRecordSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   prescriptionId?: boolean
   dispensedById?: boolean
   createdAt?: boolean
+  idempotencyKey?: boolean
+  requestHash?: boolean
   prescription?: boolean | Prisma.PrescriptionDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["dispensingRecord"]>
 
@@ -619,9 +697,11 @@ export type DispensingRecordSelectScalar = {
   prescriptionId?: boolean
   dispensedById?: boolean
   createdAt?: boolean
+  idempotencyKey?: boolean
+  requestHash?: boolean
 }
 
-export type DispensingRecordOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tenantId" | "facilityId" | "prescriptionId" | "dispensedById" | "createdAt", ExtArgs["result"]["dispensingRecord"]>
+export type DispensingRecordOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tenantId" | "facilityId" | "prescriptionId" | "dispensedById" | "createdAt" | "idempotencyKey" | "requestHash", ExtArgs["result"]["dispensingRecord"]>
 export type DispensingRecordInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   prescription?: boolean | Prisma.PrescriptionDefaultArgs<ExtArgs>
   items?: boolean | Prisma.DispensingRecord$itemsArgs<ExtArgs>
@@ -647,6 +727,14 @@ export type $DispensingRecordPayload<ExtArgs extends runtime.Types.Extensions.In
     prescriptionId: string
     dispensedById: string
     createdAt: Date
+    /**
+     * Set when the client sent an Idempotency-Key: a retry of the same request returns this record.
+     */
+    idempotencyKey: string | null
+    /**
+     * Fingerprint of the request the key was used for, so a reused key with a different request is refused.
+     */
+    requestHash: string | null
   }, ExtArgs["result"]["dispensingRecord"]>
   composites: {}
 }
@@ -1078,6 +1166,8 @@ export interface DispensingRecordFieldRefs {
   readonly prescriptionId: Prisma.FieldRef<"DispensingRecord", 'String'>
   readonly dispensedById: Prisma.FieldRef<"DispensingRecord", 'String'>
   readonly createdAt: Prisma.FieldRef<"DispensingRecord", 'DateTime'>
+  readonly idempotencyKey: Prisma.FieldRef<"DispensingRecord", 'String'>
+  readonly requestHash: Prisma.FieldRef<"DispensingRecord", 'String'>
 }
     
 

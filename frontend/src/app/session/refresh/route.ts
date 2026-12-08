@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
 
   const refreshToken = await getRefreshToken();
   if (refreshToken) {
-    const outcome = await refreshOnce(refreshToken);
+    const outcome = await refreshOnce(refreshToken, req.headers.get('x-forwarded-for'));
     if (outcome.kind === 'ok') {
       await setSession(outcome.pair);
       return NextResponse.redirect(new URL(safeNext, req.url));

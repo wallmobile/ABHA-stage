@@ -118,6 +118,18 @@ describe('BFF proxy', () => {
     expect(refreshCalls()).toBe(2);
   });
 
+  it('passes the client address on to the API, including on refresh, and sends none when it has none', async () => {
+    session.access = undefined;
+    apiThenRefresh(pair);
+    await call('GET', 'patients', { 'x-forwarded-for': '203.0.113.7' });
+    for (const [, init] of upstream.mock.calls) expect(init.headers['X-Forwarded-For']).toBe('203.0.113.7');
+    upstream.mockClear();
+    resetRefreshCache();
+    session.access = 'access-1';
+    await call('GET', 'patients');
+    expect('X-Forwarded-For' in upstream.mock.calls[0]![1].headers).toBe(false);
+  });
+
   it('passes API error bodies and statuses through unchanged', async () => {
     upstream.mockResolvedValueOnce(new Response(JSON.stringify({ message: 'Not found' }), { status: 404 }));
     const res = await call('GET', 'patients/00000000-0000-0000-0000-000000000000');

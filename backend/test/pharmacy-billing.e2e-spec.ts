@@ -217,6 +217,43 @@ describe('Phase 4b: pharmacy, inventory and billing (e2e)', () => {
       }
     });
 
+    it('refuses an impossible expiry date instead of moving it to another day', async () => {
+      const path = '/api/v1/pharmacy/stock/receipts';
+      const m = (await call('post', '/api/v1/pharmacy/medicines', tok.pharm, { name: 'Datecheck', strength: '5 mg', form: 'Tablet' })).body.id;
+      for (const bad of ['2031-02-31', '2031-04-31', '2031-13-01', '2031-00-10']) {
+        const r = await call('post', path, tok.pharm, { facilityId: f1, inventoryItemId: m, batchNumber: `BAD-${bad}`, expiryDate: bad, quantity: 1 });
+        expect(r.status).toBe(400);
+      }
+      const ok = await call('post', path, tok.pharm, { facilityId: f1, inventoryItemId: m, batchNumber: 'LEAP', expiryDate: '2032-02-29', quantity: 1 }).expect(201);
+      expect(ok.body.expiryDate.slice(0, 10)).toBe('2032-02-29');
+    });
+
+    it('treats stock as expired from midnight in the facility time zone, not UTC', async () => {
+      const m = (await call('post', '/api/v1/pharmacy/medicines', tok.pharm, { name: 'Midnightol', strength: '2 mg', form: 'Tablet' })).body.id;
+      await call('post', '/api/v1/pharmacy/stock/receipts', tok.pharm, { facilityId: f1, inventoryItemId: m, batchNumber: 'MID', expiryDate: '2030-05-25', quantity: 5 }).expect(201);
+      const { rx } = await prescription([{ ...item(1, m), medicineName: 'Midnightol 2 mg' }]);
+      const batch = async () => (await call('get', `/api/v1/pharmacy/batches?facilityId=${f1}&inventoryItemId=${m}`, tok.pharm).expect(200)).body.items[0];
+      const onHand = async () => (await call('get', `/api/v1/pharmacy/medicines?facilityId=${f1}&q=Midnightol`, tok.pharm).expect(200)).body.items[0].onHand;
+
+      const realNow = ctx.clock.current;
+      try {
+        // 25 May, 22:30 IST: the last evening it is good.
+        ctx.clock.current = new Date('2030-05-25T17:00:00.000Z');
+        expect((await batch()).expired).toBe(false);
+        expect(await onHand()).toBe(5);
+        // 26 May, 00:30 IST, though still 25 May in UTC: expired.
+        ctx.clock.current = new Date('2030-05-25T19:00:00.000Z');
+        expect((await batch()).expired).toBe(true);
+        expect(await onHand()).toBe(0);
+        await call('post', `/api/v1/prescriptions/${rx.id}/dispense`, tok.pharm, {
+          lines: [{ prescriptionItemId: rx.items[0].id, inventoryItemId: m, quantity: 1 }],
+        }).expect(409);
+        await call('post', '/api/v1/pharmacy/stock/receipts', tok.pharm, { facilityId: f1, inventoryItemId: m, batchNumber: 'MID2', expiryDate: '2030-05-25', quantity: 1 }).expect(400);
+      } finally {
+        ctx.clock.current = realNow;
+      }
+    });
+
     it('scopes dispensing to the prescription\'s facility', async () => {
       const { rx } = await prescription([item(1, med)]);
       await call('get', `/api/v1/prescriptions/${rx.id}`, tok.annexPharm).expect(404);
@@ -241,6 +278,36 @@ describe('Phase 4b: pharmacy, inventory and billing (e2e)', () => {
 
       const moves = await ctx.prisma.stockMovement.aggregate({ where: { batchId: batch }, _sum: { quantityDelta: true } });
       expect(moves._sum.quantityDelta).toBe(0); // +10 received, -10 dispensed
+    });
+
+    it('dispenses once when the same request is retried with its Idempotency-Key', async () => {
+      const m = (await call('post', '/api/v1/pharmacy/medicines', tok.pharm, { name: 'Retrycillin', strength: '250 mg', form: 'Capsule' })).body.id;
+      const batch = (await call('post', '/api/v1/pharmacy/stock/receipts', tok.pharm, { facilityId: f1, inventoryItemId: m, batchNumber: 'RETRY', expiryDate: '2030-12-31', quantity: 20 })).body.id;
+      const { rx } = await prescription([{ ...item(6, m), medicineName: 'Retrycillin 250 mg' }]);
+      const lines = [{ prescriptionItemId: rx.items[0].id, inventoryItemId: m, quantity: 2 }];
+      const send = (key: string, body = lines, rxId = rx.id) =>
+        call('post', `/api/v1/prescriptions/${rxId}/dispense`, tok.pharm, { lines: body }, { 'Idempotency-Key': key });
+
+      // The network failed after the server dispensed; the app sends the same request again.
+      const first = await send('dispense-key-0001').expect(201);
+      const retry = await send('dispense-key-0001').expect(201);
+      expect(retry.body.id).toBe(first.body.id);
+      // Two retries racing each other.
+      const raced = await Promise.all([send('dispense-key-0002'), send('dispense-key-0002')]);
+      expect(raced.map((r) => r.status)).toEqual([201, 201]);
+      expect(raced[0].body.id).toBe(raced[1].body.id);
+
+      // Two dispenses happened (2 + 2), not four.
+      expect((await ctx.prisma.stockBatch.findUniqueOrThrow({ where: { id: batch } })).quantityOnHand).toBe(16);
+      const after = (await call('get', `/api/v1/prescriptions/${rx.id}`, tok.pharm).expect(200)).body;
+      expect(after.items[0].remainingQuantity).toBe(2);
+      expect(await ctx.prisma.dispensingRecord.count({ where: { prescriptionId: rx.id } })).toBe(2);
+
+      // The same key for a different request is refused, not silently answered with the old result.
+      await send('dispense-key-0001', [{ ...lines[0], quantity: 1 }]).expect(409);
+      await send('bad key!').expect(400);
+      // Without a key, dispensing works as before.
+      await call('post', `/api/v1/prescriptions/${rx.id}/dispense`, tok.pharm, { lines }).expect(201);
     });
 
     it('refuses negative stock even if application code is bypassed', async () => {
@@ -415,6 +482,63 @@ describe('Phase 4b: pharmacy, inventory and billing (e2e)', () => {
     it('lists refunds for follow-up', async () => {
       const pending = await call('get', '/api/v1/refunds?status=REQUESTED', tok.bill2).expect(200);
       expect(pending.body.items.every((r: { status: string }) => r.status === 'REQUESTED')).toBe(true);
+    });
+
+    it('lists only refunds of the facilities the user works at', async () => {
+      await staff('annexBill', 'BILLING_STAFF', [f2]);
+      const patientId = await newPatient();
+      const inv = (await call('post', '/api/v1/invoices', tok.annexBill, {
+        facilityId: f2, patientId, items: [{ description: 'Annex scan', quantity: 1, unitPrice: 5000 }],
+      })).body;
+      await call('post', `/api/v1/invoices/${inv.id}/issue`, tok.annexBill, {}).expect(200);
+      const pay = (await call('post', `/api/v1/invoices/${inv.id}/payments`, tok.annexBill, { amount: 5000, method: 'CASH' })).body;
+      const annexRefund = (await call('post', `/api/v1/payments/${pay.id}/refunds`, tok.annexBill, { amount: 1000, reason: 'Annex overcharge' })).body;
+
+      const ids = async (token: string, query = '') =>
+        ((await call('get', `/api/v1/refunds${query}`, token).expect(200)).body.items as { id: string; invoiceId: string }[]);
+      const mainList = await ids(tok.bill2);
+      expect(mainList.length).toBeGreaterThan(0);
+      expect(mainList.map((r) => r.id)).not.toContain(annexRefund.id);
+      expect(mainList.every((r) => r.invoiceId !== inv.id)).toBe(true);
+      const annexList = await ids(tok.annexBill);
+      expect(annexList.map((r) => r.id)).toEqual([annexRefund.id]);
+      // Asking for another facility is refused; asking for one's own narrows the list.
+      await call('get', `/api/v1/refunds?facilityId=${f2}`, tok.bill2).expect(403);
+      expect((await ids(tok.annexBill, `?facilityId=${f2}`)).map((r) => r.id)).toEqual([annexRefund.id]);
+      // Totals follow the same rule.
+      const total = (await call('get', '/api/v1/refunds', tok.annexBill).expect(200)).body.total;
+      expect(total).toBe(1);
+    });
+  });
+
+  describe('invoice amount limits', () => {
+    const CRORE = 1_00_00_000_00; // INR 1,00,00,000 in paise
+    const create = async (items: { description: string; quantity: number; unitPrice: number }[]) =>
+      call('post', '/api/v1/invoices', tok.bill1, { facilityId: f1, patientId: await newPatient(), items });
+
+    it('refuses a line or invoice larger than the limit with a clear message, never a server error', async () => {
+      // 1,000 units at INR 1 lakh each = INR 10 crore: above what the money columns hold.
+      const tooBigLine = await create([{ description: 'Implant', quantity: 1000, unitPrice: 100_000_00 }]);
+      expect(tooBigLine.status).toBe(400);
+      expect(tooBigLine.body.message).toMatch(/1,00,00,000/);
+      // Each line fine, the sum too big.
+      const tooBigTotal = await create([
+        { description: 'Part A', quantity: 600, unitPrice: 100_000_00 },
+        { description: 'Part B', quantity: 600, unitPrice: 100_000_00 },
+      ]);
+      expect(tooBigTotal.status).toBe(400);
+      expect(await ctx.prisma.invoice.count({ where: { total: { gt: CRORE } } })).toBe(0);
+    });
+
+    it('accepts an invoice of exactly the limit, and keeps the limit when items are replaced', async () => {
+      const ok = await create([{ description: 'Package', quantity: 1000, unitPrice: 10_000_00 }]);
+      expect(ok.status).toBe(201);
+      expect(ok.body.total).toBe(CRORE);
+      const edit = await call('patch', `/api/v1/invoices/${ok.body.id}`, tok.bill1, {
+        version: ok.body.version, items: [{ description: 'Package', quantity: 1000, unitPrice: 100_000_00 }],
+      });
+      expect(edit.status).toBe(400);
+      expect((await ctx.prisma.invoice.findUniqueOrThrow({ where: { id: ok.body.id } })).total).toBe(CRORE);
     });
   });
 });

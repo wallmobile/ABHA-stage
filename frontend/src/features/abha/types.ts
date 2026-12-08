@@ -6,6 +6,8 @@ export interface AbhaProfile {
   dateOfBirth: string | null;
   yearOfBirth: number | null;
   mobile: string | null;
+  /** As ABDM shows it, possibly masked. */
+  mobileShown?: string | null;
   address: string | null;
   pincode: string | null;
   districtName: string | null;
@@ -33,6 +35,8 @@ export interface AbhaSession {
   isNew: boolean | null;
   patientId: string | null;
   mobileVerificationRequired: boolean;
+  /** The ABHA login token allows changing the mobile on the ABHA. */
+  canUpdateMobile: boolean;
   pendingMobile: string | null;
   profile: AbhaProfile | null;
   existingPatient: (PatientRef & { gender: string; dateOfBirth: string; phone: string; address: string | null }) | null;

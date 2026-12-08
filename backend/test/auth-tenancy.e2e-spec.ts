@@ -45,6 +45,45 @@ describe('Phase 2: authentication, authorization and tenant isolation (e2e)', ()
       expect((await login(ctx, email, STRONG_PW, 'alpha-hospital')).status).toBe(401);
     });
 
+    it('locks the account even when wrong passwords arrive all at once', async () => {
+      const email = 'burst@alpha-hospital.test';
+      await ctx.http().post('/api/v1/users').set(bearer(await adminToken('alpha-hospital')))
+        .send({ email, fullName: 'Burst Target', password: STRONG_PW, role: 'NURSE' }).expect(201);
+      const user = await ctx.prisma.user.findFirstOrThrow({ where: { email } });
+
+      // 20 guesses in parallel, as a script would send them.
+      const results = await Promise.all(Array.from({ length: 20 }, (_, i) => login(ctx, email, `Wrong-Passw0rd-${i}`, 'alpha-hospital')));
+      expect(results.every((r) => r.status === 401)).toBe(true);
+
+      // At most 5 guesses were actually checked against the password; the rest were refused as locked.
+      const checked = await ctx.prisma.auditLog.count({ where: { action: 'auth.login.failed', resourceId: user.id } });
+      expect(checked).toBeLessThanOrEqual(5);
+      expect((await ctx.prisma.user.findUniqueOrThrow({ where: { id: user.id } })).lockedUntil).not.toBeNull();
+      // Locked: even the right password is refused.
+      expect((await login(ctx, email, STRONG_PW, 'alpha-hospital')).status).toBe(401);
+    });
+
+    it('keeps a lock until its time and lifts it after, whatever the database time zone', async () => {
+      const email = 'burst@alpha-hospital.test';
+      const user = await ctx.prisma.user.findFirstOrThrow({ where: { email } });
+      // One minute left: still locked (a time-zone slip of hours would wrongly treat it as expired).
+      await ctx.prisma.user.update({ where: { id: user.id }, data: { lockedUntil: new Date(Date.now() + 60_000) } });
+      expect((await login(ctx, email, STRONG_PW, 'alpha-hospital')).status).toBe(401);
+      // A minute past: unlocked, and the right password works.
+      await ctx.prisma.user.update({ where: { id: user.id }, data: { lockedUntil: new Date(Date.now() - 60_000) } });
+      expect((await login(ctx, email, STRONG_PW, 'alpha-hospital')).status).toBe(200);
+    });
+
+    it('resets the count after a successful login', async () => {
+      const email = 'reset@alpha-hospital.test';
+      await ctx.http().post('/api/v1/users').set(bearer(await adminToken('alpha-hospital')))
+        .send({ email, fullName: 'Reset Count', password: STRONG_PW, role: 'NURSE' }).expect(201);
+      for (let i = 0; i < 4; i++) await login(ctx, email, 'Wrong-Passw0rd!!', 'alpha-hospital');
+      expect((await login(ctx, email, STRONG_PW, 'alpha-hospital')).status).toBe(200);
+      for (let i = 0; i < 4; i++) await login(ctx, email, 'Wrong-Passw0rd!!', 'alpha-hospital');
+      expect((await login(ctx, email, STRONG_PW, 'alpha-hospital')).status).toBe(200);
+    });
+
     it('writes an audit record without credentials', async () => {
       await tokensFor(ctx, tenants['beta-hospital'].adminEmail, STRONG_PW, 'beta-hospital');
       const logs = await ctx.prisma.auditLog.findMany({ where: { action: 'auth.login' } });
