@@ -84,7 +84,15 @@ export const ModelName = {
   Invoice: 'Invoice',
   InvoiceItem: 'InvoiceItem',
   Payment: 'Payment',
-  Refund: 'Refund'
+  Refund: 'Refund',
+  PatientAbha: 'PatientAbha',
+  PatientAbhaAddress: 'PatientAbhaAddress',
+  AbhaSession: 'AbhaSession',
+  AbdmFacility: 'AbdmFacility',
+  AbdmCounter: 'AbdmCounter',
+  ScanShareRequest: 'ScanShareRequest',
+  AbdmCallback: 'AbdmCallback',
+  AbdmLog: 'AbdmLog'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -258,6 +266,7 @@ export const PatientScalarFieldEnum = {
   address: 'address',
   registeredFacilityId: 'registeredFacilityId',
   createdById: 'createdById',
+  dobEstimated: 'dobEstimated',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   deletedAt: 'deletedAt'
@@ -617,6 +626,164 @@ export const RefundScalarFieldEnum = {
 export type RefundScalarFieldEnum = (typeof RefundScalarFieldEnum)[keyof typeof RefundScalarFieldEnum]
 
 
+export const PatientAbhaScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  patientId: 'patientId',
+  abhaNumberEnc: 'abhaNumberEnc',
+  abhaNumberHash: 'abhaNumberHash',
+  status: 'status',
+  environment: 'environment',
+  method: 'method',
+  kycVerified: 'kycVerified',
+  verifiedAt: 'verifiedAt',
+  sessionId: 'sessionId',
+  linkedById: 'linkedById',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PatientAbhaScalarFieldEnum = (typeof PatientAbhaScalarFieldEnum)[keyof typeof PatientAbhaScalarFieldEnum]
+
+
+export const PatientAbhaAddressScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  patientId: 'patientId',
+  addressEnc: 'addressEnc',
+  addressHash: 'addressHash',
+  preferred: 'preferred',
+  verified: 'verified',
+  environment: 'environment',
+  linkedAt: 'linkedAt',
+  unlinkedAt: 'unlinkedAt'
+} as const
+
+export type PatientAbhaAddressScalarFieldEnum = (typeof PatientAbhaAddressScalarFieldEnum)[keyof typeof PatientAbhaAddressScalarFieldEnum]
+
+
+export const AbhaSessionScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  createdById: 'createdById',
+  purpose: 'purpose',
+  method: 'method',
+  environment: 'environment',
+  status: 'status',
+  txnId: 'txnId',
+  otpSentAt: 'otpSentAt',
+  expiresAt: 'expiresAt',
+  resendCount: 'resendCount',
+  attempts: 'attempts',
+  message: 'message',
+  failureCode: 'failureCode',
+  isNew: 'isNew',
+  identifierEnc: 'identifierEnc',
+  profileEnc: 'profileEnc',
+  userTokenEnc: 'userTokenEnc',
+  tokenExpiresAt: 'tokenExpiresAt',
+  consent: 'consent',
+  mobileTxnId: 'mobileTxnId',
+  verifiedAt: 'verifiedAt',
+  patientId: 'patientId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AbhaSessionScalarFieldEnum = (typeof AbhaSessionScalarFieldEnum)[keyof typeof AbhaSessionScalarFieldEnum]
+
+
+export const AbdmFacilityScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  hipId: 'hipId',
+  isActive: 'isActive',
+  configuredBy: 'configuredBy',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AbdmFacilityScalarFieldEnum = (typeof AbdmFacilityScalarFieldEnum)[keyof typeof AbdmFacilityScalarFieldEnum]
+
+
+export const AbdmCounterScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  code: 'code',
+  name: 'name',
+  isActive: 'isActive',
+  createdAt: 'createdAt'
+} as const
+
+export type AbdmCounterScalarFieldEnum = (typeof AbdmCounterScalarFieldEnum)[keyof typeof AbdmCounterScalarFieldEnum]
+
+
+export const ScanShareRequestScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  counterCode: 'counterCode',
+  status: 'status',
+  profileEnc: 'profileEnc',
+  addressHash: 'addressHash',
+  patientId: 'patientId',
+  newPatient: 'newPatient',
+  tokenNumber: 'tokenNumber',
+  tokenDate: 'tokenDate',
+  expiresAt: 'expiresAt',
+  ackStatus: 'ackStatus',
+  ackError: 'ackError',
+  lastRequestId: 'lastRequestId',
+  environment: 'environment',
+  history: 'history',
+  reviewedById: 'reviewedById',
+  reviewedAt: 'reviewedAt',
+  closedAt: 'closedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ScanShareRequestScalarFieldEnum = (typeof ScanShareRequestScalarFieldEnum)[keyof typeof ScanShareRequestScalarFieldEnum]
+
+
+export const AbdmCallbackScalarFieldEnum = {
+  id: 'id',
+  requestId: 'requestId',
+  type: 'type',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  status: 'status',
+  payloadEnc: 'payloadEnc',
+  error: 'error',
+  shareRequestId: 'shareRequestId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AbdmCallbackScalarFieldEnum = (typeof AbdmCallbackScalarFieldEnum)[keyof typeof AbdmCallbackScalarFieldEnum]
+
+
+export const AbdmLogScalarFieldEnum = {
+  id: 'id',
+  direction: 'direction',
+  operation: 'operation',
+  environment: 'environment',
+  requestId: 'requestId',
+  correlationId: 'correlationId',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  httpStatus: 'httpStatus',
+  errorCode: 'errorCode',
+  durationMs: 'durationMs',
+  createdAt: 'createdAt'
+} as const
+
+export type AbdmLogScalarFieldEnum = (typeof AbdmLogScalarFieldEnum)[keyof typeof AbdmLogScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -631,6 +798,13 @@ export const NullableJsonNullValueInput = {
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {

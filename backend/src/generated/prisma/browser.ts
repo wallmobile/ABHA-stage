@@ -187,3 +187,43 @@ export type Payment = Prisma.PaymentModel
  * 
  */
 export type Refund = Prisma.RefundModel
+/**
+ * Model PatientAbha
+ * 
+ */
+export type PatientAbha = Prisma.PatientAbhaModel
+/**
+ * Model PatientAbhaAddress
+ * History of address associations. A row is never deleted; replacing an address sets unlinkedAt.
+ */
+export type PatientAbhaAddress = Prisma.PatientAbhaAddressModel
+/**
+ * Model AbhaSession
+ * One enrolment or authentication attempt. Consent for Aadhaar enrolment is recorded here.
+ */
+export type AbhaSession = Prisma.AbhaSessionModel
+/**
+ * Model AbdmFacility
+ * HFR facility id (HIP id) mapped to one local facility. Managed by the platform, not by hospitals.
+ */
+export type AbdmFacility = Prisma.AbdmFacilityModel
+/**
+ * Model AbdmCounter
+ * 
+ */
+export type AbdmCounter = Prisma.AbdmCounterModel
+/**
+ * Model ScanShareRequest
+ * One counter queue entry created from a shared profile.
+ */
+export type ScanShareRequest = Prisma.ScanShareRequestModel
+/**
+ * Model AbdmCallback
+ * Inbound callbacks, de-duplicated by ABDM's REQUEST-ID. The payload is cleared once processed.
+ */
+export type AbdmCallback = Prisma.AbdmCallbackModel
+/**
+ * Model AbdmLog
+ * Metadata only: never request or response bodies, tokens, OTPs or patient details.
+ */
+export type AbdmLog = Prisma.AbdmLogModel

@@ -1,0 +1,486 @@
+import { BadRequestException, ConflictException, HttpException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { AuditService } from '../audit/audit.service';
+import type { AuthUser, RequestMeta } from '../common/auth.types';
+import { CLOCK, type Clock } from '../common/clock';
+import { requireFacility } from '../common/facility-scope';
+import { isUnique, notFound, tenantOf } from '../common/http';
+import type { AbhaSession, Prisma } from '../generated/prisma/client';
+import { normalizeName } from '../patients/uhid';
+import { PrismaService } from '../prisma/prisma.service';
+import { AbdmClient, isAddressMethod, type CallContext, type LoginMethod } from './client/abdm-client';
+import { AbdmException } from './client/errors';
+import { FieldCrypto } from './crypto';
+import { addressProblem, formatAbhaNumber, toProfile, type AbhaProfile } from './profile';
+import { AbdmSettings } from './settings';
+
+// OTP rules from the M1 screen requirements.
+const RESEND_AFTER_MS = 60_000;
+const MAX_RESENDS = 2;
+const RESEND_BLOCK_MS = 30 * 60_000;
+// Our own limits: ABDM publishes no OTP lifetime or attempt count.
+const OTP_WINDOW_MS = 10 * 60_000;
+const MAX_ATTEMPTS = 5;
+const LINK_WINDOW_MS = 30 * 60_000;
+
+export interface ConsentInput {
+  aadhaarSharing: boolean;
+  recordLinking: boolean;
+  recordSharing: boolean;
+  anonymisedUse: boolean;
+  workerConfirmed: boolean;
+  beneficiaryConfirmed: boolean;
+  beneficiaryName?: string;
+}
+
+const conflict = (code: string, message: string, extra: object = {}) => new ConflictException({ message, code, ...extra });
+
+@Injectable()
+export class AbhaService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly client: AbdmClient,
+    private readonly crypto: FieldCrypto,
+    private readonly settings: AbdmSettings,
+    @Inject(CLOCK) private readonly clock: Clock,
+  ) {}
+
+  private now() {
+    return this.clock.now();
+  }
+
+  private ctx(user: AuthUser, facilityId: string, meta: RequestMeta): CallContext {
+    return { tenantId: user.tenantId ?? undefined, facilityId, correlationId: meta.correlationId };
+  }
+
+  private record(user: AuthUser, meta: RequestMeta, action: string, resourceId: string, metadata?: Record<string, string | number | boolean | null>) {
+    return this.audit.record({ action, resourceType: 'AbhaSession', resourceId, tenantId: user.tenantId, userId: user.id, metadata }, meta);
+  }
+
+  // ---- creation ------------------------------------------------------------------------------
+
+  async startEnrolment(user: AuthUser, meta: RequestMeta, facilityId: string, aadhaar: string, consent: ConsentInput) {
+    this.settings.assertEnabled();
+    const facility = await requireFacility(this.prisma, user, facilityId);
+    const required: (keyof ConsentInput)[] = ['aadhaarSharing', 'recordLinking', 'recordSharing', 'anonymisedUse', 'workerConfirmed', 'beneficiaryConfirmed'];
+    if (required.some((k) => consent[k] !== true)) {
+      throw new BadRequestException('Every declaration and both confirmations must be accepted before an ABHA can be created');
+    }
+    const sent = await this.client.enrolRequestOtp(this.ctx(user, facility.id, meta), aadhaar);
+    // The Aadhaar number is used for this one call only: it is not stored, logged or audited.
+    const session = await this.createSession(user, facility.id, 'ENROL', 'AADHAAR_OTP', sent, undefined, {
+      code: 'abha-enrollment', version: '1.4', language: 'en', ...consent,
+      confirmedByUserId: user.id, confirmedByName: user.fullName, agreedAt: this.now().toISOString(),
+    });
+    await this.record(user, meta, 'abha.enrol.consent-and-otp', session.id, { consentVersion: '1.4' });
+    return this.view(session);
+  }
+
+  async resendEnrolmentOtp(user: AuthUser, meta: RequestMeta, id: string, aadhaar: string) {
+    const s = await this.pending(user, id, 'ENROL');
+    this.assertMayResend(s);
+    const sent = await this.client.enrolRequestOtp(this.ctx(user, s.facilityId, meta), aadhaar, s.txnId ?? '');
+    return this.view(await this.afterResend(s, sent));
+  }
+
+  async verifyEnrolment(user: AuthUser, meta: RequestMeta, id: string, otp: string, mobile: string) {
+    const s = await this.pending(user, id, 'ENROL');
+    const ctx = this.ctx(user, s.facilityId, meta);
+    const res = await this.attempt(user, meta, s, () => this.client.enrolByAadhaar(ctx, s.txnId!, otp, mobile));
+    const token: string | undefined = res.tokens?.token;
+    const enrolled = toProfile(res.ABHAProfile ?? {});
+    if (!token || !enrolled.abhaNumber) throw await this.fail(user, meta, s, new AbdmException('REJECTED', res.message ?? 'ABDM did not return an ABHA number'));
+
+    const profile = await this.fullProfile(ctx, s.method, token, enrolled);
+    const done = await this.succeed(s, {
+      profile, token, expiresIn: res.tokens?.expiresIn, txnId: res.txnId ?? s.txnId, message: res.message, isNew: res.isNew !== false,
+    });
+    await this.record(user, meta, 'abha.enrol.complete', id, { isNew: res.isNew !== false });
+    return this.view(done);
+  }
+
+  /** Needed only when the communication mobile differs from the Aadhaar-linked one. */
+  async mobileOtp(user: AuthUser, meta: RequestMeta, id: string, mobile: string) {
+    const s = await this.verified(user, id, 'ENROL');
+    const sent = await this.client.enrolMobileOtp(this.ctx(user, s.facilityId, meta), s.txnId!, mobile);
+    await this.prisma.abhaSession.update({ where: { id }, data: { mobileTxnId: sent.txnId } });
+    return { message: sent.message ?? 'OTP sent' };
+  }
+
+  async mobileVerify(user: AuthUser, meta: RequestMeta, id: string, otp: string, mobile: string) {
+    const s = await this.verified(user, id, 'ENROL');
+    if (!s.mobileTxnId) throw new BadRequestException('Request a mobile OTP first');
+    const res = await this.client.enrolMobileVerify(this.ctx(user, s.facilityId, meta), s.mobileTxnId, otp);
+    if (String(res.authResult ?? '').toLowerCase() !== 'success') throw new AbdmException('OTP_INVALID', res.message ?? 'Mobile verification failed');
+    const profile = { ...this.profileOf(s)!, mobile };
+    const updated = await this.prisma.abhaSession.update({ where: { id }, data: { profileEnc: this.crypto.encryptJson(profile), mobileTxnId: null } });
+    await this.record(user, meta, 'abha.enrol.mobile-verified', id);
+    return this.view(updated);
+  }
+
+  async addressSuggestions(user: AuthUser, meta: RequestMeta, id: string) {
+    const s = await this.verified(user, id, 'ENROL');
+    const res = await this.client.addressSuggestions(this.ctx(user, s.facilityId, meta), s.txnId!);
+    return { suffix: this.settings.addressSuffix, suggestions: res.abhaAddressList ?? [] };
+  }
+
+  async createAddress(user: AuthUser, meta: RequestMeta, id: string, localPart: string) {
+    const s = await this.verified(user, id, 'ENROL');
+    const problem = addressProblem(localPart, this.settings.addressSuffix);
+    if (problem) throw new BadRequestException(problem);
+    const res = await this.client.createAddress(this.ctx(user, s.facilityId, meta), s.txnId!, localPart);
+    const abhaAddress = res.preferredAbhaAddress;
+    if (!abhaAddress) throw new AbdmException('REJECTED', 'ABDM did not confirm the ABHA address');
+    const full = abhaAddress.includes('@') ? abhaAddress : `${abhaAddress}@${this.settings.addressSuffix}`;
+    const updated = await this.prisma.abhaSession.update({
+      where: { id }, data: { profileEnc: this.crypto.encryptJson({ ...this.profileOf(s)!, abhaAddress: full }) },
+    });
+    // If the patient was linked before choosing an address, record it on the patient too.
+    if (updated.patientId) await this.prisma.$transaction((tx) => this.setAddress(tx, updated.tenantId, updated.patientId!, full, true, updated.environment));
+    await this.record(user, meta, 'abha.address.create', id);
+    return this.view(updated);
+  }
+
+  // ---- authentication ------------------------------------------------------------------------
+
+  /** Which login methods ABDM offers for an address. The screen must show only these. */
+  async searchAddress(user: AuthUser, meta: RequestMeta, facilityId: string, abhaAddress: string) {
+    this.settings.assertEnabled();
+    const facility = await requireFacility(this.prisma, user, facilityId);
+    const res = await this.client.searchAddress(this.ctx(user, facility.id, meta), abhaAddress.trim().toLowerCase());
+    const offered = res.authMethods ?? [];
+    const blocked = new Set(res.blockedAuthMethods ?? []);
+    const supported: [string, LoginMethod][] = [['MOBILE_OTP', 'ADDRESS_MOBILE_OTP'], ['AADHAAR_OTP', 'ADDRESS_AADHAAR_OTP']];
+    return {
+      abhaAddress: res.abhaAddress ?? abhaAddress,
+      status: res.status ?? null,
+      methods: supported.filter(([m]) => offered.includes(m) && !blocked.has(m)).map(([, ours]) => ours),
+    };
+  }
+
+  async startVerification(
+    user: AuthUser, meta: RequestMeta, input: { facilityId: string; method: LoginMethod; abhaNumber?: string; abhaAddress?: string },
+  ) {
+    this.settings.assertEnabled();
+    const facility = await requireFacility(this.prisma, user, input.facilityId);
+    const identifier = this.identifierFor(input.method, input.abhaNumber, input.abhaAddress);
+    const sent = await this.client.loginRequestOtp(this.ctx(user, facility.id, meta), input.method, identifier);
+    const session = await this.createSession(user, facility.id, 'VERIFY', input.method, sent, identifier);
+    await this.record(user, meta, 'abha.verify.otp-requested', session.id, { method: input.method });
+    return this.view(session);
+  }
+
+  async resendVerificationOtp(user: AuthUser, meta: RequestMeta, id: string) {
+    const s = await this.pending(user, id, 'VERIFY');
+    this.assertMayResend(s);
+    const sent = await this.client.loginRequestOtp(this.ctx(user, s.facilityId, meta), s.method as LoginMethod, this.crypto.decrypt(s.identifierEnc!));
+    return this.view(await this.afterResend(s, sent));
+  }
+
+  async confirmVerification(user: AuthUser, meta: RequestMeta, id: string, otp: string) {
+    const s = await this.pending(user, id, 'VERIFY');
+    const ctx = this.ctx(user, s.facilityId, meta);
+    const method = s.method as LoginMethod;
+    const res = await this.attempt(user, meta, s, () => this.client.loginVerify(ctx, method, s.txnId!, otp));
+
+    // Verified only on ABDM's explicit success, with a user token and the account we asked about.
+    const identifier = this.crypto.decrypt(s.identifierEnc!);
+    const accounts: Record<string, any>[] = (isAddressMethod(method) ? res.users : res.accounts) ?? [];
+    const account = accounts.find((a) =>
+      String((isAddressMethod(method) ? a.abhaAddress : a.ABHANumber) ?? '').toLowerCase() === identifier.toLowerCase());
+    const token: string | undefined = res.tokens?.token ?? res.token;
+    if (String(res.authResult ?? '').toLowerCase() !== 'success' || !token || !account) {
+      throw await this.fail(user, meta, s, new AbdmException('REJECTED', res.message ?? 'Verification failed'));
+    }
+
+    const profile = await this.fullProfile(ctx, method, token, toProfile(account));
+    const done = await this.succeed(s, { profile, token, expiresIn: res.tokens?.expiresIn ?? res.expiresIn, txnId: res.txnId ?? s.txnId, message: res.message });
+    await this.record(user, meta, 'abha.verify.complete', id, { method });
+    return this.view(done);
+  }
+
+  // ---- session views -------------------------------------------------------------------------
+
+  async get(user: AuthUser, id: string) {
+    return this.view(await this.own(user, id));
+  }
+
+  async card(user: AuthUser, meta: RequestMeta, id: string) {
+    const s = await this.verified(user, id);
+    if (!s.userTokenEnc || !s.tokenExpiresAt || s.tokenExpiresAt <= this.now()) {
+      throw new AbdmException('TXN_EXPIRED', 'The ABHA session has expired; verify the ABHA again to download the card');
+    }
+    const card = await this.client.card(this.ctx(user, s.facilityId, meta), s.method, this.crypto.decrypt(s.userTokenEnc));
+    await this.record(user, meta, 'abha.card.download', id);
+    return card;
+  }
+
+  // ---- linking -------------------------------------------------------------------------------
+
+  async link(user: AuthUser, meta: RequestMeta, patientId: string, sessionId: string, confirmMismatch = false) {
+    const tenantId = tenantOf(user);
+    const s = await this.verified(user, sessionId);
+    if (!s.verifiedAt || this.now().getTime() - s.verifiedAt.getTime() > LINK_WINDOW_MS) {
+      throw new AbdmException('TXN_EXPIRED', 'This verification is too old to link; verify the ABHA again');
+    }
+    if (s.patientId && s.patientId !== patientId) throw conflict('SESSION_USED', 'This verification was already used for another patient');
+    const patient = await this.prisma.patient.findFirst({ where: { id: patientId, tenantId, deletedAt: null } });
+    if (!patient) throw notFound('Patient');
+
+    const profile = this.profileOf(s)!;
+    const dob = patient.dateOfBirth.toISOString().slice(0, 10);
+    const nameDiffers = !!profile.fullName && normalizeName(profile.fullName) !== patient.fullNameNormalized;
+    const dobDiffers = !!profile.dateOfBirth && !patient.dobEstimated && profile.dateOfBirth !== dob;
+    if (nameDiffers && dobDiffers && !confirmMismatch) {
+      throw conflict('PROFILE_MISMATCH', 'Both name and date of birth differ from this patient record. Check that this is the same person.');
+    }
+
+    const numberHash = profile.abhaNumber ? this.crypto.index(profile.abhaNumber) : null;
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const current = await tx.patientAbha.findUnique({ where: { patientId } });
+        if (current?.abhaNumberHash && numberHash && current.abhaNumberHash !== numberHash) {
+          throw conflict('ABHA_ALREADY_LINKED', 'This patient is already linked to a different ABHA number');
+        }
+        const owner = numberHash ? await tx.patientAbha.findFirst({ where: { tenantId, abhaNumberHash: numberHash, NOT: { patientId } } }) : null;
+        if (owner) throw conflict('ABHA_IN_USE', 'This ABHA number is already linked to another patient', { candidates: [{ id: owner.patientId }] });
+
+        const data = {
+          abhaNumberEnc: profile.abhaNumber ? this.crypto.encrypt(profile.abhaNumber) : current?.abhaNumberEnc,
+          abhaNumberHash: numberHash ?? current?.abhaNumberHash,
+          status: 'VERIFIED' as const, environment: s.environment, method: s.method, kycVerified: profile.kycVerified,
+          verifiedAt: s.verifiedAt, sessionId: s.id, linkedById: user.id,
+        };
+        await tx.patientAbha.upsert({ where: { patientId }, create: { tenantId, patientId, ...data }, update: data });
+        if (profile.abhaAddress) await this.setAddress(tx, tenantId, patientId, profile.abhaAddress, true, s.environment);
+        const claimed = await tx.abhaSession.updateMany({ where: { id: s.id, OR: [{ patientId: null }, { patientId }] }, data: { patientId } });
+        if (claimed.count !== 1) throw conflict('SESSION_USED', 'This verification was already used for another patient');
+      });
+    } catch (e) {
+      if (isUnique(e)) throw conflict('ABHA_IN_USE', 'This ABHA number or address is already linked to another patient');
+      throw e;
+    }
+    await this.audit.record(
+      { action: 'patient.abha.link', resourceType: 'Patient', resourceId: patientId, tenantId, userId: user.id, metadata: { method: s.method, environment: s.environment, mismatchConfirmed: confirmMismatch } },
+      meta,
+    );
+    return this.patientAbha(user, patientId);
+  }
+
+  /** Makes an address the patient's active preferred one, keeping the earlier ones as history. */
+  async setAddress(tx: Prisma.TransactionClient, tenantId: string, patientId: string, address: string, verified: boolean, environment: string) {
+    const addressHash = this.crypto.index(address);
+    const active = await tx.patientAbhaAddress.findFirst({ where: { tenantId, addressHash, unlinkedAt: null } });
+    if (active && active.patientId !== patientId) throw conflict('ABHA_IN_USE', 'This ABHA address is already linked to another patient');
+    await tx.patientAbhaAddress.updateMany({ where: { tenantId, patientId, preferred: true }, data: { preferred: false } });
+    if (active) {
+      await tx.patientAbhaAddress.update({ where: { id: active.id }, data: { preferred: true, ...(verified ? { verified: true, environment } : {}) } });
+    } else {
+      await tx.patientAbhaAddress.create({
+        data: { tenantId, patientId, addressEnc: this.crypto.encrypt(address), addressHash, verified, environment, linkedAt: this.now() },
+      });
+    }
+  }
+
+  async patientAbha(user: AuthUser, patientId: string) {
+    const tenantId = tenantOf(user);
+    const patient = await this.prisma.patient.findFirst({ where: { id: patientId, tenantId, deletedAt: null }, select: { id: true } });
+    if (!patient) throw notFound('Patient');
+    const [link, addresses, latest] = await Promise.all([
+      this.prisma.patientAbha.findUnique({ where: { patientId } }),
+      this.prisma.patientAbhaAddress.findMany({ where: { tenantId, patientId }, orderBy: { linkedAt: 'desc' } }),
+      this.prisma.abhaSession.findFirst({ where: { tenantId, patientId }, orderBy: { createdAt: 'desc' } }),
+    ]);
+    return {
+      linked: !!link,
+      status: link?.status ?? null,
+      environment: link?.environment ?? null,
+      simulated: link?.environment === 'mock',
+      abhaNumber: link?.abhaNumberEnc ? this.crypto.decrypt(link.abhaNumberEnc) : null,
+      method: link?.method ?? null,
+      kycVerified: link?.kycVerified ?? null,
+      verifiedAt: link?.verifiedAt ?? null,
+      transactionReference: latest?.txnId ?? null,
+      addresses: addresses.map((a) => ({
+        abhaAddress: this.crypto.decrypt(a.addressEnc), preferred: a.preferred, verified: a.verified,
+        linkedAt: a.linkedAt, unlinkedAt: a.unlinkedAt,
+      })),
+    };
+  }
+
+  // ---- internals -----------------------------------------------------------------------------
+
+  private identifierFor(method: LoginMethod, abhaNumber?: string, abhaAddress?: string): string {
+    if (isAddressMethod(method)) {
+      const address = abhaAddress?.trim().toLowerCase();
+      if (!address || !/^[a-z0-9._]+@[a-z]+$/.test(address)) throw new BadRequestException('Enter a full ABHA address, for example name@' + this.settings.addressSuffix);
+      return address;
+    }
+    const number = abhaNumber ? formatAbhaNumber(abhaNumber) : null;
+    if (!number) throw new BadRequestException('ABHA number must be 14 digits');
+    return number;
+  }
+
+  private createSession(
+    user: AuthUser, facilityId: string, purpose: 'ENROL' | 'VERIFY', method: string,
+    sent: { txnId?: string; message?: string }, identifier?: string, consent?: Prisma.InputJsonValue,
+  ) {
+    if (!sent.txnId) throw new AbdmException('REJECTED', sent.message ?? 'ABDM did not start a transaction');
+    const now = this.now();
+    return this.prisma.abhaSession.create({
+      data: {
+        tenantId: tenantOf(user), facilityId, createdById: user.id, purpose, method, environment: this.settings.mode,
+        txnId: sent.txnId, message: sent.message, otpSentAt: now, expiresAt: new Date(now.getTime() + OTP_WINDOW_MS),
+        identifierEnc: identifier ? this.crypto.encrypt(identifier) : null, consent,
+      },
+    });
+  }
+
+  private assertMayResend(s: AbhaSession) {
+    const since = this.now().getTime() - s.otpSentAt.getTime();
+    if (s.resendCount >= MAX_RESENDS && since < RESEND_BLOCK_MS) {
+      throw new HttpException({ message: 'Maximum OTP resend attempts reached. Please try again after 30 mins', code: 'OTP_RESEND_LIMIT' }, 429);
+    }
+    if (s.resendCount >= MAX_RESENDS) throw new AbdmException('TXN_EXPIRED', 'This request has expired; start again');
+    if (since < RESEND_AFTER_MS) {
+      throw new HttpException({ message: `Wait ${Math.ceil((RESEND_AFTER_MS - since) / 1000)} seconds before resending the OTP`, code: 'OTP_RESEND_TOO_SOON' }, 429);
+    }
+  }
+
+  private afterResend(s: AbhaSession, sent: { txnId?: string; message?: string }) {
+    const now = this.now();
+    return this.prisma.abhaSession.update({
+      where: { id: s.id },
+      data: {
+        txnId: sent.txnId ?? s.txnId, message: sent.message, otpSentAt: now, attempts: 0,
+        resendCount: { increment: 1 }, expiresAt: new Date(now.getTime() + OTP_WINDOW_MS),
+      },
+    });
+  }
+
+  /** Counts the attempt first, so parallel guesses cannot exceed the limit. A wrong OTP keeps the transaction. */
+  private async attempt<T>(user: AuthUser, meta: RequestMeta, s: AbhaSession, call: () => Promise<T>): Promise<T> {
+    const claimed = await this.prisma.abhaSession.updateMany({
+      where: { id: s.id, status: 'PENDING', attempts: { lt: MAX_ATTEMPTS } }, data: { attempts: { increment: 1 } },
+    });
+    if (claimed.count !== 1) throw await this.fail(user, meta, s, new AbdmException('REJECTED', 'Too many OTP attempts; start again'));
+    try {
+      return await call();
+    } catch (e) {
+      if (e instanceof AbdmException && (e.kind === 'NOT_FOUND' || e.kind === 'REJECTED')) await this.fail(user, meta, s, e);
+      if (e instanceof AbdmException && e.kind === 'TXN_EXPIRED') await this.prisma.abhaSession.update({ where: { id: s.id }, data: { status: 'EXPIRED' } });
+      throw e;
+    }
+  }
+
+  private async fail<E extends AbdmException>(user: AuthUser, meta: RequestMeta, s: AbhaSession, error: E): Promise<E> {
+    await this.prisma.abhaSession.update({ where: { id: s.id }, data: { status: 'FAILED', failureCode: error.abdmCode ?? error.kind } });
+    await this.record(user, meta, 'abha.session.failed', s.id, { code: error.abdmCode ?? error.kind });
+    return error;
+  }
+
+  private succeed(s: AbhaSession, r: { profile: AbhaProfile; token: string; expiresIn?: number; txnId: string | null; message?: string; isNew?: boolean }) {
+    const now = this.now();
+    return this.prisma.abhaSession.update({
+      where: { id: s.id },
+      data: {
+        status: 'VERIFIED', verifiedAt: now, txnId: r.txnId, message: r.message, isNew: r.isNew,
+        profileEnc: this.crypto.encryptJson(r.profile), userTokenEnc: this.crypto.encrypt(r.token),
+        tokenExpiresAt: new Date(now.getTime() + (r.expiresIn ?? 1800) * 1000),
+      },
+    });
+  }
+
+  /** The profile call enriches what verification returned; if it fails, the verification still stands. */
+  private async fullProfile(ctx: CallContext, method: string, token: string, base: AbhaProfile): Promise<AbhaProfile> {
+    try {
+      const full = toProfile(await this.client.profile(ctx, method, token));
+      const merged = { ...base };
+      for (const [k, v] of Object.entries(full)) if (v !== null) (merged as Record<string, unknown>)[k] = v;
+      // The identifiers that were authenticated win over anything the profile call says.
+      merged.abhaNumber = base.abhaNumber ?? full.abhaNumber;
+      return merged;
+    } catch (e) {
+      if (e instanceof AbdmException) return base;
+      throw e;
+    }
+  }
+
+  private profileOf(s: AbhaSession): AbhaProfile | null {
+    return s.profileEnc ? this.crypto.decryptJson<AbhaProfile>(s.profileEnc) : null;
+  }
+
+  /** Sessions are private to the staff member who started them. */
+  private async own(user: AuthUser, id: string) {
+    this.settings.assertEnabled();
+    const s = await this.prisma.abhaSession.findFirst({ where: { id, tenantId: tenantOf(user), createdById: user.id } });
+    if (!s || s.environment !== this.settings.mode) throw new NotFoundException('ABHA session not found');
+    await requireFacility(this.prisma, user, s.facilityId);
+    if (s.status === 'PENDING' && s.expiresAt <= this.now()) {
+      return this.prisma.abhaSession.update({ where: { id }, data: { status: 'EXPIRED' } });
+    }
+    return s;
+  }
+
+  private async pending(user: AuthUser, id: string, purpose: 'ENROL' | 'VERIFY') {
+    const s = await this.own(user, id);
+    if (s.purpose !== purpose) throw new NotFoundException('ABHA session not found');
+    if (s.status === 'EXPIRED') throw new AbdmException('TXN_EXPIRED', 'This request has expired; start again');
+    if (s.status !== 'PENDING') throw conflict('SESSION_NOT_PENDING', `This request is already ${s.status.toLowerCase()}`);
+    return s;
+  }
+
+  private async verified(user: AuthUser, id: string, purpose?: 'ENROL' | 'VERIFY') {
+    const s = await this.own(user, id);
+    if (purpose && s.purpose !== purpose) throw new NotFoundException('ABHA session not found');
+    if (s.status !== 'VERIFIED') throw conflict('NOT_VERIFIED', 'The ABHA has not been verified');
+    return s;
+  }
+
+  private async view(s: AbhaSession) {
+    const profile = s.status === 'VERIFIED' ? this.profileOf(s) : null;
+    return {
+      id: s.id,
+      purpose: s.purpose,
+      method: s.method,
+      status: s.status,
+      environment: s.environment,
+      simulated: s.environment === 'mock',
+      message: s.message,
+      transactionReference: s.txnId,
+      expiresAt: s.expiresAt,
+      verifiedAt: s.verifiedAt,
+      resendAvailableAt: new Date(s.otpSentAt.getTime() + RESEND_AFTER_MS),
+      resendsLeft: Math.max(0, MAX_RESENDS - s.resendCount),
+      isNew: s.isNew,
+      patientId: s.patientId,
+      profile,
+      ...(profile ? await this.matches(s.tenantId, profile) : { existingPatient: null, candidates: [] }),
+    };
+  }
+
+  /** Who in this hospital already holds the ABHA, or looks like the same person. */
+  private async matches(tenantId: string, p: AbhaProfile) {
+    const select = { id: true, uhid: true, fullName: true } as const;
+    const link = p.abhaNumber
+      ? await this.prisma.patientAbha.findFirst({ where: { tenantId, abhaNumberHash: this.crypto.index(p.abhaNumber) } })
+      : null;
+    const address = !link && p.abhaAddress
+      ? await this.prisma.patientAbhaAddress.findFirst({ where: { tenantId, addressHash: this.crypto.index(p.abhaAddress), unlinkedAt: null } })
+      : null;
+    const ownerId = link?.patientId ?? address?.patientId;
+    if (ownerId) {
+      const existingPatient = await this.prisma.patient.findFirst({ where: { id: ownerId, tenantId, deletedAt: null }, select });
+      return { existingPatient, candidates: [] };
+    }
+    const name = p.fullName ? normalizeName(p.fullName) : null;
+    const dob = p.dateOfBirth ? new Date(`${p.dateOfBirth}T00:00:00Z`) : null;
+    const phone = p.mobile ? p.mobile.slice(-10) : null;
+    const or: Prisma.PatientWhereInput[] = [];
+    if (name && dob) or.push({ fullNameNormalized: name, dateOfBirth: dob });
+    if (name && phone) or.push({ fullNameNormalized: name, phone: { endsWith: phone } });
+    if (dob && phone) or.push({ dateOfBirth: dob, phone: { endsWith: phone } });
+    const candidates = or.length ? await this.prisma.patient.findMany({ where: { tenantId, deletedAt: null, OR: or }, select, take: 5 }) : [];
+    return { existingPatient: null, candidates };
+  }
+}

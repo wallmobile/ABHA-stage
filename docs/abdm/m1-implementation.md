@@ -1,0 +1,85 @@
+# ABDM Milestone 1: implementation notes
+
+**Status: built and tested against a simulated ABDM only. Nothing has been run against the ABDM sandbox. Not certified.**
+
+Request formats follow the NHA collections and endpoint pages at `docs.abdm.gov.in` (read 8 December 2026).
+
+## Setup
+
+1. Apply the migration: `cd backend && npx prisma migrate deploy` (it also grants the new permissions).
+2. Add to `backend/.env`:
+   - `ABDM_MODE=mock`
+   - `ABDM_DATA_KEY=` 32 random bytes, base64: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
+3. Restart the API and web app. Back up the key: stored ABHA data cannot be read without it.
+
+Without the key, ABHA features answer "not available" and the rest of the application works as before.
+
+**Simulator values:** OTP `123456` succeeds, `000000` is expired, others are wrong. See `backend/src/abdm/client/mock-transport.ts` for failure triggers. Simulator records are tagged `mock` and shown as simulated. Mock mode is disabled when `NODE_ENV=production`. Use a separate database for mock testing.
+
+**Sandbox:** set `ABDM_MODE=sandbox`, `ABDM_CLIENT_ID`, `ABDM_CLIENT_SECRET`; register a public HTTPS bridge URL; have the facility linked to your bridge; then map its facility ID under *ABDM Integration* (Super Admin) and add counters under *Scan and Share* (Hospital Admin).
+
+## Internal API to ABDM operation
+
+Internal routes are under `/api/v1/abdm`. ABDM paths are under `/abha/api/v3` unless shown.
+
+| Internal | ABDM |
+|---|---|
+| every call | `POST /api/hiecm/gateway/v3/sessions` (gateway), `GET /profile/public/certificate` |
+| `POST enrol/otp`, `enrol/:id/resend` | `POST /enrollment/request/otp` |
+| `POST enrol/:id/verify` | `POST /enrollment/enrol/byAadhaar`, then `GET /profile/account` |
+| `POST enrol/:id/mobile/otp`, `.../verify` | `POST /enrollment/request/otp`, `POST /enrollment/auth/byAbdm` |
+| `GET enrol/:id/address-suggestions` | `GET /enrollment/enrol/suggestion` |
+| `POST enrol/:id/address` | `POST /enrollment/enrol/abha-address` |
+| `POST address/search` | `POST /phr/web/login/abha/search` |
+| `POST verify/otp`, `verify/:id/resend` | `POST /profile/login/request/otp` or `/phr/web/login/abha/request/otp` |
+| `POST verify/:id/confirm` | `POST /profile/login/verify` or `/phr/web/login/abha/verify`, then the matching profile call |
+| `GET sessions/:id/card` | `GET /profile/account/abha-card` or `/phr/web/login/profile/abha/phr-card` |
+| `GET sessions/:id` | internal |
+| `POST patients/:id/link`, `GET patients/:id` | internal |
+| `GET scan-share/config`, `PUT facilities/:id`, `POST counters`, `PUT counters/:id`, `GET logs` | internal |
+| `GET scan-share/requests[/:id]`, `POST .../resolve, review, close, retry-ack` | internal |
+| inbound `POST /api/v3/hip/patient/share` | called by ABDM |
+| background reply | `POST /api/hiecm/patient-share/v3/on-share` (gateway) |
+
+## Behaviour worth knowing
+
+- **Scan and Register** registers new and certain matches automatically, as `SHARE_PATIENT_PROFILE_701` requires. Only uncertain matches wait for one staff choice. Staff review afterwards.
+- **Shared profiles are never "verified".** They are marked "shared by patient".
+- **Queue token** is a per-counter, per-day number. It is separate from appointment tokens, which need a booked doctor slot.
+- **Repeat scan** at the same counter while active keeps the same token.
+- **Year-only birth dates** are stored as 1 January with `dobEstimated = true`.
+- **Verification** needs ABDM's explicit success and the account that was asked for. Sessions are private to the staff member who started them and can be linked for 30 minutes.
+
+## Stored data
+
+Encrypted (AES-256-GCM): ABHA numbers, ABHA addresses, verified and shared profiles, ABDM user tokens. Matching uses keyed hashes. Aadhaar numbers, OTPs, photos and gateway tokens are not stored. `AbdmLog` holds metadata only. Patient name, phone and address stay unencrypted in `Patient`, as before.
+
+## Not built: required by NHA test cases
+
+| Cases | Gap |
+|---|---|
+| `VRFY_ABHA_301`–`308` | Find ABHA by mobile number |
+| `VRFY_ABHA_401`–`405` | Login by Aadhaar number |
+| `VRFY_ABHA_101`, `201` | Offer to update the ABHA mobile when it differs from the hospital record |
+| `CRT_ABHA_108`, `109` | Verifying a different communication mobile is offered but not enforced |
+
+Mandatory for government entities only, not built: demographic authentication (`CRT_ABHA_301`–`309`). Optional, not built: biometric, face and driving licence enrolment; consent in other languages; ABHA QR reading.
+
+The consent screen uses the private-entity wording (the word "government" removed). A government hospital needs the unmodified text. The consent record is kept on the session and linked to the patient.
+
+## To confirm in the sandbox
+
+- Every request and response against the live service.
+- Whether ABHA address search and login take the full address or the part before `@`. We send the full address.
+- Unit of `expiry` in the on-share reply (we send seconds, 3600) and the type of `tokenNumber` (string).
+- Date format of `dob` in the enrolment response, and units of `expiresIn`.
+- Whether the enrolment resend should carry the original `txnId` as implemented.
+- The OTP window (10 minutes) and attempt limit (5) are ours; ABDM publishes none.
+
+## Known limitations
+
+- **Callbacks cannot be proven to come from ABDM**: NHA does not publish the verification keys. We check the bearer header, mapped facility ID, counter, timestamp window and duplicate request ID.
+- A share that fails processing gets no reply; reception sees a failure count and the patient scans again. Background work runs inside the API process and resumes after restart.
+- No retention or purge job for sessions, shared profiles or logs. No key rotation procedure.
+- Web portal only; the mobile app has no ABHA screens.
+- Screens have not been visually or accessibility tested in a browser.

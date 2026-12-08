@@ -1,0 +1,48 @@
+export interface AbhaProfile {
+  abhaNumber: string | null;
+  abhaAddress: string | null;
+  fullName: string | null;
+  gender: 'MALE' | 'FEMALE' | 'OTHER' | 'UNDISCLOSED' | null;
+  dateOfBirth: string | null;
+  yearOfBirth: number | null;
+  mobile: string | null;
+  address: string | null;
+  pincode: string | null;
+  districtName: string | null;
+  stateName: string | null;
+  kycVerified: boolean | null;
+}
+
+export interface PatientRef {
+  id: string;
+  uhid: string;
+  fullName: string;
+}
+
+export interface AbhaSession {
+  id: string;
+  purpose: 'ENROL' | 'VERIFY';
+  method: string;
+  status: 'PENDING' | 'VERIFIED' | 'FAILED' | 'EXPIRED';
+  simulated: boolean;
+  message: string | null;
+  transactionReference: string | null;
+  verifiedAt: string | null;
+  resendAvailableAt: string;
+  resendsLeft: number;
+  isNew: boolean | null;
+  patientId: string | null;
+  profile: AbhaProfile | null;
+  existingPatient: PatientRef | null;
+  candidates: PatientRef[];
+}
+
+export interface PatientAbha {
+  linked: boolean;
+  status: 'VERIFIED' | 'SELF_SHARED' | null;
+  simulated: boolean;
+  abhaNumber: string | null;
+  verifiedAt: string | null;
+  transactionReference: string | null;
+  addresses: { abhaAddress: string; preferred: boolean; verified: boolean; linkedAt: string; unlinkedAt: string | null }[];
+}

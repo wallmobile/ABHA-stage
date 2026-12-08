@@ -11,8 +11,9 @@ with a dedicated ABDM integration layer (mock mode only for now).
 | Database | + 18 clinical/pharmacy/billing tables; CHECK and partial-unique constraints for stock, results and money |
 | Mobile | Consultation workspace (vitals, notes, diagnoses, prescriptions, lab orders, complete), lab worklist, pharmacy queue + dispensing, billing list/new/detail with payments, receipts and refunds |
 | Frontend (admin portal) | Next.js admin panel: dashboard, hospitals, facilities, users, patients, appointments, laboratory, pharmacy, billing, clinical history, audit logs, settings. ABDM and Reports are honest "not available" pages (no backend API yet) |
-| ABDM, FHIR mapping, worker/background jobs, reports | **Not started** |
-| ABDM credentials / certification | **Not obtained; nothing implemented against the real ABDM** |
+| ABDM Milestone 1 | ABHA creation and verification, address, linking, Scan and Register: built and tested **against a simulator only**. See `docs/abdm/m1-implementation.md` |
+| ABDM M2/M3, FHIR mapping, worker/background jobs | **Not started** |
+| ABDM credentials / certification | **Not obtained; nothing has been run against the real ABDM; not certified** |
 
 Verified: backend 99 tests (7 suites) against real PostgreSQL; mobile 46 tests; backend/mobile typecheck;
 backend build; Android bundle export. Design notes: `docs/architecture/clinical-pharmacy-billing.md`.

@@ -708,10 +708,12 @@ export type UserCreateNestedOneWithoutCreatedPatientsInput = {
   connect?: Prisma.UserWhereUniqueInput
 }
 
-export type UserUpdateOneRequiredWithoutCreatedPatientsNestedInput = {
+export type UserUpdateOneWithoutCreatedPatientsNestedInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutCreatedPatientsInput, Prisma.UserUncheckedCreateWithoutCreatedPatientsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutCreatedPatientsInput
   upsert?: Prisma.UserUpsertWithoutCreatedPatientsInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
   connect?: Prisma.UserWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCreatedPatientsInput, Prisma.UserUpdateWithoutCreatedPatientsInput>, Prisma.UserUncheckedUpdateWithoutCreatedPatientsInput>
 }

@@ -1,5 +1,5 @@
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { CLOCK } from '../src/common/clock';
@@ -21,11 +21,11 @@ export interface TestCtx {
   clock: { current: Date };
 }
 
-export async function bootstrap(): Promise<TestCtx> {
+export async function bootstrap(customize: (b: TestingModuleBuilder) => TestingModuleBuilder = (b) => b): Promise<TestCtx> {
   const resetTokens = new Map<string, string>();
   // Wed 2030-05-15 07:30 IST: far enough ahead that every fixture date stays in the "future".
   const clock = { current: new Date('2030-05-15T02:00:00.000Z') };
-  const mod = await Test.createTestingModule({ imports: [AppModule] })
+  const mod = await customize(Test.createTestingModule({ imports: [AppModule] }))
     .overrideProvider(CLOCK)
     .useValue({ now: () => clock.current })
     .overrideProvider(RESET_TOKEN_DELIVERY)
@@ -37,7 +37,7 @@ export async function bootstrap(): Promise<TestCtx> {
   const prisma = app.get(PrismaService);
 
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "Refund","Payment","InvoiceItem","Invoice","TenantSequence","DispensingItem","DispensingRecord","StockMovement","StockBatch","InventoryItem","LabResult","LabOrder","PrescriptionItem","Prescription","Diagnosis","ClinicalNote","Vital","Encounter","AppointmentHistory","Appointment","DoctorSchedule","Patient","UhidSequence","AuditLog","RefreshTokenSession","PasswordResetToken","UserRole","RolePermission","UserFacilityAssignment","User","Facility","Role","Permission","Tenant" CASCADE',
+    'TRUNCATE "PatientAbha","PatientAbhaAddress","AbhaSession","AbdmFacility","AbdmCounter","ScanShareRequest","AbdmCallback","AbdmLog","Refund","Payment","InvoiceItem","Invoice","TenantSequence","DispensingItem","DispensingRecord","StockMovement","StockBatch","InventoryItem","LabResult","LabOrder","PrescriptionItem","Prescription","Diagnosis","ClinicalNote","Vital","Encounter","AppointmentHistory","Appointment","DoctorSchedule","Patient","UhidSequence","AuditLog","RefreshTokenSession","PasswordResetToken","UserRole","RolePermission","UserFacilityAssignment","User","Facility","Role","Permission","Tenant" CASCADE',
   );
   await seedRolesAndPermissions(prisma);
   const superRole = await prisma.role.findFirstOrThrow({ where: { tenantId: null, name: 'SUPER_ADMIN' } });

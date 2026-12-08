@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Search } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -12,6 +13,7 @@ import { DataTable, type Column } from '@/components/ui/data-table';
 import { Field, Input, Select } from '@/components/ui/form';
 import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
+import { PatientAbhaPanel } from '@/features/abha/patient-abha';
 import { ApiError, apiRequest } from '@/lib/client-api';
 import { formatDate } from '@/lib/format';
 import { useDebounced, useList } from '@/lib/hooks';
@@ -119,7 +121,13 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
   );
 }
 
-export function PatientsView({ canRegister, initialQuery = '' }: { canRegister: boolean; initialQuery?: string }) {
+export function PatientsView({ canRegister, initialQuery = '', canReadAbha = false, canManageAbha = false }: {
+  canRegister: boolean;
+  initialQuery?: string;
+  canReadAbha?: boolean;
+  canManageAbha?: boolean;
+}) {
+  const [abhaFor, setAbhaFor] = useState<Patient | null>(null);
   const [search, setSearch] = useState(initialQuery);
   const [page, setPage] = useState(1);
   const [adding, setAdding] = useState(false);
@@ -134,6 +142,9 @@ export function PatientsView({ canRegister, initialQuery = '' }: { canRegister: 
     { key: 'name', header: 'Name', cell: (p) => <span className="font-medium">{p.fullName}</span> },
     { key: 'age', header: 'Age / Gender', cell: (p) => `${ageFrom(p.dateOfBirth)} / ${p.gender.charAt(0)}${p.gender.slice(1).toLowerCase()}` },
     { key: 'registered', header: 'Registered', cell: (p) => formatDate(p.createdAt) },
+    ...(canReadAbha
+      ? [{ key: 'abha', header: 'ABHA', cell: (p: Patient) => <Button size="sm" variant="secondary" onClick={() => setAbhaFor(p)}>View</Button> }]
+      : []),
   ];
 
   return (
@@ -143,9 +154,16 @@ export function PatientsView({ canRegister, initialQuery = '' }: { canRegister: 
         description="View and manage patient records."
         actions={
           canRegister ? (
-            <Button onClick={() => setAdding(true)}>
-              <Plus className="h-4 w-4" aria-hidden /> Register patient
-            </Button>
+            <>
+              {canManageAbha ? (
+                <Link href="/abha" className="text-sm font-semibold text-primary underline">
+                  Register with ABHA
+                </Link>
+              ) : null}
+              <Button onClick={() => setAdding(true)}>
+                <Plus className="h-4 w-4" aria-hidden /> Register patient
+              </Button>
+            </>
           ) : undefined
         }
       />
@@ -181,6 +199,9 @@ export function PatientsView({ canRegister, initialQuery = '' }: { canRegister: 
           onPageChange={setPage}
         />
       </Card>
+      <Modal open={!!abhaFor} onClose={() => setAbhaFor(null)} title={abhaFor ? `ABHA: ${abhaFor.fullName}` : 'ABHA'}>
+        {abhaFor ? <PatientAbhaPanel patientId={abhaFor.id} uhid={abhaFor.uhid} canManage={canManageAbha} /> : null}
+      </Modal>
       <Modal open={adding} onClose={() => setAdding(false)} title="Register patient">
         <RegisterForm onDone={() => setAdding(false)} />
       </Modal>

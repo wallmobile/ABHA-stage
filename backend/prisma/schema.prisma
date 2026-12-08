@@ -227,13 +227,16 @@ model Patient {
   email                String?
   address              String?
   registeredFacilityId String?   @db.Uuid
-  createdById          String    @db.Uuid
+  /// NULL when the patient was registered automatically from an ABDM Scan and Share.
+  createdById          String?   @db.Uuid
+  /// True when only the year of birth is known; dateOfBirth is then 1 January of that year.
+  dobEstimated         Boolean   @default(false)
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
   deletedAt            DateTime?
 
   tenant       Tenant        @relation(fields: [tenantId], references: [id])
-  createdBy    User          @relation(fields: [createdById], references: [id])
+  createdBy    User?         @relation(fields: [createdById], references: [id])
   appointments Appointment[]
   encounters   Encounter[]
 
@@ -716,4 +719,202 @@ model Refund {
 
   @@index([invoiceId])
   @@index([tenantId, status])
+}
+
+// ---- ABDM Milestone 1 --------------------------------------------------------------------------
+// Identifiers and profiles are stored encrypted (AES-256-GCM); *Hash columns are keyed HMACs for lookup.
+// OTPs and Aadhaar numbers are never stored.
+
+enum AbhaSessionPurpose {
+  ENROL
+  VERIFY
+}
+
+enum AbhaSessionStatus {
+  PENDING
+  VERIFIED
+  FAILED
+  EXPIRED
+}
+
+enum AbhaLinkStatus {
+  VERIFIED
+  SELF_SHARED
+}
+
+enum ShareStatus {
+  REGISTERED
+  NEEDS_REVIEW
+}
+
+enum ShareAckStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum CallbackStatus {
+  RECEIVED
+  PROCESSING
+  PROCESSED
+  FAILED
+}
+
+model PatientAbha {
+  id             String         @id @default(uuid()) @db.Uuid
+  tenantId       String         @db.Uuid
+  patientId      String         @unique @db.Uuid
+  abhaNumberEnc  String?
+  abhaNumberHash String?
+  status         AbhaLinkStatus
+  /// mock | sandbox | production: a mock verification must never pass for a real one.
+  environment    String
+  method         String
+  kycVerified    Boolean?
+  verifiedAt     DateTime?
+  sessionId      String?        @db.Uuid
+  linkedById     String?        @db.Uuid
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([tenantId, abhaNumberHash])
+}
+
+/// History of address associations. A row is never deleted; replacing an address sets unlinkedAt.
+model PatientAbhaAddress {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String    @db.Uuid
+  patientId   String    @db.Uuid
+  addressEnc  String
+  addressHash String
+  preferred   Boolean   @default(true)
+  verified    Boolean   @default(false)
+  environment String
+  linkedAt    DateTime  @default(now())
+  unlinkedAt  DateTime?
+
+  @@index([tenantId, patientId])
+  @@index([tenantId, addressHash])
+}
+
+/// One enrolment or authentication attempt. Consent for Aadhaar enrolment is recorded here.
+model AbhaSession {
+  id             String             @id @default(uuid()) @db.Uuid
+  tenantId       String             @db.Uuid
+  facilityId     String             @db.Uuid
+  createdById    String             @db.Uuid
+  purpose        AbhaSessionPurpose
+  method         String
+  environment    String
+  status         AbhaSessionStatus  @default(PENDING)
+  txnId          String?
+  otpSentAt      DateTime
+  expiresAt      DateTime
+  resendCount    Int                @default(0)
+  attempts       Int                @default(0)
+  message        String?
+  failureCode    String?
+  isNew          Boolean?
+  identifierEnc  String?
+  profileEnc     String?
+  userTokenEnc   String?
+  tokenExpiresAt DateTime?
+  consent        Json?
+  mobileTxnId    String?
+  verifiedAt     DateTime?
+  patientId      String?            @db.Uuid
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([tenantId, createdById, createdAt])
+}
+
+/// HFR facility id (HIP id) mapped to one local facility. Managed by the platform, not by hospitals.
+model AbdmFacility {
+  id           String   @id @default(uuid()) @db.Uuid
+  tenantId     String   @db.Uuid
+  facilityId   String   @unique @db.Uuid
+  hipId        String   @unique
+  isActive     Boolean  @default(true)
+  configuredBy String   @db.Uuid
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model AbdmCounter {
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantId   String   @db.Uuid
+  facilityId String   @db.Uuid
+  code       String
+  name       String
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  @@unique([facilityId, code])
+}
+
+/// One counter queue entry created from a shared profile.
+model ScanShareRequest {
+  id              String         @id @default(uuid()) @db.Uuid
+  tenantId        String         @db.Uuid
+  facilityId      String         @db.Uuid
+  counterCode     String
+  status          ShareStatus
+  profileEnc      String
+  addressHash     String
+  patientId       String?        @db.Uuid
+  newPatient      Boolean        @default(false)
+  tokenNumber     Int
+  tokenDate       DateTime       @db.Date
+  expiresAt       DateTime
+  ackStatus       ShareAckStatus @default(PENDING)
+  ackError        String?
+  lastRequestId   String
+  environment     String
+  history         Json
+  reviewedById    String?        @db.Uuid
+  reviewedAt      DateTime?
+  closedAt        DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@unique([facilityId, counterCode, tokenDate, tokenNumber])
+  @@index([tenantId, facilityId, createdAt])
+  @@index([facilityId, counterCode, addressHash])
+}
+
+/// Inbound callbacks, de-duplicated by ABDM's REQUEST-ID. The payload is cleared once processed.
+model AbdmCallback {
+  id             String         @id @default(uuid()) @db.Uuid
+  requestId      String         @unique
+  type           String
+  tenantId       String         @db.Uuid
+  facilityId     String         @db.Uuid
+  status         CallbackStatus @default(RECEIVED)
+  payloadEnc     String?
+  error          String?
+  shareRequestId String?        @db.Uuid
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([status, createdAt])
+}
+
+/// Metadata only: never request or response bodies, tokens, OTPs or patient details.
+model AbdmLog {
+  id            String   @id @default(uuid()) @db.Uuid
+  direction     String
+  operation     String
+  environment   String
+  requestId     String
+  correlationId String?
+  tenantId      String?  @db.Uuid
+  facilityId    String?  @db.Uuid
+  httpStatus    Int?
+  errorCode     String?
+  durationMs    Int
+  createdAt     DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([createdAt])
 }

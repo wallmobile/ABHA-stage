@@ -1,21 +1,21 @@
 import { AbdmStatusCard } from '@/features/abdm/abdm-status';
+import { FacilityMapping, IntegrationLog } from '@/features/abha/facility-mapping';
 import { PageHeader } from '@/components/ui/card';
 import { NotAvailable } from '@/components/ui/states';
 import { requirePermission } from '@/lib/guard';
 
 export default async function AbdmPage() {
-  await requirePermission('abdm:status:read', 'tenant:read');
+  const me = await requirePermission('abdm:status:read', 'tenant:read');
   return (
     <div>
       <PageHeader title="ABDM Integration" description="Ayushman Bharat Digital Mission integration status." />
       <AbdmStatusCard />
+      {me.permissions.includes('abdm:facility:link') ? <FacilityMapping /> : null}
+      {me.permissions.includes('abdm:facility:link') || me.permissions.includes('abdm:counter:manage') ? <IntegrationLog /> : null}
       <NotAvailable
-        title="Event history, consent and health information exchange monitoring"
+        title="Health information consent and exchange monitoring (not part of Milestone 1)"
         needs={[
-          'An ABDM adapter in the backend: mock first (clearly labelled), then sandbox using official credentials and specifications',
-          'GET /api/v1/abdm/events plus persisted consent and health-information-exchange workflow records',
-          'Retry actions for failed jobs, once a job runner exists',
-          'ABDM client id and secret kept on the backend only; they are never exposed to the browser',
+          'ABDM Milestones 2 and 3: care context linking, consent artefacts and health record exchange',
         ]}
       />
     </div>

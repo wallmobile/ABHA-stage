@@ -1,0 +1,370 @@
+'use client';
+
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Field, Input, Select } from '@/components/ui/form';
+import { ConfirmDialog } from '@/components/ui/modal';
+import { useToast } from '@/components/ui/toast';
+import { ApiError, apiRequest, type Paged } from '@/lib/client-api';
+import type { AbhaSession, PatientRef } from './types';
+
+function download(card: { contentType: string; base64: string }) {
+  const bytes = Uint8Array.from(atob(card.base64), (c) => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: card.contentType }));
+  const ext = card.contentType.includes('png') ? 'png' : card.contentType.includes('pdf') ? 'pdf' : card.contentType.includes('jpeg') ? 'jpg' : 'txt';
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `abha-card.${ext}`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function ProfileDetails({ s }: { s: AbhaSession }) {
+  const p = s.profile!;
+  const rows: [string, string | null][] = [
+    ['ABHA number', p.abhaNumber], ['ABHA address', p.abhaAddress], ['Name', p.fullName], ['Gender', p.gender],
+    ['Date of birth', p.dateOfBirth ?? (p.yearOfBirth ? `${p.yearOfBirth} (year only)` : null)], ['Mobile', p.mobile],
+    ['Address', [p.address, p.districtName, p.stateName, p.pincode].filter(Boolean).join(', ') || null],
+    ['Transaction reference', s.transactionReference],
+  ];
+  return (
+    <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+      {rows.map(([k, v]) => (
+        <div key={k}>
+          <dt className="text-xs text-muted">{k}</dt>
+          <dd className="break-words font-medium">{v ?? 'Not provided'}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Choose an ABHA address after enrolment. Rules are re-checked by the server. */
+function AddressStep({ session, onUpdated }: { session: AbhaSession; onUpdated: (s: AbhaSession) => void }) {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState('');
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [suffix, setSuffix] = useState('sbx');
+  const load = useMutation({
+    mutationFn: () => apiRequest<{ suffix: string; suggestions: string[] }>(`abdm/enrol/${session.id}/address-suggestions`),
+    onSuccess: (r) => {
+      setSuggestions(r.suggestions);
+      setSuffix(r.suffix);
+      setOpen(true);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const create = useMutation({
+    mutationFn: () => apiRequest<AbhaSession>(`abdm/enrol/${session.id}/address`, { method: 'POST', body: { abhaAddress: value } }),
+    onSuccess: (s) => {
+      toast.success('ABHA address created');
+      setOpen(false);
+      onUpdated(s);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const total = value.length + suffix.length + 1;
+  const rules: [string, boolean][] = [
+    [`8 to 18 characters including @${suffix}`, total >= 8 && total <= 18],
+    ['Letters and digits, with a dot or underscore', /^[a-z0-9._]+$/i.test(value)],
+    ['At most one dot and one underscore', value.split('.').length <= 2 && value.split('_').length <= 2],
+    ['Dot or underscore not first or last', !!value && !/^[._]|[._]$/.test(value)],
+  ];
+
+  if (!open) {
+    return <Button variant="secondary" loading={load.isPending} onClick={() => load.mutate()}>Choose an ABHA address</Button>;
+  }
+  return (
+    <div className="space-y-3 rounded-lg border border-line p-4">
+      <div className="flex flex-wrap gap-2">
+        {suggestions.map((s) => (
+          <Button key={s} size="sm" variant="secondary" onClick={() => setValue(s)}>{s}</Button>
+        ))}
+      </div>
+      <Field label={`ABHA address (without @${suffix})`} htmlFor="newAddress">
+        <Input id="newAddress" value={value} onChange={(e) => setValue(e.target.value.trim().toLowerCase())} />
+      </Field>
+      <ul className="text-xs">
+        {rules.map(([text, ok]) => (
+          <li key={text} className={ok ? 'text-success' : 'text-danger'}>{ok ? '✓' : '✗'} {text}</li>
+        ))}
+      </ul>
+      <Button loading={create.isPending} disabled={!rules.every(([, ok]) => ok)} onClick={() => create.mutate()}>Create address</Button>
+    </div>
+  );
+}
+
+/** Enrolment only: a communication mobile different from the Aadhaar one is verified by its own OTP. */
+function MobileStep({ session, onUpdated }: { session: AbhaSession; onUpdated: (s: AbhaSession) => void }) {
+  const toast = useToast();
+  const [mobile, setMobile] = useState('');
+  const [otp, setOtp] = useState('');
+  const [sent, setSent] = useState(false);
+  const send = useMutation({
+    mutationFn: () => apiRequest<{ message: string }>(`abdm/enrol/${session.id}/mobile/otp`, { method: 'POST', body: { mobile } }),
+    onSuccess: (r) => {
+      setSent(true);
+      toast.success(r.message);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const confirm = useMutation({
+    mutationFn: () => apiRequest<AbhaSession>(`abdm/enrol/${session.id}/mobile/verify`, { method: 'POST', body: { mobile, otp } }),
+    onSuccess: (s) => {
+      toast.success('Mobile number verified');
+      setSent(false);
+      onUpdated(s);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <details className="rounded-lg border border-line p-4 text-sm">
+      <summary className="cursor-pointer font-medium">Verify a different communication mobile</summary>
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        <Field label="Mobile" htmlFor="commMobile">
+          <Input id="commMobile" inputMode="numeric" maxLength={10} value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))} />
+        </Field>
+        <Button variant="secondary" loading={send.isPending} disabled={mobile.length !== 10} onClick={() => send.mutate()}>Send OTP</Button>
+        {sent ? (
+          <>
+            <Field label="OTP" htmlFor="commOtp">
+              <Input id="commOtp" inputMode="numeric" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} />
+            </Field>
+            <Button loading={confirm.isPending} disabled={otp.length !== 6} onClick={() => confirm.mutate()}>Verify mobile</Button>
+          </>
+        ) : null}
+      </div>
+    </details>
+  );
+}
+
+/** Staff review the ABHA details, then register a new patient or link an existing one. */
+function RegisterOrLink({ session, facilityId, presetPatientId, canRegister }: {
+  session: AbhaSession;
+  facilityId: string;
+  presetPatientId?: string;
+  canRegister: boolean;
+}) {
+  const toast = useToast();
+  const qc = useQueryClient();
+  const p = session.profile!;
+  const [form, setForm] = useState({
+    fullName: p.fullName ?? '',
+    dateOfBirth: p.dateOfBirth ?? '',
+    gender: p.gender ?? '',
+    phone: p.mobile ?? '',
+    address: [p.address, p.districtName, p.stateName, p.pincode].filter(Boolean).join(', ').slice(0, 500),
+  });
+  const [linkedTo, setLinkedTo] = useState<PatientRef | { id: string; uhid?: string } | null>(
+    session.patientId ? { id: session.patientId } : null,
+  );
+  // Set when registration succeeded but linking did not, so a retry never registers twice.
+  const [created, setCreated] = useState<PatientRef | null>(null);
+  const [mismatch, setMismatch] = useState<{ patientId: string; message: string } | null>(null);
+  const [duplicate, setDuplicate] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [found, setFound] = useState<PatientRef[] | null>(null);
+
+  const link = useMutation({
+    mutationFn: ({ patientId, confirmMismatch }: { patientId: string; confirmMismatch?: boolean }) =>
+      apiRequest(`abdm/patients/${patientId}/link`, { method: 'POST', body: { sessionId: session.id, confirmMismatch } }),
+    onSuccess: (_r, v) => {
+      setMismatch(null);
+      setLinkedTo(created?.id === v.patientId ? created : { id: v.patientId });
+      toast.success('ABHA linked to the patient');
+      void qc.invalidateQueries({ queryKey: ['list', 'patients'] });
+      void qc.invalidateQueries({ queryKey: ['patient-abha', v.patientId] });
+    },
+    onError: (e: ApiError, v) => {
+      if (e.code === 'PROFILE_MISMATCH') setMismatch({ patientId: v.patientId, message: e.message });
+      else toast.error(e.message);
+    },
+  });
+
+  const register = useMutation({
+    mutationFn: (confirmDuplicate?: boolean) =>
+      apiRequest<PatientRef>('patients', {
+        method: 'POST',
+        body: { ...form, address: form.address || undefined, facilityId, confirmDuplicate },
+      }),
+    onSuccess: (patient) => {
+      setDuplicate(null);
+      setCreated(patient);
+      link.mutate({ patientId: patient.id });
+    },
+    onError: (e: ApiError) => (e.code === 'POSSIBLE_DUPLICATE' ? setDuplicate(e.message) : toast.error(e.message)),
+  });
+
+  const lookup = useMutation({
+    mutationFn: () => apiRequest<Paged<PatientRef>>('patients', { query: { q: search, pageSize: 5 } }),
+    onSuccess: (r) => setFound(r.items),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (linkedTo) {
+    return (
+      <p role="status" className="rounded-lg bg-success-soft p-3 text-sm">
+        Linked to patient {linkedTo.uhid ? <strong>{linkedTo.uhid}</strong> : 'record'}.{' '}
+        <Link className="font-semibold text-primary underline" href={`/patients${linkedTo.uhid ? `?q=${linkedTo.uhid}` : ''}`}>Open patients</Link>
+      </p>
+    );
+  }
+
+  const linkButton = (r: { id: string }, label: string) => (
+    <Button size="sm" loading={link.isPending} onClick={() => link.mutate({ patientId: r.id })}>{label}</Button>
+  );
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
+  const complete = form.fullName.trim().length >= 2 && form.dateOfBirth && form.gender && /^\+?\d{7,15}$/.test(form.phone);
+
+  return (
+    <div className="space-y-4">
+      {session.existingPatient ? (
+        <div className="rounded-lg border border-warning bg-warning-soft p-3 text-sm">
+          <p className="font-medium">This ABHA already belongs to {session.existingPatient.fullName} ({session.existingPatient.uhid}). Do not register again.</p>
+          <div className="mt-2">{linkButton(session.existingPatient, 'Refresh this link')}</div>
+        </div>
+      ) : null}
+      {presetPatientId ? <div>{linkButton({ id: presetPatientId }, 'Link to the selected patient')}</div> : null}
+      {created ? (
+        <div role="alert" className="rounded-lg border border-warning bg-warning-soft p-3 text-sm">
+          <p>Patient {created.uhid} is registered but the ABHA is not linked yet.</p>
+          <div className="mt-2">{linkButton(created, 'Retry linking')}</div>
+        </div>
+      ) : null}
+
+      {!session.existingPatient && !created ? (
+        <>
+          {session.candidates.length > 0 ? (
+            <div className="rounded-lg border border-line p-3 text-sm">
+              <p className="font-medium">Possible existing records</p>
+              {session.candidates.map((c) => (
+                <div key={c.id} className="mt-2 flex items-center justify-between gap-2">
+                  <span>{c.fullName} ({c.uhid})</span>
+                  {linkButton(c, 'Link to this patient')}
+                </div>
+              ))}
+            </div>
+          ) : null}
+          <div className="rounded-lg border border-line p-3">
+            <form
+              className="flex flex-wrap items-end gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (search.trim().length >= 2) lookup.mutate();
+              }}
+            >
+              <Field label="Link to another existing patient" htmlFor="linkSearch">
+                <Input id="linkSearch" placeholder="Name, UHID or phone" value={search} onChange={(e) => setSearch(e.target.value)} />
+              </Field>
+              <Button type="submit" variant="secondary" loading={lookup.isPending}>Search</Button>
+            </form>
+            {found?.length === 0 ? <p className="mt-2 text-sm text-muted">No patients found.</p> : null}
+            {found?.map((c) => (
+              <div key={c.id} className="mt-2 flex items-center justify-between gap-2 text-sm">
+                <span>{c.fullName} ({c.uhid})</span>
+                {linkButton(c, 'Link')}
+              </div>
+            ))}
+          </div>
+
+          {canRegister && !presetPatientId ? (
+            <form
+              className="space-y-3 rounded-lg border border-line p-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                register.mutate(undefined);
+              }}
+            >
+              <p className="text-sm font-medium">Register as a new patient (review before saving)</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {/* M1 screen rule: name, date of birth and gender that came from ABHA are read only. */}
+                <Field label="Full name" htmlFor="rName"><Input id="rName" value={form.fullName} readOnly={!!p.fullName} onChange={set('fullName')} /></Field>
+                <Field label="Date of birth" htmlFor="rDob"><Input id="rDob" type="date" value={form.dateOfBirth} readOnly={!!p.dateOfBirth} onChange={set('dateOfBirth')} /></Field>
+                <Field label="Gender" htmlFor="rGender">
+                  <Select id="rGender" value={form.gender} disabled={!!p.gender} onChange={set('gender')}>
+                    <option value="">Select</option>
+                    <option value="MALE">Male</option>
+                    <option value="FEMALE">Female</option>
+                    <option value="OTHER">Other</option>
+                    <option value="UNDISCLOSED">Prefer not to say</option>
+                  </Select>
+                </Field>
+                <Field label="Mobile number" htmlFor="rPhone"><Input id="rPhone" inputMode="tel" value={form.phone} onChange={set('phone')} /></Field>
+              </div>
+              <Field label="Address" htmlFor="rAddress"><Input id="rAddress" value={form.address} onChange={set('address')} /></Field>
+              {duplicate ? (
+                <div role="alert" className="rounded-lg bg-warning-soft p-3 text-sm">
+                  <p>{duplicate}. Check the records above first.</p>
+                  <Button size="sm" variant="secondary" className="mt-2" onClick={() => register.mutate(true)}>
+                    This is a different patient, register anyway
+                  </Button>
+                </div>
+              ) : null}
+              <Button type="submit" loading={register.isPending} disabled={!complete}>Register and link ABHA</Button>
+            </form>
+          ) : null}
+        </>
+      ) : null}
+
+      <ConfirmDialog
+        open={!!mismatch}
+        title="Details do not match"
+        message={mismatch?.message ?? ''}
+        confirmLabel="Same person, link anyway"
+        danger
+        loading={link.isPending}
+        onClose={() => setMismatch(null)}
+        onConfirm={() => mismatch && link.mutate({ patientId: mismatch.patientId, confirmMismatch: true })}
+      />
+    </div>
+  );
+}
+
+export function AbhaResult({ session, facilityId, presetPatientId, canRegister, onUpdated, onRestart }: {
+  session: AbhaSession;
+  facilityId: string;
+  presetPatientId?: string;
+  canRegister: boolean;
+  onUpdated: (s: AbhaSession) => void;
+  onRestart: () => void;
+}) {
+  const toast = useToast();
+  const card = useMutation({
+    mutationFn: () => apiRequest<{ contentType: string; base64: string }>(`abdm/sessions/${session.id}/card`),
+    onSuccess: download,
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge tone="success">Verified</Badge>
+        {session.simulated ? <Badge tone="warning">Simulated, not a real ABHA</Badge> : null}
+        {session.purpose === 'ENROL' ? <Badge tone="info">{session.isNew ? 'New ABHA created' : 'ABHA already existed'}</Badge> : null}
+        <span className="text-sm text-muted">{session.message}</span>
+      </div>
+      <ProfileDetails s={session} />
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" loading={card.isPending} onClick={() => card.mutate()}>Download ABHA card</Button>
+        <Button variant="ghost" onClick={onRestart}>Start another</Button>
+      </div>
+      {session.purpose === 'ENROL' ? (
+        <>
+          <MobileStep session={session} onUpdated={onUpdated} />
+          <AddressStep session={session} onUpdated={onUpdated} />
+        </>
+      ) : null}
+      <RegisterOrLink
+        key={session.id}
+        session={session}
+        facilityId={facilityId}
+        presetPatientId={presetPatientId}
+        canRegister={canRegister}
+      />
+    </div>
+  );
+}

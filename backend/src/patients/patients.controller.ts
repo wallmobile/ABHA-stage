@@ -11,8 +11,8 @@ import { PERMISSIONS } from '../common/permissions';
 import { pageArgs } from '../common/tenant-scope';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePatientDto, PatientSearchQuery, UpdatePatientDto } from './patients.dto';
+import { mintUhid, normalizeName as normalize } from './uhid';
 
-const normalize = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
 const maskPhone = (p: string) => (p.length <= 4 ? p : `${'*'.repeat(p.length - 4)}${p.slice(-4)}`);
 
 const listSelect = { id: true, uhid: true, fullName: true, dateOfBirth: true, gender: true, phone: true } as const;
@@ -64,13 +64,11 @@ export class PatientsController {
     }
 
     const patient = await this.prisma.$transaction(async (tx) => {
-      await tx.uhidSequence.createMany({ data: [{ tenantId, lastValue: 0 }], skipDuplicates: true });
-      // Row-locking UPDATE ... RETURNING semantics: concurrent registrations get distinct numbers.
-      const seq = await tx.uhidSequence.update({ where: { tenantId }, data: { lastValue: { increment: 1 } } });
+      const uhid = await mintUhid(tx, tenantId);
       return tx.patient.create({
         data: {
           tenantId,
-          uhid: `UH${String(seq.lastValue).padStart(7, '0')}`,
+          uhid,
           fullName: dto.fullName.trim().replace(/\s+/g, ' '),
           fullNameNormalized: nameKey,
           dateOfBirth: dob,
@@ -141,6 +139,7 @@ export class PatientsController {
         fullName: dto.fullName?.trim().replace(/\s+/g, ' '),
         fullNameNormalized: dto.fullName ? normalize(dto.fullName) : undefined,
         dateOfBirth: dto.dateOfBirth ? new Date(`${dto.dateOfBirth}T00:00:00Z`) : undefined,
+        dobEstimated: dto.dateOfBirth ? false : undefined,
         gender: dto.gender,
         phone: dto.phone?.trim(),
         email: dto.email?.trim().toLowerCase(),

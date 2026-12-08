@@ -228,7 +228,7 @@ describe('ABDM status (e2e)', () => {
   it('reports mock mode without claiming a connection, and never returns credentials', async () => {
     const superToken = (await tokensFor(ctx, SUPER.email, SUPER.password)).accessToken;
     const res = await ctx.http().get('/api/v1/abdm/status').set(bearer(superToken)).expect(200);
-    expect(res.body).toMatchObject({ mode: 'mock', connected: false, certified: false, adapterImplemented: false });
+    expect(res.body).toMatchObject({ mode: 'mock', connected: false, certified: false, adapterImplemented: true });
     expect(JSON.stringify(res.body)).not.toMatch(/secret|client_?id":"/i);
   });
 

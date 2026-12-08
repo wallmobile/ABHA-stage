@@ -140,3 +140,56 @@ export const RefundStatus = {
 } as const
 
 export type RefundStatus = (typeof RefundStatus)[keyof typeof RefundStatus]
+
+
+export const AbhaSessionPurpose = {
+  ENROL: 'ENROL',
+  VERIFY: 'VERIFY'
+} as const
+
+export type AbhaSessionPurpose = (typeof AbhaSessionPurpose)[keyof typeof AbhaSessionPurpose]
+
+
+export const AbhaSessionStatus = {
+  PENDING: 'PENDING',
+  VERIFIED: 'VERIFIED',
+  FAILED: 'FAILED',
+  EXPIRED: 'EXPIRED'
+} as const
+
+export type AbhaSessionStatus = (typeof AbhaSessionStatus)[keyof typeof AbhaSessionStatus]
+
+
+export const AbhaLinkStatus = {
+  VERIFIED: 'VERIFIED',
+  SELF_SHARED: 'SELF_SHARED'
+} as const
+
+export type AbhaLinkStatus = (typeof AbhaLinkStatus)[keyof typeof AbhaLinkStatus]
+
+
+export const ShareStatus = {
+  REGISTERED: 'REGISTERED',
+  NEEDS_REVIEW: 'NEEDS_REVIEW'
+} as const
+
+export type ShareStatus = (typeof ShareStatus)[keyof typeof ShareStatus]
+
+
+export const ShareAckStatus = {
+  PENDING: 'PENDING',
+  SENT: 'SENT',
+  FAILED: 'FAILED'
+} as const
+
+export type ShareAckStatus = (typeof ShareAckStatus)[keyof typeof ShareAckStatus]
+
+
+export const CallbackStatus = {
+  RECEIVED: 'RECEIVED',
+  PROCESSING: 'PROCESSING',
+  PROCESSED: 'PROCESSED',
+  FAILED: 'FAILED'
+} as const
+
+export type CallbackStatus = (typeof CallbackStatus)[keyof typeof CallbackStatus]

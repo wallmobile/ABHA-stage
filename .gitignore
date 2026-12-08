@@ -9,3 +9,5 @@ dist
 coverage
 .pgdata
 *.log
+
+demo-login.local.txt
