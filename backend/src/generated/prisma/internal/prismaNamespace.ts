@@ -438,7 +438,8 @@ export const ModelName = {
   AbdmCounter: 'AbdmCounter',
   ScanShareRequest: 'ScanShareRequest',
   AbdmCallback: 'AbdmCallback',
-  AbdmLog: 'AbdmLog'
+  AbdmLog: 'AbdmLog',
+  Job: 'Job'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -454,7 +455,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "tenant" | "facility" | "user" | "role" | "permission" | "userRole" | "rolePermission" | "userFacilityAssignment" | "refreshTokenSession" | "auditLog" | "passwordResetToken" | "patient" | "uhidSequence" | "doctorSchedule" | "appointment" | "appointmentHistory" | "encounter" | "vital" | "clinicalNote" | "diagnosis" | "prescription" | "prescriptionItem" | "labOrder" | "labResult" | "inventoryItem" | "stockBatch" | "stockMovement" | "dispensingRecord" | "dispensingItem" | "tenantSequence" | "invoice" | "invoiceItem" | "payment" | "refund" | "patientAbha" | "patientAbhaAddress" | "abhaSession" | "abdmFacility" | "abdmCounter" | "scanShareRequest" | "abdmCallback" | "abdmLog"
+    modelProps: "tenant" | "facility" | "user" | "role" | "permission" | "userRole" | "rolePermission" | "userFacilityAssignment" | "refreshTokenSession" | "auditLog" | "passwordResetToken" | "patient" | "uhidSequence" | "doctorSchedule" | "appointment" | "appointmentHistory" | "encounter" | "vital" | "clinicalNote" | "diagnosis" | "prescription" | "prescriptionItem" | "labOrder" | "labResult" | "inventoryItem" | "stockBatch" | "stockMovement" | "dispensingRecord" | "dispensingItem" | "tenantSequence" | "invoice" | "invoiceItem" | "payment" | "refund" | "patientAbha" | "patientAbhaAddress" | "abhaSession" | "abdmFacility" | "abdmCounter" | "scanShareRequest" | "abdmCallback" | "abdmLog" | "job"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3566,6 +3567,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Job: {
+      payload: Prisma.$JobPayload<ExtArgs>
+      fields: Prisma.JobFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.JobFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JobPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.JobFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JobPayload>
+        }
+        findFirst: {
+          args: Prisma.JobFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JobPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.JobFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JobPayload>
+        }
+        findMany: {
+          args: Prisma.JobFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JobPayload>[]
+        }
+        create: {
+          args: Prisma.JobCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JobPayload>
+        }
+        createMany: {
+          args: Prisma.JobCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.JobCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JobPayload>[]
+        }
+        delete: {
+          args: Prisma.JobDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JobPayload>
+        }
+        update: {
+          args: Prisma.JobUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JobPayload>
+        }
+        deleteMany: {
+          args: Prisma.JobDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.JobUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.JobUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JobPayload>[]
+        }
+        upsert: {
+          args: Prisma.JobUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JobPayload>
+        }
+        aggregate: {
+          args: Prisma.JobAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateJob>
+        }
+        groupBy: {
+          args: Prisma.JobGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.JobGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.JobCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.JobCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -4278,6 +4353,22 @@ export const AbdmLogScalarFieldEnum = {
 export type AbdmLogScalarFieldEnum = (typeof AbdmLogScalarFieldEnum)[keyof typeof AbdmLogScalarFieldEnum]
 
 
+export const JobScalarFieldEnum = {
+  id: 'id',
+  type: 'type',
+  payload: 'payload',
+  status: 'status',
+  attempts: 'attempts',
+  maxAttempts: 'maxAttempts',
+  runAt: 'runAt',
+  lockedAt: 'lockedAt',
+  lastError: 'lastError',
+  createdAt: 'createdAt'
+} as const
+
+export type JobScalarFieldEnum = (typeof JobScalarFieldEnum)[keyof typeof JobScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -4688,6 +4779,20 @@ export type EnumCallbackStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$P
 export type ListEnumCallbackStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CallbackStatus[]'>
     
 
+
+/**
+ * Reference to a field of type 'JobStatus'
+ */
+export type EnumJobStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'JobStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'JobStatus[]'
+ */
+export type ListEnumJobStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'JobStatus[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -4881,6 +4986,7 @@ export type GlobalOmitConfig = {
   scanShareRequest?: Prisma.ScanShareRequestOmit
   abdmCallback?: Prisma.AbdmCallbackOmit
   abdmLog?: Prisma.AbdmLogOmit
+  job?: Prisma.JobOmit
 }
 
 /* Types for Logging */

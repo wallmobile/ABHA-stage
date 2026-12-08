@@ -34,6 +34,16 @@ export interface ConsentInput {
 
 const conflict = (code: string, message: string, extra: object = {}) => new ConflictException({ message, code, ...extra });
 
+const NO_ABHA_ON_MOBILE =
+  'ABHA details not found. We did not find any ABHA number linked to this mobile number. Please use an ABHA-linked mobile number.';
+
+/** Kept encrypted on a mobile-search session. The mobile number itself is not stored. */
+interface SearchState {
+  searchTxnId: string;
+  accounts: { index: number; abhaNumberMasked: string; name: string; gender: string | null; kycVerified: boolean }[];
+  chosen?: number;
+}
+
 @Injectable()
 export class AbhaService {
   constructor(
@@ -158,22 +168,87 @@ export class AbhaService {
     };
   }
 
+  /** Step one of finding an ABHA by mobile: list the accounts so the person picks one before any OTP is sent. */
+  async searchByMobile(user: AuthUser, meta: RequestMeta, facilityId: string, mobile: string) {
+    this.settings.assertEnabled();
+    const facility = await requireFacility(this.prisma, user, facilityId);
+    let res: unknown;
+    try {
+      res = await this.client.searchByMobile(this.ctx(user, facility.id, meta), mobile);
+    } catch (e) {
+      if (e instanceof AbdmException && e.kind === 'NOT_FOUND') throw new AbdmException('NOT_FOUND', NO_ABHA_ON_MOBILE, e.abdmCode);
+      throw e;
+    }
+    // The published response is a one-element array holding the transaction id and the accounts.
+    const first = (Array.isArray(res) ? res[0] : res) as { txnId?: string; ABHA?: Record<string, unknown>[] } | undefined;
+    const accounts = (first?.ABHA ?? [])
+      .filter((a) => Number.isInteger(Number(a.index)) && typeof a.ABHANumber === 'string')
+      .map((a) => ({
+        index: Number(a.index), abhaNumberMasked: String(a.ABHANumber), name: String(a.name ?? ''),
+        gender: typeof a.gender === 'string' ? a.gender : null, kycVerified: String(a.kycVerified) === 'true',
+      }));
+    if (!first?.txnId || !accounts.length) throw new AbdmException('NOT_FOUND', NO_ABHA_ON_MOBILE);
+    const state: SearchState = { searchTxnId: first.txnId, accounts };
+    const session = await this.prisma.abhaSession.create({
+      data: {
+        tenantId: facility.tenantId, facilityId: facility.id, createdById: user.id, purpose: 'VERIFY', method: 'MOBILE_SEARCH_OTP',
+        environment: this.settings.mode, txnId: first.txnId, otpSentAt: new Date(0),
+        expiresAt: new Date(this.now().getTime() + OTP_WINDOW_MS), identifierEnc: this.crypto.encryptJson(state),
+      },
+    });
+    await this.record(user, meta, 'abha.find.search', session.id, { accounts: accounts.length });
+    return this.view(session);
+  }
+
+  /** Step two: send the OTP to the chosen account only. The choice cannot be changed afterwards. */
+  async chooseAccount(user: AuthUser, meta: RequestMeta, id: string, index: number) {
+    const s = await this.pending(user, id, 'VERIFY');
+    if (s.method !== 'MOBILE_SEARCH_OTP') throw new NotFoundException('ABHA session not found');
+    const state = this.crypto.decryptJson<SearchState>(s.identifierEnc!);
+    if (state.chosen !== undefined) throw conflict('ALREADY_CHOSEN', 'An OTP was already sent for the chosen profile; resend it or start again');
+    if (!state.accounts.some((a) => a.index === index)) throw new BadRequestException('Choose one of the listed ABHA profiles');
+    const sent = await this.client.loginRequestOtp(this.ctx(user, s.facilityId, meta), 'MOBILE_SEARCH_OTP', String(index), state.searchTxnId);
+    const now = this.now();
+    const updated = await this.prisma.abhaSession.update({
+      where: { id },
+      data: {
+        txnId: sent.txnId ?? s.txnId, message: sent.message, otpSentAt: now, expiresAt: new Date(now.getTime() + OTP_WINDOW_MS),
+        identifierEnc: this.crypto.encryptJson({ ...state, chosen: index }),
+      },
+    });
+    await this.record(user, meta, 'abha.verify.otp-requested', id, { method: 'MOBILE_SEARCH_OTP' });
+    return this.view(updated);
+  }
+
   async startVerification(
-    user: AuthUser, meta: RequestMeta, input: { facilityId: string; method: LoginMethod; abhaNumber?: string; abhaAddress?: string },
+    user: AuthUser, meta: RequestMeta,
+    input: { facilityId: string; method: LoginMethod; abhaNumber?: string; abhaAddress?: string; aadhaar?: string },
   ) {
     this.settings.assertEnabled();
     const facility = await requireFacility(this.prisma, user, input.facilityId);
-    const identifier = this.identifierFor(input.method, input.abhaNumber, input.abhaAddress);
+    const identifier = this.identifierFor(input.method, input);
     const sent = await this.client.loginRequestOtp(this.ctx(user, facility.id, meta), input.method, identifier);
-    const session = await this.createSession(user, facility.id, 'VERIFY', input.method, sent, identifier);
+    // An Aadhaar number is used for this call only and never stored.
+    const keep = input.method === 'AADHAAR_NUMBER_OTP' ? undefined : identifier;
+    const session = await this.createSession(user, facility.id, 'VERIFY', input.method, sent, keep);
     await this.record(user, meta, 'abha.verify.otp-requested', session.id, { method: input.method });
     return this.view(session);
   }
 
-  async resendVerificationOtp(user: AuthUser, meta: RequestMeta, id: string) {
+  async resendVerificationOtp(user: AuthUser, meta: RequestMeta, id: string, aadhaar?: string) {
     const s = await this.pending(user, id, 'VERIFY');
+    const method = s.method as LoginMethod;
+    let identifier: string;
+    let searchTxnId: string | undefined;
+    if (method === 'AADHAAR_NUMBER_OTP') identifier = this.identifierFor(method, { aadhaar });
+    else if (method === 'MOBILE_SEARCH_OTP') {
+      const state = this.crypto.decryptJson<SearchState>(s.identifierEnc!);
+      if (state.chosen === undefined) throw new BadRequestException('Choose a profile first');
+      identifier = String(state.chosen);
+      searchTxnId = state.searchTxnId;
+    } else identifier = this.crypto.decrypt(s.identifierEnc!);
     this.assertMayResend(s);
-    const sent = await this.client.loginRequestOtp(this.ctx(user, s.facilityId, meta), s.method as LoginMethod, this.crypto.decrypt(s.identifierEnc!));
+    const sent = await this.client.loginRequestOtp(this.ctx(user, s.facilityId, meta), method, identifier, searchTxnId);
     return this.view(await this.afterResend(s, sent));
   }
 
@@ -181,13 +256,14 @@ export class AbhaService {
     const s = await this.pending(user, id, 'VERIFY');
     const ctx = this.ctx(user, s.facilityId, meta);
     const method = s.method as LoginMethod;
+    if (method === 'MOBILE_SEARCH_OTP' && this.crypto.decryptJson<SearchState>(s.identifierEnc!).chosen === undefined) {
+      throw new BadRequestException('Choose a profile first');
+    }
     const res = await this.attempt(user, meta, s, () => this.client.loginVerify(ctx, method, s.txnId!, otp));
 
     // Verified only on ABDM's explicit success, with a user token and the account we asked about.
-    const identifier = this.crypto.decrypt(s.identifierEnc!);
     const accounts: Record<string, any>[] = (isAddressMethod(method) ? res.users : res.accounts) ?? [];
-    const account = accounts.find((a) =>
-      String((isAddressMethod(method) ? a.abhaAddress : a.ABHANumber) ?? '').toLowerCase() === identifier.toLowerCase());
+    const account = this.askedAccount(s, accounts);
     const token: string | undefined = res.tokens?.token ?? res.token;
     if (String(res.authResult ?? '').toLowerCase() !== 'success' || !token || !account) {
       throw await this.fail(user, meta, s, new AbdmException('REJECTED', res.message ?? 'Verification failed'));
@@ -310,13 +386,32 @@ export class AbhaService {
 
   // ---- internals -----------------------------------------------------------------------------
 
-  private identifierFor(method: LoginMethod, abhaNumber?: string, abhaAddress?: string): string {
+  /** The returned account that matches what was asked for, so another ABHA is never opened by mistake. */
+  private askedAccount(s: AbhaSession, accounts: Record<string, any>[]) {
+    // One Aadhaar number holds one ABHA.
+    if (s.method === 'AADHAAR_NUMBER_OTP') return accounts.length === 1 ? accounts[0] : undefined;
+    if (s.method === 'MOBILE_SEARCH_OTP') {
+      const state = this.crypto.decryptJson<SearchState>(s.identifierEnc!);
+      // The search shows only the last digits of each number.
+      const tail = /\d+$/.exec(state.accounts.find((a) => a.index === state.chosen)?.abhaNumberMasked ?? '')?.[0];
+      return tail ? accounts.find((a) => String(a.ABHANumber ?? '').endsWith(tail)) : undefined;
+    }
+    const identifier = this.crypto.decrypt(s.identifierEnc!).toLowerCase();
+    const field = isAddressMethod(s.method) ? 'abhaAddress' : 'ABHANumber';
+    return accounts.find((a) => String(a[field] ?? '').toLowerCase() === identifier);
+  }
+
+  private identifierFor(method: LoginMethod, input: { abhaNumber?: string; abhaAddress?: string; aadhaar?: string }): string {
+    if (method === 'AADHAAR_NUMBER_OTP') {
+      if (!input.aadhaar || !/^\d{12}$/.test(input.aadhaar)) throw new BadRequestException('Aadhaar Number is not valid');
+      return input.aadhaar;
+    }
     if (isAddressMethod(method)) {
-      const address = abhaAddress?.trim().toLowerCase();
+      const address = input.abhaAddress?.trim().toLowerCase();
       if (!address || !/^[a-z0-9._]+@[a-z]+$/.test(address)) throw new BadRequestException('Enter a full ABHA address, for example name@' + this.settings.addressSuffix);
       return address;
     }
-    const number = abhaNumber ? formatAbhaNumber(abhaNumber) : null;
+    const number = input.abhaNumber ? formatAbhaNumber(input.abhaNumber) : null;
     if (!number) throw new BadRequestException('ABHA number must be 14 digits');
     return number;
   }
@@ -455,8 +550,15 @@ export class AbhaService {
       isNew: s.isNew,
       patientId: s.patientId,
       profile,
+      ...this.searchView(s),
       ...(profile ? await this.matches(s.tenantId, profile) : { existingPatient: null, candidates: [] }),
     };
+  }
+
+  private searchView(s: AbhaSession) {
+    if (s.method !== 'MOBILE_SEARCH_OTP' || s.status !== 'PENDING') return { choices: null, chosenIndex: null };
+    const state = this.crypto.decryptJson<SearchState>(s.identifierEnc!);
+    return { choices: state.accounts, chosenIndex: state.chosen ?? null };
   }
 
   /** Who in this hospital already holds the ABHA, or looks like the same person. */
@@ -470,7 +572,12 @@ export class AbhaService {
       : null;
     const ownerId = link?.patientId ?? address?.patientId;
     if (ownerId) {
-      const existingPatient = await this.prisma.patient.findFirst({ where: { id: ownerId, tenantId, deletedAt: null }, select });
+      // The full demographics feed the side-by-side comparison for an already linked ABHA.
+      const found = await this.prisma.patient.findFirst({
+        where: { id: ownerId, tenantId, deletedAt: null },
+        select: { ...select, gender: true, dateOfBirth: true, phone: true, address: true },
+      });
+      const existingPatient = found ? { ...found, dateOfBirth: found.dateOfBirth.toISOString().slice(0, 10) } : null;
       return { existingPatient, candidates: [] };
     }
     const name = p.fullName ? normalizeName(p.fullName) : null;

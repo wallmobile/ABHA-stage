@@ -31,7 +31,7 @@ export function toAbdmException(status: number, body: unknown): AbdmException {
   if (code === '900901' || code === '900902') return new AbdmException('UNAVAILABLE', 'ABDM rejected the integration credentials', code);
   if (status >= 500) return new AbdmException('UNAVAILABLE', 'ABDM service is unavailable. Please try again later.', code);
   if (code === 'ABDM-1017' || /transaction/i.test(message)) return new AbdmException('TXN_EXPIRED', message, code);
-  if (code === 'ABDM-1114' || code === 'ABDM-1211') return new AbdmException('NOT_FOUND', message, code);
+  if (status === 404 || code === 'ABDM-1114' || code === 'ABDM-1211') return new AbdmException('NOT_FOUND', message, code);
   if (/otp/i.test(message) || field?.[0] === 'otpValue') return new AbdmException('OTP_INVALID', message, code);
   return new AbdmException('REJECTED', message, code);
 }

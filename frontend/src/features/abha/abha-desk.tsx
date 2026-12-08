@@ -22,8 +22,13 @@ const METHOD_LABELS: Record<string, string> = {
   ADDRESS_AADHAAR_OTP: 'OTP to Aadhaar-linked mobile',
 };
 
-function Flow({ tab, facilityId, workerName, presetPatientId, canRegister }: {
+type By = 'number' | 'address' | 'aadhaar' | 'mobile';
+
+function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initialAadhaar = '', onCreate }: {
   tab: Tab;
+  /** Carried over from a login that found no ABHA, so it is not typed twice. */
+  initialAadhaar?: string;
+  onCreate: (aadhaar: string) => void;
   facilityId: string;
   workerName: string;
   presetPatientId?: string;
@@ -32,12 +37,14 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister }: {
   const [session, setSession] = useState<AbhaSession | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Aadhaar is held only in this component's memory (needed to resend) and cleared as soon as it is used.
-  const [aadhaar, setAadhaar] = useState('');
+  const [aadhaar, setAadhaar] = useState(initialAadhaar);
   const [showAadhaar, setShowAadhaar] = useState(false);
   const [consent, setConsent] = useState<ConsentState>(EMPTY_CONSENT);
   const [patientName, setPatientName] = useState('');
   const [mobile, setMobile] = useState('');
-  const [by, setBy] = useState<'number' | 'address'>('number');
+  const [by, setBy] = useState<By>('number');
+  const [notFound, setNotFound] = useState(false);
+  const [choice, setChoice] = useState<number | null>(null);
   const [identifier, setIdentifier] = useState('');
   const [method, setMethod] = useState('ABHA_OTP');
   const [addressMethods, setAddressMethods] = useState<string[] | null>(null);
@@ -50,10 +57,13 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister }: {
     setIdentifier('');
     setAddressMethods(null);
     setConsent(EMPTY_CONSENT);
+    setNotFound(false);
+    setChoice(null);
   };
 
   const onError = (e: ApiError) => {
     setError(e.message);
+    setNotFound(e.code === 'ABDM_NOT_FOUND');
     // Refresh so an expired or failed session is shown as such.
     if (session) void apiRequest<AbhaSession>(`abdm/sessions/${session.id}`).then(setSession).catch(() => undefined);
   };
@@ -70,10 +80,15 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister }: {
             method: 'POST',
             body: { facilityId, aadhaar, consent: { ...consent, beneficiaryName: patientName || undefined } },
           })
-        : apiRequest<AbhaSession>('abdm/verify/otp', {
-            method: 'POST',
-            body: by === 'number' ? { facilityId, method, abhaNumber: identifier } : { facilityId, method, abhaAddress: identifier },
-          }),
+        : by === 'mobile'
+          ? apiRequest<AbhaSession>('abdm/find/search', { method: 'POST', body: { facilityId, mobile: identifier } })
+          : apiRequest<AbhaSession>('abdm/verify/otp', {
+              method: 'POST',
+              body:
+                by === 'number' ? { facilityId, method, abhaNumber: identifier }
+                : by === 'address' ? { facilityId, method, abhaAddress: identifier }
+                : { facilityId, method: 'AADHAAR_NUMBER_OTP', aadhaar },
+            }),
     onSuccess: onSession,
     onError,
   });
@@ -84,6 +99,11 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister }: {
       setAddressMethods(r.methods);
       setMethod(r.methods[0] ?? '');
     },
+    onError,
+  });
+  const choose = useMutation({
+    mutationFn: () => apiRequest<AbhaSession>(`abdm/find/${session!.id}/otp`, { method: 'POST', body: { index: choice } }),
+    onSuccess: onSession,
     onError,
   });
   const verify = useMutation({
@@ -98,7 +118,10 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister }: {
     mutationFn: () =>
       tab === 'create'
         ? apiRequest<AbhaSession>(`abdm/enrol/${session!.id}/resend`, { method: 'POST', body: { aadhaar } })
-        : apiRequest<AbhaSession>(`abdm/verify/${session!.id}/resend`, { method: 'POST' }),
+        : apiRequest<AbhaSession>(`abdm/verify/${session!.id}/resend`, {
+            method: 'POST',
+            body: session!.method === 'AADHAAR_NUMBER_OTP' ? { aadhaar } : {},
+          }),
     onSuccess: onSession,
     onError,
   });
@@ -116,8 +139,40 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister }: {
       <div role="alert" className="space-y-3">
         <p className="font-medium">{session.status === 'EXPIRED' ? 'Expired' : 'Failed'}</p>
         <p className="text-sm text-muted">{error ?? 'This request can no longer be used.'}</p>
-        <Button onClick={reset}>Start again</Button>
+        <div className="flex flex-wrap gap-2">
+          {notFound && session.method === 'AADHAAR_NUMBER_OTP' ? <Button onClick={() => onCreate(aadhaar)}>Create ABHA</Button> : null}
+          <Button variant="secondary" onClick={reset}>Start again</Button>
+        </div>
       </div>
+    );
+  }
+  if (session?.choices && session.chosenIndex === null) {
+    return (
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (choice !== null) choose.mutate();
+        }}
+      >
+        <fieldset className="space-y-2">
+          <legend className="mb-2 text-sm font-medium">Choose the patient&apos;s ABHA. No OTP has been sent yet.</legend>
+          {session.choices.map((c) => (
+            <label key={c.index} className="flex cursor-pointer items-center gap-3 rounded-lg border border-line p-3 text-sm">
+              <input type="radio" name="abha" checked={choice === c.index} onChange={() => setChoice(c.index)} />
+              <span>
+                <span className="block font-medium">{c.name}</span>
+                <span className="text-muted">{c.abhaNumberMasked}{c.gender ? ` · ${c.gender}` : ''}{c.kycVerified ? ' · KYC verified' : ''}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {error ? <p role="alert" className="text-xs text-danger">{error}</p> : null}
+        <div className="flex gap-2">
+          <Button type="submit" loading={choose.isPending} disabled={choice === null}>Send OTP</Button>
+          <Button variant="ghost" onClick={reset}>Start again</Button>
+        </div>
+      </form>
     );
   }
   if (session) {
@@ -168,13 +223,15 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister }: {
     );
   }
 
-  const methods = by === 'number' ? ['ABHA_OTP', 'AADHAAR_OTP'] : (addressMethods ?? []);
+  const methods = by === 'number' ? ['ABHA_OTP', 'AADHAAR_OTP'] : by === 'address' ? (addressMethods ?? []) : [];
   return (
     <form
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (by === 'address' && !addressMethods) search.mutate();
+        else if (by === 'aadhaar' && !/^\d{12}$/.test(aadhaar)) setError('Aadhaar Number is not valid');
+        else if (by === 'mobile' && !/^[6-9]\d{9}$/.test(identifier)) setError('Please enter a valid mobile number.');
         else start.mutate();
       }}
     >
@@ -182,27 +239,48 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister }: {
         <Select
           id="by" value={by}
           onChange={(e) => {
-            const next = e.target.value as 'number' | 'address';
+            const next = e.target.value as By;
             setBy(next);
             setIdentifier('');
             setAddressMethods(null);
             setError(null);
+            setNotFound(false);
+            setAadhaar('');
             setMethod(next === 'number' ? 'ABHA_OTP' : '');
           }}
         >
           <option value="number">ABHA number</option>
           <option value="address">ABHA address</option>
+          <option value="aadhaar">Aadhaar number</option>
+          <option value="mobile">Mobile number (find ABHA)</option>
         </Select>
       </Field>
-      <Field label={by === 'number' ? 'ABHA number (14 digits)' : 'ABHA address'} htmlFor="identifier" error={error ?? undefined}>
-        <Input
-          id="identifier" value={identifier} placeholder={by === 'number' ? '00-0000-0000-0000' : 'name@sbx'}
-          onChange={(e) => {
-            setIdentifier(e.target.value);
-            setAddressMethods(null);
-          }}
-        />
-      </Field>
+      {by === 'aadhaar' ? (
+        <Field label="Aadhaar number" htmlFor="loginAadhaar" error={error ?? undefined} hint="Sent encrypted to ABDM. It is not stored.">
+          <div className="flex gap-2">
+            <Input id="loginAadhaar" type={showAadhaar ? 'text' : 'password'} inputMode="numeric" autoComplete="off" value={aadhaar} onChange={(e) => setAadhaar(e.target.value)} />
+            <Button variant="secondary" onClick={() => setShowAadhaar((v) => !v)}>{showAadhaar ? 'Hide' : 'Show'}</Button>
+          </div>
+        </Field>
+      ) : (
+        <Field
+          label={by === 'number' ? 'ABHA number (14 digits)' : by === 'address' ? 'ABHA address' : 'Mobile number (10 digits)'}
+          htmlFor="identifier" error={error ?? undefined}
+        >
+          <Input
+            id="identifier" value={identifier} inputMode={by === 'mobile' ? 'numeric' : undefined}
+            placeholder={by === 'number' ? '00-0000-0000-0000' : by === 'address' ? 'name@sbx' : '9000000001'}
+            onChange={(e) => {
+              setIdentifier(e.target.value);
+              setAddressMethods(null);
+              setNotFound(false);
+            }}
+          />
+        </Field>
+      )}
+      {notFound && by === 'mobile' ? (
+        <Button variant="secondary" onClick={() => onCreate('')}>Create ABHA</Button>
+      ) : null}
       {methods.length ? (
         <Field label="Authentication method" htmlFor="method">
           <Select id="method" value={method} onChange={(e) => setMethod(e.target.value)}>
@@ -212,8 +290,11 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister }: {
           </Select>
         </Field>
       ) : null}
-      <Button type="submit" loading={start.isPending || search.isPending} disabled={!identifier || (by === 'address' && addressMethods?.length === 0)}>
-        {by === 'address' && !addressMethods ? 'Check address' : 'Send OTP'}
+      <Button
+        type="submit" loading={start.isPending || search.isPending}
+        disabled={(by === 'aadhaar' ? !aadhaar : !identifier) || (by === 'address' && addressMethods?.length === 0)}
+      >
+        {by === 'address' && !addressMethods ? 'Check address' : by === 'mobile' ? 'Find ABHA' : 'Send OTP'}
       </Button>
     </form>
   );
@@ -226,6 +307,7 @@ export function AbhaDesk({ facilities, workerName, presetPatientId, canRegister 
   canRegister: boolean;
 }) {
   const [tab, setTab] = useState<Tab>('verify');
+  const [carried, setCarried] = useState('');
   const [facilityId, setFacilityId] = useState(facilities[0]?.id ?? '');
   const status = useQuery({
     queryKey: ['abha-config'],
@@ -249,8 +331,8 @@ export function AbhaDesk({ facilities, workerName, presetPatientId, canRegister 
         <Card className="max-w-3xl p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div role="tablist" className="flex gap-2">
-              <Button role="tab" aria-selected={tab === 'verify'} variant={tab === 'verify' ? 'primary' : 'secondary'} onClick={() => setTab('verify')}>Existing ABHA</Button>
-              <Button role="tab" aria-selected={tab === 'create'} variant={tab === 'create' ? 'primary' : 'secondary'} onClick={() => setTab('create')}>Create ABHA</Button>
+              <Button role="tab" aria-selected={tab === 'verify'} variant={tab === 'verify' ? 'primary' : 'secondary'} onClick={() => { setCarried(''); setTab('verify'); }}>Existing ABHA</Button>
+              <Button role="tab" aria-selected={tab === 'create'} variant={tab === 'create' ? 'primary' : 'secondary'} onClick={() => { setCarried(''); setTab('create'); }}>Create ABHA</Button>
             </div>
             {facilities.length > 1 ? (
               <Select aria-label="Facility" className="max-w-xs" value={facilityId} onChange={(e) => setFacilityId(e.target.value)}>
@@ -262,7 +344,11 @@ export function AbhaDesk({ facilities, workerName, presetPatientId, canRegister 
           </div>
           <Flow
             key={`${tab}:${facilityId}`} tab={tab} facilityId={facilityId} workerName={workerName}
-            presetPatientId={presetPatientId} canRegister={canRegister}
+            presetPatientId={presetPatientId} canRegister={canRegister} initialAadhaar={carried}
+            onCreate={(aadhaar) => {
+              setCarried(aadhaar);
+              setTab('create');
+            }}
           />
           {!presetPatientId ? (
             <p className="mt-5 border-t border-line pt-3 text-xs text-muted">

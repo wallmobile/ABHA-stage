@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, GoneException, Inject, Injectable, Logger, NotFoundException, OnApplicationBootstrap } from '@nestjs/common';
+import { BadRequestException, ConflictException, GoneException, Inject, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service';
 import type { AuthUser, RequestMeta } from '../common/auth.types';
@@ -7,7 +7,8 @@ import { canAccessFacility, requireFacility } from '../common/facility-scope';
 import { isUnique, tenantOf } from '../common/http';
 import { localParts } from '../common/local-time';
 import { pageArgs, type PageQuery } from '../common/tenant-scope';
-import type { AbdmCallback, Prisma, ScanShareRequest } from '../generated/prisma/client';
+import type { Prisma, ScanShareRequest } from '../generated/prisma/client';
+import { JobsService } from '../jobs/jobs.service';
 import { mintUhid, normalizeName } from '../patients/uhid';
 import { PrismaService } from '../prisma/prisma.service';
 import { AbhaService } from './abha.service';
@@ -50,6 +51,7 @@ export interface SharedProfile {
 }
 
 const MAX_CLOCK_SKEW_MS = 15 * 60_000;
+const SHARE_JOB = 'abdm.share.process';
 const select = { id: true, uhid: true, fullName: true } as const;
 
 interface HistoryEntry {
@@ -59,10 +61,7 @@ interface HistoryEntry {
 }
 
 @Injectable()
-export class ScanShareService implements OnApplicationBootstrap {
-  private readonly logger = new Logger('ScanShare');
-  private readonly running = new Set<Promise<void>>();
-
+export class ScanShareService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
@@ -70,24 +69,17 @@ export class ScanShareService implements OnApplicationBootstrap {
     private readonly crypto: FieldCrypto,
     private readonly settings: AbdmSettings,
     private readonly abha: AbhaService,
+    private readonly jobs: JobsService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  /** Callbacks accepted but not finished before a restart are picked up again while their token window is open. */
-  async onApplicationBootstrap() {
-    if (this.settings.disabledReason) return;
-    const stale = await this.prisma.abdmCallback
-      .findMany({ where: { status: { in: ['RECEIVED', 'PROCESSING'] }, createdAt: { gt: new Date(this.clock.now().getTime() - 3_600_000) } } })
-      .catch(() => [] as AbdmCallback[]);
-    for (const c of stale) {
-      await this.prisma.abdmCallback.update({ where: { id: c.id }, data: { status: 'RECEIVED' } });
-      this.schedule(c.id);
-    }
+  onModuleInit() {
+    this.jobs.register(SHARE_JOB, ({ callbackId }) => this.process(callbackId));
   }
 
   /** Resolves once background processing has finished (used by tests). */
-  async idle() {
-    while (this.running.size) await Promise.all([...this.running]);
+  idle() {
+    return this.jobs.idle();
   }
 
   // ---- inbound -------------------------------------------------------------------------------
@@ -136,10 +128,13 @@ export class ScanShareService implements OnApplicationBootstrap {
       throw new BadRequestException('Unknown counter');
     }
 
-    let callback: AbdmCallback;
     try {
-      callback = await this.prisma.abdmCallback.create({
-        data: { requestId, type: 'PROFILE_SHARE', tenantId: facility.tenantId, facilityId: facility.id, payloadEnc: this.crypto.encryptJson(parsed.data) },
+      // The callback and its job are saved together, so an accepted share can never be left unprocessed.
+      await this.prisma.$transaction(async (tx) => {
+        const callback = await tx.abdmCallback.create({
+          data: { requestId, type: 'PROFILE_SHARE', tenantId: facility.tenantId, facilityId: facility.id, payloadEnc: this.crypto.encryptJson(parsed.data) },
+        });
+        await this.jobs.enqueue(SHARE_JOB, { callbackId: callback.id }, { maxAttempts: 3, tx });
       });
     } catch (e) {
       if (!isUnique(e)) throw e;
@@ -147,23 +142,23 @@ export class ScanShareService implements OnApplicationBootstrap {
       return; // already accepted once: acknowledge again, do nothing
     }
     await log();
-    this.schedule(callback.id);
+    this.jobs.kick();
   }
 
-  private schedule(callbackId: string) {
-    const job: Promise<void> = new Promise<void>((resolve) => setImmediate(resolve))
-      .then(() => this.process(callbackId))
-      .catch(async (e: Error) => {
-        this.logger.error(`Share ${callbackId} failed: ${e.name}`);
-        await this.prisma.abdmCallback.update({ where: { id: callbackId }, data: { status: 'FAILED', error: e.name } }).catch(() => undefined);
-      })
-      .finally(() => this.running.delete(job));
-    this.running.add(job);
-  }
-
+  /** Safe to run again: a processed callback is skipped, and the queue entry is written with its status. */
   private async process(callbackId: string) {
-    const claimed = await this.prisma.abdmCallback.updateMany({ where: { id: callbackId, status: 'RECEIVED' }, data: { status: 'PROCESSING' } });
-    if (claimed.count !== 1) return;
+    const current = await this.prisma.abdmCallback.findUnique({ where: { id: callbackId } });
+    if (!current || current.status === 'PROCESSED') return;
+    try {
+      await this.register(callbackId);
+    } catch (e) {
+      await this.prisma.abdmCallback.update({ where: { id: callbackId }, data: { status: 'FAILED', error: (e as Error).name } });
+      throw e;
+    }
+  }
+
+  private async register(callbackId: string) {
+    await this.prisma.abdmCallback.update({ where: { id: callbackId }, data: { status: 'PROCESSING', error: null } });
     const callback = await this.prisma.abdmCallback.findUniqueOrThrow({ where: { id: callbackId } });
     const payload = this.crypto.decryptJson<z.infer<typeof shareSchema>>(callback.payloadEnc!);
     const profile = this.toSharedProfile(payload.profile.patient);
@@ -180,12 +175,16 @@ export class ScanShareService implements OnApplicationBootstrap {
       const active = await tx.scanShareRequest.findFirst({
         where: { facilityId: facility.id, counterCode, addressHash, closedAt: null, expiresAt: { gt: now }, environment: this.settings.mode },
       });
+      const done = async (saved: ScanShareRequest) => {
+        await tx.abdmCallback.update({ where: { id: callbackId }, data: { status: 'PROCESSED', payloadEnc: null, shareRequestId: saved.id } });
+        return saved;
+      };
       if (active) {
         // Same person, same counter, still queued: keep the queue entry and its token.
-        return tx.scanShareRequest.update({
+        return done(await tx.scanShareRequest.update({
           where: { id: active.id },
           data: { lastRequestId: callback.requestId, ackStatus: 'PENDING', history: this.append(active, 'scanned-again') },
-        });
+        }));
       }
 
       const match = await this.match(tx, facility.tenantId, profile);
@@ -200,7 +199,7 @@ export class ScanShareService implements OnApplicationBootstrap {
       }
 
       const last = await tx.scanShareRequest.aggregate({ where: { facilityId: facility.id, counterCode, tokenDate: day }, _max: { tokenNumber: true } });
-      return tx.scanShareRequest.create({
+      return done(await tx.scanShareRequest.create({
         data: {
           tenantId: facility.tenantId, facilityId: facility.id, counterCode, status: patientId ? 'REGISTERED' : 'NEEDS_REVIEW',
           profileEnc: this.crypto.encryptJson(profile), addressHash, patientId, newPatient,
@@ -209,10 +208,9 @@ export class ScanShareService implements OnApplicationBootstrap {
           lastRequestId: callback.requestId, environment: this.settings.mode,
           history: [{ at: now.toISOString(), event: newPatient ? 'registered-new' : patientId ? 'matched-existing' : 'needs-review' }],
         },
-      });
+      }));
     });
 
-    await this.prisma.abdmCallback.update({ where: { id: callbackId }, data: { status: 'PROCESSED', payloadEnc: null, shareRequestId: entry.id } });
     await this.audit.record({
       action: 'scanshare.received', resourceType: 'ScanShareRequest', resourceId: entry.id, tenantId: facility.tenantId,
       metadata: { counter: counterCode, status: entry.status },

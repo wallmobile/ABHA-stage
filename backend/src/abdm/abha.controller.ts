@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, ValidateNested } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, MaxLength, Min, ValidateNested } from 'class-validator';
 import { AuditService } from '../audit/audit.service';
 import { CurrentUser, Meta, RequirePermissions, type AuthUser, type RequestMeta } from '../common/auth.types';
 import { PERMISSIONS } from '../common/permissions';
@@ -11,7 +11,7 @@ import type { LoginMethod } from './client/abdm-client';
 const AADHAAR = /^\d{12}$/;
 const OTP = /^\d{6}$/;
 const MOBILE = /^[6-9]\d{9}$/;
-const METHODS = ['ABHA_OTP', 'AADHAAR_OTP', 'ADDRESS_MOBILE_OTP', 'ADDRESS_AADHAAR_OTP'];
+const METHODS = ['ABHA_OTP', 'AADHAAR_OTP', 'ADDRESS_MOBILE_OTP', 'ADDRESS_AADHAAR_OTP', 'AADHAAR_NUMBER_OTP'];
 
 class ConsentDto {
   @IsBoolean() aadhaarSharing: boolean;
@@ -55,6 +55,20 @@ class VerifyStartDto {
   @IsIn(METHODS) method: LoginMethod;
   @IsOptional() @IsString() @MaxLength(20) abhaNumber?: string;
   @IsOptional() @IsString() @MaxLength(60) abhaAddress?: string;
+  @IsOptional() @Matches(AADHAAR, { message: 'Aadhaar Number is not valid' }) aadhaar?: string;
+}
+
+class VerifyResendDto {
+  @IsOptional() @Matches(AADHAAR, { message: 'Aadhaar Number is not valid' }) aadhaar?: string;
+}
+
+class MobileSearchDto {
+  @IsUUID() facilityId: string;
+  @Matches(MOBILE, { message: 'Please enter a valid mobile number.' }) mobile: string;
+}
+
+class ChooseDto {
+  @IsInt() @Min(0) index: number;
 }
 
 class OtpDto {
@@ -139,8 +153,21 @@ export class AbhaController {
   @Post('verify/:id/resend')
   @HttpCode(200)
   @RequirePermissions(PERMISSIONS.ABHA_MANAGE)
-  resendVerify(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {
-    return this.abha.resendVerificationOtp(user, meta, id);
+  resendVerify(@Param('id', ParseUUIDPipe) id: string, @Body() dto: VerifyResendDto, @CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {
+    return this.abha.resendVerificationOtp(user, meta, id, dto.aadhaar);
+  }
+
+  @Post('find/search')
+  @RequirePermissions(PERMISSIONS.ABHA_MANAGE)
+  findByMobile(@Body() dto: MobileSearchDto, @CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {
+    return this.abha.searchByMobile(user, meta, dto.facilityId, dto.mobile);
+  }
+
+  @Post('find/:id/otp')
+  @HttpCode(200)
+  @RequirePermissions(PERMISSIONS.ABHA_MANAGE)
+  choose(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ChooseDto, @CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {
+    return this.abha.chooseAccount(user, meta, id, dto.index);
   }
 
   @Post('verify/:id/confirm')

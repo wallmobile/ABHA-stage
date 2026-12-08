@@ -8,6 +8,7 @@ import type { AbdmFetch } from './abdm-client';
  * Test values: OTP 123456 succeeds, 000000 is expired, anything else is wrong.
  *   Aadhaar 999999999999 -> rate limited; 888888888888 -> service unavailable; 777777777777 -> already has an ABHA.
  *   ABHA number 00-0000-0000-0000 or an address starting "nouser" -> not found.
+ *   Aadhaar 555555555555 (login) -> no ABHA on that Aadhaar. Mobile 9000000000 (search) -> no ABHA on that mobile.
  */
 export const MOCK_OTP = '123456';
 export const MOCK_ABHA = '91-1111-2222-3333';
@@ -15,7 +16,7 @@ export const MOCK_ABHA = '91-1111-2222-3333';
 export function createMockAbdm() {
   const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const der = publicKey.export({ format: 'der', type: 'spki' }).toString('base64');
-  const txns = new Map<string, { identifier: string }>();
+  const txns = new Map<string, { identifier: string; hint?: string }>();
   const tokens = new Map<string, { abha: string; address: string }>();
   const calls: { url: string; method: string; headers: Record<string, string>; body: any }[] = [];
 
@@ -51,12 +52,21 @@ export function createMockAbdm() {
       return json(200, { healthIdNumber: MOCK_ABHA, abhaAddress: body.abhaAddress, authMethods: ['MOBILE_OTP', 'AADHAAR_OTP'], blockedAuthMethods: [], status: 'ACTIVE' });
     }
 
+    if (path.endsWith('/profile/account/abha/search')) {
+      if (decrypt(body.mobile) === '9000000000') return json(404, { error: { code: 'ABDM-1114', message: 'User not found.' } });
+      const entry = (index: number, suffix: string, name: string) => ({
+        index, ABHANumber: `xx-xxxx-xxxx-XX${suffix}`, name, gender: 'F', kycVerified: 'true', authMethods: ['AADHAAR_OTP', 'MOBILE_OTP'],
+      });
+      return json(200, [{ txnId: randomUUID(), ABHA: [entry(1, '33', 'Asha Simulated Rao'), entry(2, '44', 'Ravi Simulated Rao')] }]);
+    }
+
     if (path.endsWith('/request/otp')) {
-      const identifier = decrypt(body.loginId);
+      let identifier = decrypt(body.loginId);
+      if (body.loginHint === 'index') identifier = identifier === '2' ? '91-1111-2222-4444' : MOCK_ABHA;
       if (identifier === '999999999999') return fail(429, 'ABDM-1022', 'Too many requests');
       if (identifier === '888888888888') return fail(503, 'ABDM-1024', 'Service unavailable');
       const txnId = body.txnId || randomUUID();
-      txns.set(txnId, { identifier: body.loginHint === 'mobile' ? (txns.get(txnId)?.identifier ?? identifier) : identifier });
+      txns.set(txnId, { identifier: body.loginHint === 'mobile' ? (txns.get(txnId)?.identifier ?? identifier) : identifier, hint: body.loginHint });
       return json(200, { txnId, message: 'OTP sent to mobile number ending ******2345' });
     }
 
@@ -79,6 +89,10 @@ export function createMockAbdm() {
       }
       if (path.endsWith('/auth/byAbdm')) return json(200, { authResult: 'success', message: 'Mobile number linked successfully', txnId: otp.txnId });
       if (txn.identifier === '00-0000-0000-0000') return fail(404, 'ABDM-1114', 'User not found.');
+      if (txn.hint === 'aadhaar') {
+        if (txn.identifier === '555555555555') return fail(404, 'ABDM-1114', 'No ABHA user registered with this Aadhaar number.');
+        txn.identifier = `91-${txn.identifier.slice(0, 4)}-${txn.identifier.slice(4, 8)}-${txn.identifier.slice(8, 12)}`;
+      }
       if (path.includes('/phr/web/')) {
         return json(200, {
           authResult: 'success', message: 'OTP verified successfully',

@@ -31,7 +31,9 @@ Internal routes are under `/api/v1/abdm`. ABDM paths are under `/abha/api/v3` un
 | `GET enrol/:id/address-suggestions` | `GET /enrollment/enrol/suggestion` |
 | `POST enrol/:id/address` | `POST /enrollment/enrol/abha-address` |
 | `POST address/search` | `POST /phr/web/login/abha/search` |
-| `POST verify/otp`, `verify/:id/resend` | `POST /profile/login/request/otp` or `/phr/web/login/abha/request/otp` |
+| `POST verify/otp`, `verify/:id/resend` (ABHA number, address or Aadhaar number) | `POST /profile/login/request/otp` or `/phr/web/login/abha/request/otp` |
+| `POST find/search` (mobile number) | `POST /profile/account/abha/search` |
+| `POST find/:id/otp` (chosen account) | `POST /profile/login/request/otp` with `loginHint: index` |
 | `POST verify/:id/confirm` | `POST /profile/login/verify` or `/phr/web/login/abha/verify`, then the matching profile call |
 | `GET sessions/:id/card` | `GET /profile/account/abha-card` or `/phr/web/login/profile/abha/phr-card` |
 | `GET sessions/:id` | internal |
@@ -50,6 +52,10 @@ Internal routes are under `/api/v1/abdm`. ABDM paths are under `/abha/api/v3` un
 - **Year-only birth dates** are stored as 1 January with `dobEstimated = true`.
 - **Verification** needs ABDM's explicit success and the account that was asked for. Sessions are private to the staff member who started them and can be linked for 30 minutes.
 
+## Background jobs
+
+Scan and Register processing runs through a PostgreSQL job queue (`backend/src/jobs/`): saved with the callback in one transaction, retried with backoff (3 attempts), safe across restarts and several API instances. Payloads hold record ids only. `JOBS_ENABLED=false` stops an instance from running jobs. There is no screen for failed jobs and finished rows are not purged yet.
+
 ## Stored data
 
 Encrypted (AES-256-GCM): ABHA numbers, ABHA addresses, verified and shared profiles, ABDM user tokens. Matching uses keyed hashes. Aadhaar numbers, OTPs, photos and gateway tokens are not stored. `AbdmLog` holds metadata only. Patient name, phone and address stay unencrypted in `Patient`, as before.
@@ -58,8 +64,6 @@ Encrypted (AES-256-GCM): ABHA numbers, ABHA addresses, verified and shared profi
 
 | Cases | Gap |
 |---|---|
-| `VRFY_ABHA_301`–`308` | Find ABHA by mobile number |
-| `VRFY_ABHA_401`–`405` | Login by Aadhaar number |
 | `VRFY_ABHA_101`, `201` | Offer to update the ABHA mobile when it differs from the hospital record |
 | `CRT_ABHA_108`, `109` | Verifying a different communication mobile is offered but not enforced |
 
@@ -79,7 +83,7 @@ The consent screen uses the private-entity wording (the word "government" remove
 ## Known limitations
 
 - **Callbacks cannot be proven to come from ABDM**: NHA does not publish the verification keys. We check the bearer header, mapped facility ID, counter, timestamp window and duplicate request ID.
-- A share that fails processing gets no reply; reception sees a failure count and the patient scans again. Background work runs inside the API process and resumes after restart.
+- A share that fails all attempts gets no reply; reception sees a failure count and the patient scans again.
 - No retention or purge job for sessions, shared profiles or logs. No key rotation procedure.
 - Web portal only; the mobile app has no ABHA screens.
 - Screens have not been visually or accessibility tested in a browser.

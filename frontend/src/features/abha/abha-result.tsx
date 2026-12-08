@@ -9,7 +9,7 @@ import { Field, Input, Select } from '@/components/ui/form';
 import { ConfirmDialog } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 import { ApiError, apiRequest, type Paged } from '@/lib/client-api';
-import type { AbhaSession, PatientRef } from './types';
+import type { AbhaProfile, AbhaSession, PatientRef } from './types';
 
 function download(card: { contentType: string; base64: string }) {
   const bytes = Uint8Array.from(atob(card.base64), (c) => c.charCodeAt(0));
@@ -143,6 +143,41 @@ function MobileStep({ session, onUpdated }: { session: AbhaSession; onUpdated: (
   );
 }
 
+/** ABHA details beside what the hospital record holds, with differences highlighted. */
+function Comparison({ profile, record }: { profile: AbhaProfile; record: NonNullable<AbhaSession['existingPatient']> }) {
+  const rows: [string, string | null, string | null][] = [
+    ['Name', profile.fullName, record.fullName],
+    ['Gender', profile.gender, record.gender],
+    ['Date of birth', profile.dateOfBirth, record.dateOfBirth],
+    ['Mobile', profile.mobile, record.phone],
+    ['Address', profile.address, record.address],
+  ];
+  const same = (a: string, b: string) => a.toLowerCase().replace(/^\+91/, '') === b.toLowerCase().replace(/^\+91/, '');
+  return (
+    <table className="mt-2 w-full text-left text-xs">
+      <thead>
+        <tr>
+          <th className="py-1 pr-2">Field</th>
+          <th className="pr-2">From ABHA</th>
+          <th>Hospital record</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([label, abha, mine]) => (
+          <tr key={label} className={abha && mine && !same(abha, mine) ? 'border-t border-line font-semibold' : 'border-t border-line'}>
+            <td className="py-1 pr-2">{label}</td>
+            <td className="pr-2">{abha ?? '—'}</td>
+            <td>
+              {mine ?? '—'}
+              {abha && mine && !same(abha, mine) ? ' (differs)' : ''}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 /** Staff review the ABHA details, then register a new patient or link an existing one. */
 function RegisterOrLink({ session, facilityId, presetPatientId, canRegister }: {
   session: AbhaSession;
@@ -225,7 +260,9 @@ function RegisterOrLink({ session, facilityId, presetPatientId, canRegister }: {
     <div className="space-y-4">
       {session.existingPatient ? (
         <div className="rounded-lg border border-warning bg-warning-soft p-3 text-sm">
-          <p className="font-medium">This ABHA already belongs to {session.existingPatient.fullName} ({session.existingPatient.uhid}). Do not register again.</p>
+          <p role="alert" className="font-medium">This ABHA profile is already linked to HMIS Beneficiary ID.</p>
+          <p>Hospital patient ID {session.existingPatient.uhid}. Do not register again.</p>
+          <Comparison profile={p} record={session.existingPatient} />
           <div className="mt-2">{linkButton(session.existingPatient, 'Refresh this link')}</div>
         </div>
       ) : null}

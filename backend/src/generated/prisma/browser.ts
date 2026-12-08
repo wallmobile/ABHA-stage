@@ -227,3 +227,8 @@ export type AbdmCallback = Prisma.AbdmCallbackModel
  * Metadata only: never request or response bodies, tokens, OTPs or patient details.
  */
 export type AbdmLog = Prisma.AbdmLogModel
+/**
+ * Model Job
+ * Background work. Payloads hold record ids only.
+ */
+export type Job = Prisma.JobModel

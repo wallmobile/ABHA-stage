@@ -193,3 +193,13 @@ export const CallbackStatus = {
 } as const
 
 export type CallbackStatus = (typeof CallbackStatus)[keyof typeof CallbackStatus]
+
+
+export const JobStatus = {
+  PENDING: 'PENDING',
+  RUNNING: 'RUNNING',
+  DONE: 'DONE',
+  FAILED: 'FAILED'
+} as const
+
+export type JobStatus = (typeof JobStatus)[keyof typeof JobStatus]

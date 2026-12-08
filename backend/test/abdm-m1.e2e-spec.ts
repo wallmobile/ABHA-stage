@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { ABDM_FETCH, type AbdmFetch } from '../src/abdm/client/abdm-client';
 import { MOCK_ABHA, MOCK_OTP, createMockAbdm } from '../src/abdm/client/mock-transport';
 import { ScanShareService } from '../src/abdm/scan-share.service';
+import { JobsService } from '../src/jobs/jobs.service';
 import { STRONG_PW, SUPER, TestCtx, bearer, bootstrap, tokensFor } from './helpers';
 
 const mock = createMockAbdm();
@@ -281,6 +282,123 @@ describe('ABDM M1 (e2e, simulated ABDM)', () => {
       const r = await register({ fullName: 'No Abha Person', phone: '+919000022222' });
       expect(r.status).toBe(201);
       expect((await get(`/api/v1/abdm/patients/${r.body.id}`, reception)).body.linked).toBe(false);
+    });
+  });
+
+  describe('Login by Aadhaar number', () => {
+    const start = (aadhaar: string) => post('/api/v1/abdm/verify/otp', reception, { facilityId: f1, method: 'AADHAAR_NUMBER_OTP', aadhaar });
+
+    it('refuses a bad number without calling ABDM', async () => {
+      const before = mock.calls.length;
+      expect((await start('12345')).body.details?.[0] ?? (await start('12345')).body.message).toContain('Aadhaar Number is not valid');
+      expect(mock.calls.length).toBe(before);
+    });
+
+    it('sends the documented request, verifies and stores no Aadhaar number', async () => {
+      const s = await start('121212121212');
+      expect(s.status).toBe(201);
+      const sent = mock.calls.filter((c) => c.url.endsWith('/profile/login/request/otp')).at(-1)!;
+      expect(sent.body).toMatchObject({ scope: ['abha-login', 'aadhaar-verify'], loginHint: 'aadhaar', otpSystem: 'aadhaar' });
+      expect(mock.decrypt(sent.body.loginId)).toBe('121212121212');
+      const wrong = await post(`/api/v1/abdm/verify/${s.body.id}/confirm`, reception, { otp: '111111' });
+      expect(wrong.body.code).toBe('ABDM_OTP_INVALID');
+
+      later(61_000);
+      expect((await post(`/api/v1/abdm/verify/${s.body.id}/resend`, reception, {})).status).toBe(400);
+      expect((await post(`/api/v1/abdm/verify/${s.body.id}/resend`, reception, { aadhaar: '121212121212' })).status).toBe(200);
+      const current = (await get(`/api/v1/abdm/sessions/${s.body.id}`, reception)).body;
+      expect(current.resendsLeft).toBe(1);
+
+      const done = await post(`/api/v1/abdm/verify/${s.body.id}/confirm`, reception, { otp: MOCK_OTP });
+      expect(done.body).toMatchObject({ status: 'VERIFIED', method: 'AADHAAR_NUMBER_OTP' });
+      expect(done.body.profile.abhaNumber).toBe('91-1212-1212-1212');
+      const row = await ctx.prisma.abhaSession.findUniqueOrThrow({ where: { id: s.body.id } });
+      expect(row.identifierEnc).toBeNull();
+      expect(JSON.stringify([row, await ctx.prisma.auditLog.findMany(), await ctx.prisma.abdmLog.findMany()])).not.toContain('121212121212');
+    });
+
+    it('says when the Aadhaar holds no ABHA', async () => {
+      const s = await start('555555555555');
+      const none = await post(`/api/v1/abdm/verify/${s.body.id}/confirm`, reception, { otp: MOCK_OTP });
+      expect(none.status).toBe(404);
+      expect(none.body).toMatchObject({ code: 'ABDM_NOT_FOUND', message: 'No ABHA user registered with this Aadhaar number.' });
+    });
+  });
+
+  describe('Find ABHA by mobile', () => {
+    const search = (mobile: string) => post('/api/v1/abdm/find/search', reception, { facilityId: f1, mobile });
+
+    it('validates the mobile and reports a mobile with no ABHA', async () => {
+      const before = mock.calls.length;
+      expect((await search('12345')).status).toBe(400);
+      expect(mock.calls.length).toBe(before);
+      const none = await search('9000000000');
+      expect(none.status).toBe(404);
+      expect(none.body.message).toContain('We did not find any ABHA number linked to this mobile number');
+    });
+
+    it('lists the profiles before any OTP and opens only the chosen one', async () => {
+      const sentBefore = mock.calls.filter((c) => c.url.endsWith('/request/otp')).length;
+      const found = await search('9000012345');
+      expect(found.status).toBe(201);
+      expect(found.body.choices.map((c: { abhaNumberMasked: string }) => c.abhaNumberMasked)).toEqual(['xx-xxxx-xxxx-XX33', 'xx-xxxx-xxxx-XX44']);
+      expect(found.body.chosenIndex).toBeNull();
+      expect(mock.calls.filter((c) => c.url.endsWith('/request/otp')).length).toBe(sentBefore);
+      const id = found.body.id;
+      expect((await post(`/api/v1/abdm/verify/${id}/confirm`, reception, { otp: MOCK_OTP })).status).toBe(400);
+      expect((await post(`/api/v1/abdm/find/${id}/otp`, reception, { index: 9 })).status).toBe(400);
+
+      const chosen = await post(`/api/v1/abdm/find/${id}/otp`, reception, { index: 2 });
+      expect(chosen.body.chosenIndex).toBe(2);
+      const request = mock.calls.filter((c) => c.url.endsWith('/profile/login/request/otp')).at(-1)!;
+      expect(request.body).toMatchObject({ scope: ['abha-login', 'search-abha', 'mobile-verify'], loginHint: 'index', otpSystem: 'abdm' });
+      expect(request.body.txnId).toBeTruthy();
+      expect(mock.decrypt(request.body.loginId)).toBe('2');
+      expect((await post(`/api/v1/abdm/find/${id}/otp`, reception, { index: 1 })).status).toBe(409);
+
+      const done = await post(`/api/v1/abdm/verify/${id}/confirm`, reception, { otp: MOCK_OTP });
+      expect(done.body.status).toBe('VERIFIED');
+      expect(done.body.profile.abhaNumber).toBe('91-1111-2222-4444');
+      expect(mock.calls.filter((c) => c.url.endsWith('/profile/login/verify')).at(-1)!.body.scope).toEqual(['abha-login', 'mobile-verify']);
+      expect((await get(`/api/v1/abdm/sessions/${id}`, otherReception)).status).toBe(404);
+    });
+
+    it('returns the stored record for comparison when the ABHA is already linked', async () => {
+      const found = await search('9000012345');
+      await post(`/api/v1/abdm/find/${found.body.id}/otp`, reception, { index: 1 });
+      const done = await post(`/api/v1/abdm/verify/${found.body.id}/confirm`, reception, { otp: MOCK_OTP });
+      expect(done.body.existingPatient).toMatchObject({ fullName: 'Asha Simulated Rao', dateOfBirth: '1991-07-05', gender: 'FEMALE' });
+      expect(done.body.existingPatient.phone).toBeTruthy();
+    });
+  });
+
+  describe('Background jobs', () => {
+    it('retries a failing job with backoff, then gives up, keeping only the error class', async () => {
+      const jobs = ctx.app.get(JobsService);
+      let runs = 0;
+      jobs.register('test.fail', async () => {
+        runs++;
+        throw new TypeError('secret detail 9111100000');
+      });
+      await jobs.enqueue('test.fail', { id: 'x' }, { maxAttempts: 2 });
+      await jobs.idle();
+      expect(runs).toBe(1);
+      await jobs.idle();
+      expect(runs).toBe(1); // not due yet
+      later(6_000);
+      await jobs.idle();
+      expect(runs).toBe(2);
+      const row = await ctx.prisma.job.findFirstOrThrow({ where: { type: 'test.fail' } });
+      expect(row).toMatchObject({ status: 'FAILED', attempts: 2, lastError: 'TypeError' });
+    });
+
+    it('runs each job once even when drains overlap', async () => {
+      const jobs = ctx.app.get(JobsService);
+      const seen: string[] = [];
+      jobs.register('test.once', async ({ id }) => void seen.push(id));
+      for (const id of ['a', 'b', 'c']) await jobs.enqueue('test.once', { id });
+      await Promise.all([jobs.idle(), jobs.idle(), jobs.idle()]);
+      expect(seen.sort()).toEqual(['a', 'b', 'c']);
     });
   });
 

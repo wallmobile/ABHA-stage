@@ -18,12 +18,13 @@ import { LabController } from './lab/lab.controller';
 import { PharmacyController } from './pharmacy/pharmacy.controller';
 import { BillingController } from './billing/billing.controller';
 import { AbdmModule } from './abdm/abdm.module';
+import { JobsModule } from './jobs/jobs.module';
 import { AuditController } from './audit/audit.controller';
 import { DashboardController } from './dashboard/dashboard.controller';
 import { ReportsController } from './reports/reports.controller';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }), PrismaModule, AuditModule, AuthModule, AbdmModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }), PrismaModule, AuditModule, AuthModule, JobsModule, AbdmModule],
   controllers: [
     HealthController, TenantsController, FacilitiesController, UsersController,
     PatientsController, DoctorsController, AppointmentsController, ClinicalController,

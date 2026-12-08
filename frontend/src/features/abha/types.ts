@@ -33,7 +33,10 @@ export interface AbhaSession {
   isNew: boolean | null;
   patientId: string | null;
   profile: AbhaProfile | null;
-  existingPatient: PatientRef | null;
+  existingPatient: (PatientRef & { gender: string; dateOfBirth: string; phone: string; address: string | null }) | null;
+  /** Accounts found for a mobile number; set only while one is being chosen or verified. */
+  choices: { index: number; abhaNumberMasked: string; name: string; gender: string | null; kycVerified: boolean }[] | null;
+  chosenIndex: number | null;
   candidates: PatientRef[];
 }
 

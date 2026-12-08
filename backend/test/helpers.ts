@@ -37,7 +37,7 @@ export async function bootstrap(customize: (b: TestingModuleBuilder) => TestingM
   const prisma = app.get(PrismaService);
 
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "PatientAbha","PatientAbhaAddress","AbhaSession","AbdmFacility","AbdmCounter","ScanShareRequest","AbdmCallback","AbdmLog","Refund","Payment","InvoiceItem","Invoice","TenantSequence","DispensingItem","DispensingRecord","StockMovement","StockBatch","InventoryItem","LabResult","LabOrder","PrescriptionItem","Prescription","Diagnosis","ClinicalNote","Vital","Encounter","AppointmentHistory","Appointment","DoctorSchedule","Patient","UhidSequence","AuditLog","RefreshTokenSession","PasswordResetToken","UserRole","RolePermission","UserFacilityAssignment","User","Facility","Role","Permission","Tenant" CASCADE',
+    'TRUNCATE "Job","PatientAbha","PatientAbhaAddress","AbhaSession","AbdmFacility","AbdmCounter","ScanShareRequest","AbdmCallback","AbdmLog","Refund","Payment","InvoiceItem","Invoice","TenantSequence","DispensingItem","DispensingRecord","StockMovement","StockBatch","InventoryItem","LabResult","LabOrder","PrescriptionItem","Prescription","Diagnosis","ClinicalNote","Vital","Encounter","AppointmentHistory","Appointment","DoctorSchedule","Patient","UhidSequence","AuditLog","RefreshTokenSession","PasswordResetToken","UserRole","RolePermission","UserFacilityAssignment","User","Facility","Role","Permission","Tenant" CASCADE',
   );
   await seedRolesAndPermissions(prisma);
   const superRole = await prisma.role.findFirstOrThrow({ where: { tenantId: null, name: 'SUPER_ADMIN' } });

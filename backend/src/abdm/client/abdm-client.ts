@@ -19,15 +19,29 @@ export interface CallContext {
   correlationId?: string;
 }
 
-export type LoginMethod = 'ABHA_OTP' | 'AADHAAR_OTP' | 'ADDRESS_MOBILE_OTP' | 'ADDRESS_AADHAAR_OTP';
+export type LoginMethod =
+  | 'ABHA_OTP' | 'AADHAAR_OTP' | 'ADDRESS_MOBILE_OTP' | 'ADDRESS_AADHAAR_OTP'
+  /** Login by the Aadhaar number itself, and by an ABHA picked from a mobile-number search. */
+  | 'AADHAAR_NUMBER_OTP' | 'MOBILE_SEARCH_OTP';
 export const isAddressMethod = (m: string) => m.startsWith('ADDRESS_');
 
 const loginShape = (m: LoginMethod) => {
+  const profile = '/abha/api/v3/profile/login';
+  if (m === 'AADHAAR_NUMBER_OTP') {
+    const scope = ['abha-login', 'aadhaar-verify'];
+    return { base: profile, scope, verifyScope: scope, loginHint: 'aadhaar', otpSystem: 'aadhaar' };
+  }
+  if (m === 'MOBILE_SEARCH_OTP') {
+    const scope = ['abha-login', 'search-abha', 'mobile-verify'];
+    return { base: profile, scope, verifyScope: ['abha-login', 'mobile-verify'], loginHint: 'index', otpSystem: 'abdm' };
+  }
   const aadhaar = m.endsWith('AADHAAR_OTP');
   const address = isAddressMethod(m);
+  const scope = [address ? 'abha-address-login' : 'abha-login', aadhaar ? 'aadhaar-verify' : 'mobile-verify'];
   return {
-    base: address ? '/abha/api/v3/phr/web/login/abha' : '/abha/api/v3/profile/login',
-    scope: [address ? 'abha-address-login' : 'abha-login', aadhaar ? 'aadhaar-verify' : 'mobile-verify'],
+    base: address ? '/abha/api/v3/phr/web/login/abha' : profile,
+    scope,
+    verifyScope: scope,
     loginHint: address ? 'abha-address' : 'abha-number',
     otpSystem: aadhaar ? 'aadhaar' : 'abdm',
   };
@@ -107,17 +121,27 @@ export class AbdmClient {
     );
   }
 
-  async loginRequestOtp(ctx: CallContext, method: LoginMethod, identifier: string) {
+  /** Lists the ABHAs on a mobile number. Sends no OTP. */
+  async searchByMobile(ctx: CallContext, mobile: string) {
+    return this.abha<unknown>(ctx, 'abha.search-mobile', 'POST', '/abha/api/v3/profile/account/abha/search', {
+      body: { scope: ['search-abha'], mobile: await this.encrypt(ctx, mobile) },
+    });
+  }
+
+  async loginRequestOtp(ctx: CallContext, method: LoginMethod, identifier: string, searchTxnId?: string) {
     const s = loginShape(method);
     return this.abha<{ txnId: string; message?: string }>(ctx, 'login.request-otp', 'POST', `${s.base}/request/otp`, {
-      body: { scope: s.scope, loginHint: s.loginHint, loginId: await this.encrypt(ctx, identifier), otpSystem: s.otpSystem },
+      body: {
+        scope: s.scope, loginHint: s.loginHint, loginId: await this.encrypt(ctx, identifier), otpSystem: s.otpSystem,
+        ...(searchTxnId ? { txnId: searchTxnId } : {}),
+      },
     });
   }
 
   async loginVerify(ctx: CallContext, method: LoginMethod, txnId: string, otp: string) {
     const s = loginShape(method);
     return this.abha<Record<string, any>>(ctx, 'login.verify', 'POST', `${s.base}/verify`, {
-      body: { scope: s.scope, authData: { authMethods: ['otp'], otp: { txnId, otpValue: await this.encrypt(ctx, otp) } } },
+      body: { scope: s.verifyScope, authData: { authMethods: ['otp'], otp: { txnId, otpValue: await this.encrypt(ctx, otp) } } },
     });
   }
 

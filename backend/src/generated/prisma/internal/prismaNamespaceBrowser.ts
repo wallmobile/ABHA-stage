@@ -92,7 +92,8 @@ export const ModelName = {
   AbdmCounter: 'AbdmCounter',
   ScanShareRequest: 'ScanShareRequest',
   AbdmCallback: 'AbdmCallback',
-  AbdmLog: 'AbdmLog'
+  AbdmLog: 'AbdmLog',
+  Job: 'Job'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -782,6 +783,22 @@ export const AbdmLogScalarFieldEnum = {
 } as const
 
 export type AbdmLogScalarFieldEnum = (typeof AbdmLogScalarFieldEnum)[keyof typeof AbdmLogScalarFieldEnum]
+
+
+export const JobScalarFieldEnum = {
+  id: 'id',
+  type: 'type',
+  payload: 'payload',
+  status: 'status',
+  attempts: 'attempts',
+  maxAttempts: 'maxAttempts',
+  runAt: 'runAt',
+  lockedAt: 'lockedAt',
+  lastError: 'lastError',
+  createdAt: 'createdAt'
+} as const
+
+export type JobScalarFieldEnum = (typeof JobScalarFieldEnum)[keyof typeof JobScalarFieldEnum]
 
 
 export const SortOrder = {
