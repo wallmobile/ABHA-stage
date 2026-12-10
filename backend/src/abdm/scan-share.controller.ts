@@ -71,6 +71,8 @@ export class ScanShareController {
       mode: this.settings.mode,
       simulated: this.settings.mode === 'mock',
       disabledReason: this.settings.disabledReason ?? null,
+      /** NHA's pages give no production address for the counter QR, so it must be configured there. */
+      qrUnavailableReason: this.settings.phrShareUrl ? null : 'ABDM_PHR_SHARE_URL is not configured, so counter QR codes cannot be built',
       facilities: facilities.map((f) => {
         const link = links.find((l) => l.facilityId === f.id);
         return {

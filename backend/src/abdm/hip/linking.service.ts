@@ -175,7 +175,8 @@ export class HipLinkingService implements OnModuleInit {
       });
       const contexts: (CareContext & { hiTypes: HiType[] })[] = [];
       for (const c of candidates) {
-        const busy = await tx.hiecmRequest.findFirst({ where: { operation: 'LINK_CARE_CONTEXT', status: 'ACCEPTED', careContextIds: { has: c.id } }, select: { id: true } });
+        // Waiting for ABDM's answer (ACCEPTED), or answered and about to be marked linked (ANSWERED): either way, not again.
+        const busy = await tx.hiecmRequest.findFirst({ where: { operation: 'LINK_CARE_CONTEXT', status: { in: ['ACCEPTED', 'ANSWERED'] }, careContextIds: { has: c.id } }, select: { id: true } });
         if (!busy) contexts.push({ ...c, hiTypes: await this.hiTypes(c.id) });
       }
       if (contexts.length) {
@@ -416,7 +417,8 @@ export class HipLinkingService implements OnModuleInit {
       return session ? { address: session.abhaAddress } : null;
     }
     const address = await this.prisma.patientAbhaAddress.findFirst({
-      where: { patientId, unlinkedAt: null, environment: this.settings.mode }, orderBy: [{ preferred: 'desc' }, { linkedAt: 'desc' }],
+      // Only an address ABDM verified. One that came from Scan and Share is self-declared and is never used to link records.
+      where: { patientId, unlinkedAt: null, verified: true, environment: this.settings.mode }, orderBy: [{ preferred: 'desc' }, { linkedAt: 'desc' }],
     });
     if (!address) return null;
     try {

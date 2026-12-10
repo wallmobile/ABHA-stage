@@ -545,6 +545,7 @@ describe('ABDM M1 (e2e, simulated ABDM)', () => {
     it('builds the counter QR link in the published form', async () => {
       const cfg = await get('/api/v1/abdm/scan-share/config', reception);
       expect(cfg.body.facilities[0].counters[0].qrUrl).toBe(`https://phrsbx.abdm.gov.in/share-profile?hip-id=${HIP}&counter-id=OPD1`);
+      expect(cfg.body.qrUnavailableReason).toBeNull();
     });
 
     it('rejects callbacks without a bearer token, with a stale time, or for unknown facility or counter', async () => {

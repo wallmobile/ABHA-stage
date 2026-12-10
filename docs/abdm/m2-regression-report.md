@@ -7,7 +7,7 @@ Scope: M2 only (HIP: ABHA, care contexts, linking, consent, data transfer, monit
 
 | Area | Before M2 | After step 13 | Result |
 |---|---|---|---|
-| Backend (Jest, 39 suites, e2e + unit) | 153 | 332 | all pass |
+| Backend (Jest, 40 suites, e2e + unit) | 153 | 338 | all pass |
 | Web (Vitest) | 18 | 25 | all pass |
 | Mobile (Jest) | 64 | 79 | all pass (two added for the date-of-birth fix below) |
 | Backend build, web type check and build, mobile type check, Android bundle | pass | pass | all succeed |
@@ -42,6 +42,12 @@ Scope: M2 only (HIP: ABHA, care contexts, linking, consent, data transfer, monit
 reception signs in on mobile, registers a patient, books an appointment (doctor, slot) and checks them in; the doctor signs in, finds the patient in the queue, opens the consultation, records vitals, findings, a diagnosis, a prescription and a lab order; then both sign in on the web (reception sees the visit as completed and has no clinical-records page; the doctor sees the visit, diagnosis and medicine in the patient record), and the visit has become a care context with consultation and prescription records. All pass.
 Limits: on the browser build the native confirmation dialog (Alert) does not show, so "Complete encounter" was done by the server call after checking the button is offered. Android itself was not run (no device or emulator): the Android bundle builds and the unit tests pass.
 Found and fixed: the mobile app showed a date of birth as a raw timestamp (`1991-08-17T00:00:00.000Z`) on four screens (consultation, patient list, patient detail, duplicate warning). It now shows `1991-08-17`.
+
+**Linking race found and fixed** (while re-testing ABHA address linking). Two workers linking the same patient's visits at once could send the same visits to ABDM twice: the callback marks the request answered first and the visits linked a moment later, and in between a second worker saw neither a request waiting nor a linked visit. The claim step now also treats an answered request as taking the visit. Proven with a test that builds that exact state (it failed before the fix: 3 requests instead of 2). The suite that exposed it failed about once in six runs; it now passes 10 of 10. Two other failures from the same runs were test artefacts: with the clock frozen, requests made in one flow had the same time, so "newest first" was arbitrary. Test clock can now tick (`tickMs`), used by that suite only.
+
+**Decided and fixed: only a verified ABHA address links records.** An address that arrived only through Scan and Share is self-declared; linking used it anyway. Linking now uses only addresses ABDM verified (ABHA login or creation). A patient with only a self-declared address is treated like one with none: ABDM's SMS with a deep link, and the patient links the visit themselves (or it links once the address is verified). Test added; with the fix removed it fails.
+
+**QR Scan and Share re-checked** (`scan-check.mjs`, real screens): the counter QR on screen is read back pixel by pixel and is exactly the published link (`.../share-profile?hip-id=...&counter-id=...`); a disabled counter refuses shares; callbacks without bearer token, for an unknown facility or counter are refused; a repeated REQUEST-ID adds no second row; a new patient is registered and gets a token, the acknowledgement reaches ABDM; the same person at another counter gets a new token and the same record; a look-alike waits for a staff choice, a patient is never given a second ABHA number (refusal shown), and "same patient" attaches the address as not verified. All pass. Added: a test that a Scan and Share patient's visits wait for a verified address and then link; a clear message when the counter QR address is not configured (production has no default); settings tests. No flow was broken; the full regression (backend 338, web 25, browser checks) passes.
 
 ## 4. Mutation proofs (fix reverted, test fails, fix restored)
 

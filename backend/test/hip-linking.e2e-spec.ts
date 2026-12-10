@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { HipLinkingService } from '../src/abdm/hip/linking.service';
+import { ScanShareService } from '../src/abdm/scan-share.service';
 import { ABDM_MOCK, type MockAbdm } from '../src/abdm/client/mock-transport';
 import { FieldCrypto } from '../src/abdm/crypto';
 import { STRONG_PW, SUPER, TestCtx, bearer, bootstrap, tokensFor } from './helpers';
@@ -73,6 +74,7 @@ describe('M2 step 9: HIP-initiated linking and SMS (e2e, simulator)', () => {
 
   beforeAll(async () => {
     ctx = await bootstrap();
+    ctx.clock.tickMs = 1; // requests made in one flow need distinct times for "newest first" to mean anything
     linking = ctx.app.get(HipLinkingService);
     mock = ctx.app.get(ABDM_MOCK);
     const superToken = (await tokensFor(ctx, SUPER.email, SUPER.password)).accessToken;
@@ -150,6 +152,82 @@ describe('M2 step 9: HIP-initiated linking and SMS (e2e, simulator)', () => {
     expect(sent.length - before).toBe(1);
     expect([...sent.at(-1)!.careContextIds].sort()).toEqual(open.map((c) => c.id).sort());
     expect((await contexts(p)).map((c) => c.linkStatus)).toEqual(['LINKED', 'LINKED', 'LINKED']);
+  });
+
+  it('does not send a visit again in the moment after ABDM confirmed it and before it is marked linked', async () => {
+    const p = await patient('confirm.window@sbx');
+    await visit(p); // linked; the token is stored
+    await ctx.prisma.abdmFacility.updateMany({ where: { hipId: HIP }, data: { isActive: false } });
+    await visit(p);
+    await ctx.prisma.abdmFacility.updateMany({ where: { hipId: HIP }, data: { isActive: true } });
+    const open = (await ctx.prisma.careContext.findMany({ where: { patientId: p, linkStatus: 'NOT_LINKED' } }))[0]!;
+    const token = await ctx.prisma.linkToken.findFirstOrThrow({ where: { patientId: p, status: 'ACTIVE' } });
+    // The callback has been recorded as answered, but the visit has not yet been moved to LINKED.
+    await ctx.prisma.hiecmRequest.create({
+      data: { requestId: randomUUID(), operation: 'LINK_CARE_CONTEXT', tenantId: open.tenantId, facilityId: open.facilityId, hipId: HIP, patientId: p, careContextIds: [open.id], linkTokenId: token.id, status: 'ANSWERED', sentAt: ctx.clock.current, answeredAt: ctx.clock.current },
+    });
+    await ctx.prisma.careContext.update({ where: { id: open.id }, data: { linkStatus: 'INITIATED' } });
+    const before = await ctx.prisma.hiecmRequest.count({ where: { patientId: p, operation: 'LINK_CARE_CONTEXT' } });
+    await linking.link(open.id);
+    await linking.idle();
+    expect(await ctx.prisma.hiecmRequest.count({ where: { patientId: p, operation: 'LINK_CARE_CONTEXT' } })).toBe(before);
+  });
+
+  it('never links records under an ABHA address that is only self-declared (Scan and Share)', async () => {
+    const p = await patient();
+    const crypto = ctx.app.get(FieldCrypto);
+    const row = await ctx.prisma.patient.findUniqueOrThrow({ where: { id: p } });
+    await ctx.prisma.patientAbha.create({ data: { tenantId: row.tenantId, patientId: p, status: 'SELF_SHARED', environment: 'mock', method: 'SCAN_SHARE' } });
+    await ctx.prisma.patientAbhaAddress.create({ data: { tenantId: row.tenantId, patientId: p, addressEnc: crypto.encrypt('selfdeclared@sbx'), addressHash: crypto.index('selfdeclared@sbx'), verified: false, environment: 'mock' } });
+    const tokens = m2Calls('/token/generate-token').length;
+    const links = m2Calls('/link/carecontext').length;
+    await visit(p);
+    const [c] = await contexts(p);
+    expect(c.linkStatus).toBe('NOT_LINKED');
+    expect(m2Calls('/token/generate-token').length).toBe(tokens);
+    expect(m2Calls('/link/carecontext').length).toBe(links);
+    // Treated like a patient with no address: ABDM's SMS with a deep link, so the patient links it themselves.
+    expect(c.smsNotifiedAt).toBeTruthy();
+
+    // Once the address is verified (for example through an ABHA login), the waiting visit links.
+    await ctx.prisma.patientAbhaAddress.updateMany({ where: { patientId: p }, data: { verified: true } });
+    await linking.link(c.id);
+    await linking.idle();
+    expect((await contexts(p))[0].linkStatus).toBe('LINKED');
+  });
+
+  it('a patient registered through Scan and Share: visits wait for a verified address, then link', async () => {
+    // The patient scans the counter QR; ABDM sends the profile, which stays self-declared.
+    await call('post', '/api/v1/abdm/counters', admin, { facilityId: f1, code: 'QR1', name: 'QR desk' }).expect(201);
+    const share = await ctx.http().post('/api/v3/hip/patient/share')
+      .set('Authorization', 'Bearer abdm').set('REQUEST-ID', randomUUID()).set('X-HIP-ID', HIP).set('TIMESTAMP', ctx.clock.current.toISOString())
+      .send({
+        intent: 'PROFILE_SHARE', metaData: { hipId: HIP, context: 'QR1' },
+        profile: { patient: { abhaNumber: '91-7777-8888-9999', abhaAddress: 'qr.walkin@sbx', name: 'Walk In Scanner', gender: 'M', dayOfBirth: '3', monthOfBirth: '2', yearOfBirth: '1979', phoneNumber: '9811122233' } },
+      });
+    expect(share.status).toBe(200);
+    await ctx.app.get(ScanShareService).idle();
+    const p = (await ctx.prisma.patient.findFirstOrThrow({ where: { fullName: 'Walk In Scanner' } })).id;
+    expect(await ctx.prisma.patientAbha.findUniqueOrThrow({ where: { patientId: p } })).toMatchObject({ status: 'SELF_SHARED', method: 'SCAN_SHARE' });
+    expect(await ctx.prisma.patientAbhaAddress.findFirstOrThrow({ where: { patientId: p } })).toMatchObject({ verified: false, preferred: true });
+
+    // They are seen by a doctor. Nothing is sent to ABDM under the self-declared address; ABDM's SMS goes out instead.
+    const tokens = m2Calls('/token/generate-token').length;
+    const links = m2Calls('/link/carecontext').length;
+    await visit(p);
+    const [c] = await contexts(p);
+    expect(c).toMatchObject({ linkStatus: 'NOT_LINKED' });
+    expect(c.smsNotifiedAt).toBeTruthy();
+    expect(m2Calls('/token/generate-token').length).toBe(tokens);
+    expect(m2Calls('/link/carecontext').length).toBe(links);
+
+    // Staff verify the ABHA (as the ABHA desk does after an OTP): the waiting visit links on its own.
+    await ctx.prisma.patientAbhaAddress.updateMany({ where: { patientId: p }, data: { verified: true } });
+    await ctx.prisma.patientAbha.update({ where: { patientId: p }, data: { status: 'VERIFIED' } });
+    await linking.link(c.id);
+    await linking.idle();
+    expect((await contexts(p))[0].linkStatus).toBe('LINKED');
+    expect(m2Calls('/link/carecontext').at(-1)!.body.abhaAddress).toBe('qr.walkin@sbx');
   });
 
   it('HIP_INTI_LINK_505 update: tells ABDM when a linked visit gets a new record', async () => {

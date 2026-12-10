@@ -16,7 +16,7 @@ import type { PatientRef } from './types';
 
 interface Counter { id: string; code: string; name: string; isActive: boolean; qrUrl: string | null }
 interface Facility { id: string; name: string; hipId: string | null; linkActive: boolean; counters: Counter[] }
-interface Config { mode: string; simulated: boolean; disabledReason: string | null; facilities: Facility[] }
+interface Config { mode: string; simulated: boolean; disabledReason: string | null; qrUnavailableReason?: string | null; facilities: Facility[] }
 
 interface ShareRow {
   id: string;
@@ -159,6 +159,7 @@ function Counters({ config, facility, canManage }: { config: Config; facility: F
           </p>
         ) : null}
         {config.simulated ? <p className="text-sm text-danger">Simulation mode: do not display these codes to patients.</p> : null}
+        {config.qrUnavailableReason ? <p role="alert" className="rounded-lg bg-warning-soft p-3 text-sm">{config.qrUnavailableReason}. Ask the platform administrator.</p> : null}
         {facility.counters.length === 0 ? <EmptyState title="No counters yet" description="Add a registration counter such as OPD1." /> : null}
         <ul className="flex flex-wrap gap-4">
           {facility.counters.map((c) => (

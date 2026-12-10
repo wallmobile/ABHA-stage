@@ -18,16 +18,23 @@ export interface TestCtx {
   http: () => ReturnType<typeof request>;
   resetTokens: Map<string, string>;
   /** Tests can move time: ctx.clock.current = new Date(...) */
-  clock: { current: Date };
+  /** `tickMs` > 0 makes every read move the clock on, so events in one flow get distinct, ordered times. */
+  clock: { current: Date; tickMs: number };
 }
 
 export async function bootstrap(customize: (b: TestingModuleBuilder) => TestingModuleBuilder = (b) => b): Promise<TestCtx> {
   const resetTokens = new Map<string, string>();
   // Wed 2030-05-15 07:30 IST: far enough ahead that every fixture date stays in the "future".
-  const clock = { current: new Date('2030-05-15T02:00:00.000Z') };
+  const clock = { current: new Date('2030-05-15T02:00:00.000Z'), tickMs: 0 };
   const mod = await customize(Test.createTestingModule({ imports: [AppModule] }))
     .overrideProvider(CLOCK)
-    .useValue({ now: () => clock.current })
+    .useValue({
+      now: () => {
+        const t = clock.current;
+        if (clock.tickMs) clock.current = new Date(t.getTime() + clock.tickMs);
+        return t;
+      },
+    })
     .overrideProvider(RESET_TOKEN_DELIVERY)
     .useValue({ async send(t: { email: string }, token: string) { resetTokens.set(t.email, token); } })
     .compile();
