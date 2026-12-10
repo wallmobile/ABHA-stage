@@ -1,0 +1,6 @@
+{
+  "_why": "The official validator runs without a terminology server (so no patient data leaves this machine) and so cannot check UCUM or BCP-47 codes. We emit only the codes below, each a standard UCUM unit or language tag. A unit test and `npm run fhir:validate` fail when a document carries any other UCUM code or language, so a new one has to be added here on purpose, after checking it at https://ucum.org/ucum.",
+  "ucum": ["d", "mm[Hg]", "/min", "%", "Cel", "kg", "cm", "kg/m2"],
+  "languagePattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+  "languages": ["en-IN"]
+}

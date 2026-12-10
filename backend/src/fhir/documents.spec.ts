@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { checkDocument } from './conformance';
 import {
   buildDiagnosticReport, buildDischargeSummary, buildOpConsult, buildPrescription, uuidFrom, withNarrative,
@@ -28,7 +28,7 @@ const opConsult = (): OpConsultIn => ({
   encounter: { id: id(20), startedAt: at, completedAt: new Date(at.getTime() + 900_000), department: 'General Medicine', doctor },
   complaints: [{ complaint: 'Fever', duration: '3 days' }, { complaint: 'Cough' }],
   symptoms: 'Body ache', examination: 'Throat congested', observations: null, treatmentPlan: 'Rest\nFluids',
-  vitals: [{ id: id(21), recordedAt: at, recordedBy: labTech, systolic: 120, diastolic: 80, pulse: 88, spo2: 98, temperatureC: 38.2, weightKg: 60, heightCm: 160 }],
+  vitals: [{ id: id(21), recordedAt: at, recordedBy: labTech, systolic: 120, diastolic: 80, pulse: 88, respiratoryRate: 18, spo2: 98, temperatureC: 38.2, weightKg: 60, heightCm: 160 }],
   diagnoses: [
     { id: id(22), description: 'Viral fever', code: 'B34.9', codingSystem: 'ICD10', type: 'PRIMARY', createdAt: at },
     { id: id(23), description: 'Acute pharyngitis', code: null, codingSystem: null, type: 'SECONDARY', createdAt: at },
@@ -245,6 +245,26 @@ describe('FHIR documents', () => {
         return b.entry.filter((e) => !seen.has(e.fullUrl)).map((e) => `${e.resource.resourceType}/${e.resource.id}`);
       };
       for (const [name, b] of Object.entries(all())) expect({ name, unreachable: reachable(b) }).toEqual({ name, unreachable: [] });
+    });
+
+    it('emits only UCUM codes and languages that we have checked (the validator cannot, without a terminology server)', () => {
+      const allow = JSON.parse(readFileSync(`${__dirname}/terminology-allowlist.json`, 'utf8')) as { ucum: string[]; languagePattern: string; languages: string[] };
+      const ucum = new Set<string>();
+      const languages = new Set<string>();
+      const walk = (v: unknown): void => {
+        if (Array.isArray(v)) return v.forEach(walk);
+        if (v && typeof v === 'object') {
+          const o = v as Record<string, unknown>;
+          if (o.system === 'http://unitsofmeasure.org' && typeof o.code === 'string') ucum.add(o.code);
+          if (typeof o.language === 'string') languages.add(o.language);
+          Object.values(o).forEach(walk);
+        }
+      };
+      Object.values(all()).forEach(walk);
+      // The fixtures use every vital sign, so every unit the builders can emit is seen here.
+      expect([...ucum].sort()).toEqual(expect.arrayContaining(['mm[Hg]', '/min', '%', 'Cel', 'kg', 'cm', 'kg/m2', 'd']));
+      for (const code of ucum) expect({ code, allowed: allow.ucum.includes(code) }).toEqual({ code, allowed: true });
+      for (const l of languages) expect({ l, allowed: allow.languages.includes(l) && new RegExp(allow.languagePattern).test(l) }).toEqual({ l, allowed: true });
     });
 
     it('still passes the structural pre-check with the narrative added', () => {

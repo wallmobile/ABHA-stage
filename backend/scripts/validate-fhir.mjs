@@ -22,7 +22,7 @@ if (!jar || !ig || !existsSync(jar) || !existsSync(ig)) {
 }
 const javaBin = process.env.JAVA_HOME ? join(process.env.JAVA_HOME, 'bin', process.platform === 'win32' ? 'java.exe' : 'java') : 'java';
 
-/** What cannot be decided without a terminology server: not defects of our documents. */
+/** What the validator cannot decide without a terminology server. Allowed only because the codes were checked above against our closed list. */
 const ALLOWED_WARNINGS = [
   /Unable to validate code (.* )?without using server/,
   /Unable to validate code '[^']*' in system '[^']*' because the validator is running without terminology services/,
@@ -43,6 +43,20 @@ try {
   }
   const files = readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => join(dir, f));
   if (files.length < 5) { console.error(`Only ${files.length} documents were written; expected at least 5.`); process.exit(1); }
+  // Without a terminology server the validator cannot check UCUM or language codes. We can: we emit a closed set.
+  const allow = JSON.parse(readFileSync(join(root, 'src', 'fhir', 'terminology-allowlist.json'), 'utf8'));
+  const unknown = new Set();
+  const walk = (v, file) => {
+    if (Array.isArray(v)) return v.forEach((x) => walk(x, file));
+    if (v && typeof v === 'object') {
+      if (v.system === 'http://unitsofmeasure.org' && !allow.ucum.includes(v.code)) unknown.add(`${file}: UCUM code '${v.code}' is not in terminology-allowlist.json`);
+      if (typeof v.language === 'string' && !(allow.languages.includes(v.language) && new RegExp(allow.languagePattern).test(v.language))) unknown.add(`${file}: language '${v.language}' is not in terminology-allowlist.json`);
+      Object.values(v).forEach((x) => walk(x, file));
+    }
+  };
+  for (const f of files) walk(JSON.parse(readFileSync(f, 'utf8')), f.split(/[\\/]/).pop());
+  if (unknown.size) { console.error([...unknown].join('\n')); console.error('Check the code at https://ucum.org/ucum (or the language tag), then add it to src/fhir/terminology-allowlist.json.'); process.exit(1); }
+  console.log(`UCUM codes and languages in all documents are on our checked list (${allow.ucum.length} units, ${allow.languages.join(', ')}).`);
   console.log(`Validating ${files.length} documents with the official validator (this takes a minute)...`);
 
   // 2. The validator.
@@ -67,7 +81,7 @@ try {
     }
   }
   const summaries = [...out.matchAll(/^(\*FAILURE\*|Success|Failure): (\d+) errors?, (\d+) warnings?/gm)];
-  console.log(`${summaries.length} documents checked, ${allowed} warnings that need a terminology server (allowed), ${bad} problems.`);
+  console.log(`${summaries.length} documents checked, ${allowed} warnings about UCUM/language codes it cannot check itself (checked by us above), ${bad} problems.`);
   if (summaries.length !== files.length) { console.error(`Expected a result for each of ${files.length} documents, got ${summaries.length}.`); process.exit(1); }
   process.exit(bad ? 1 : 0);
 } finally {

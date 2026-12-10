@@ -64,8 +64,8 @@ Full list in `m2-security-review.md`. Seven findings fixed (error text leaking d
 - Everything in steps 9 to 11 ran against our simulator only. No ABDM sandbox credentials, public callback address or HFR id were available.
 - Callback authenticity cannot be verified (NHA publishes no signing key). We check bearer token, request id, timestamp, facility id and that the response matches a request we sent.
 - Consent signature is shown as "not verified".
-- Encryption matches the Fidelius README test vector; not cross-checked with the Java tool (execution was not permitted).
-- FHIR: the official HL7 validator passes 11 documents (all five types, richer content) with 0 errors and 0 warnings except terminology ones that need a terminology server. Terminology (UCUM, BCP-47) is not validated. `npm run fhir:validate` repeats the check.
+- Encryption matches the Java reference tool (Fidelius CLI) in both directions with random keys and unicode and large payloads (8 of 8; `npm run fidelius:crosscheck`). Not shown: how the ABDM sandbox or a real HIU treats our pages.
+- FHIR: the official HL7 validator passes 11 documents (all five types, richer content) with 0 errors; its only remaining warnings are UCUM and language codes it cannot check without a terminology server, which we check ourselves against a closed list (8 units, `en-IN`; unit test and gate). SNOMED, LOINC and ICD-10 are not validated. `npm run fhir:validate` repeats the check.
 - No SMS provider: OTP sending is simulated.
 - npm audit: 43 advisories (12 high, 0 critical), mostly tooling. A blanket `npm audit fix` was rejected because it changed 225 packages.
 - No pen-test, no load test, no row-level security, no key rotation, no retention/erasure policy.

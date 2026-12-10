@@ -64,7 +64,7 @@ Listed most serious first. None of these is fixed; each says what limits it toda
 | 8 | **Curve arithmetic is not constant time.** | A fresh key per page, never reused; key pairs are not long lived. | A reviewed library if one with this curve form becomes acceptable. |
 | 9 | **Consent frequency is stored but not enforced.** | Each request is still checked against status, dates and care contexts. | NHA to define `permission.frequency` (`repeats` is ambiguous). |
 | 10 | **The OTP travels by SMS in clear**, as any SMS does, and **no SMS provider is integrated**. | Short life (10 minutes), hashed at rest, five attempts, session limits. Outside the simulator patient-initiated linking is refused, not faked. | Choose and integrate a provider. |
-| 11 | **Checks not yet run:** decrypting our records with the Java reference tool; (the official HL7 validator has since been run: 0 errors, see the plan, step 7); anything against the ABDM sandbox or a PHR app; an independent penetration test. | Verified against the reference worked example and against the simulator. | See the regression report. |
+| 11 | **Checks not yet run:** (the Java reference tool has since been run against our encryption, both directions: see the plan, step 11; the official HL7 validator too: 0 errors, step 7); anything against the ABDM sandbox or a PHR app; an independent penetration test. | Verified against the reference worked example and against the simulator. | See the regression report. |
 
 Smaller points: the backend lint script is still broken (no ESLint configuration, since before M2), so no linter ran;
 sign-in tokens and sessions were not re-reviewed in M2 (unchanged since M1); the mobile app has no ABHA or M2 screens, so
