@@ -1,5 +1,5 @@
 import {
-  Activity, Building2, CalendarDays, ClipboardList, FlaskConical, Hospital, LayoutDashboard, LineChart, Pill,
+  Activity, BedDouble, Building2, CalendarDays, ClipboardList, FlaskConical, Hospital, LayoutDashboard, LineChart, Pill,
   IdCard, QrCode, Receipt, ScrollText, Settings, ShieldCheck, Users, UserRound, type LucideIcon,
 } from 'lucide-react';
 
@@ -24,6 +24,7 @@ export const NAV: NavItem[] = [
   { href: '/abha', label: 'ABHA', icon: IdCard, anyOf: ['abha:manage'], scope: 'tenant' },
   { href: '/scan-share', label: 'Scan and Share', icon: QrCode, anyOf: ['scanshare:manage', 'abdm:counter:manage'], scope: 'tenant' },
   { href: '/clinical', label: 'Clinical Records', icon: ClipboardList, anyOf: ['clinical:read'], scope: 'tenant' },
+  { href: '/admissions', label: 'Admissions', icon: BedDouble, anyOf: ['admission:read'], scope: 'tenant' },
   { href: '/laboratory', label: 'Laboratory', icon: FlaskConical, anyOf: ['lab:order:read'], scope: 'tenant' },
   { href: '/pharmacy', label: 'Pharmacy', icon: Pill, anyOf: ['prescription:read', 'inventory:manage'], scope: 'tenant' },
   { href: '/billing', label: 'Billing & Finance', icon: Receipt, anyOf: ['invoice:manage', 'refund:approve'], scope: 'tenant' },

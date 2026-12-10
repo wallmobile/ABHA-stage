@@ -11,6 +11,7 @@ import { TextField } from '../../components/TextField';
 import { useAuth } from '../../features/auth/AuthContext';
 import { GENDERS, RegisterPatientForm, registerPatientSchema, type PatientSummary } from '../../features/patients/schema';
 import { colors, radius, spacing } from '../../theme/tokens';
+import { calendarDate } from '../../features/appointments/time';
 
 export default function NewPatient() {
   const router = useRouter();
@@ -103,7 +104,7 @@ export default function NewPatient() {
           {duplicates.map((d) => (
             <Pressable key={d.id} onPress={() => router.replace({ pathname: '/patients/[id]', params: { id: d.id } })}>
               <Text style={{ color: colors.primary }}>
-                {d.fullName} · {d.uhid} · DOB {d.dateOfBirth} · {d.phone}
+                {d.fullName} · {d.uhid} · DOB {calendarDate(d.dateOfBirth)} · {d.phone}
               </Text>
             </Pressable>
           ))}

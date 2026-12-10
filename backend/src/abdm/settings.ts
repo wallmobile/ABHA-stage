@@ -23,6 +23,8 @@ export class AbdmSettings {
   readonly clientSecret: string;
   readonly dataKey?: Buffer;
   readonly shareTokenExpirySeconds: number;
+  /** Host suffixes records may be pushed to; null only in mock mode, where any public HTTPS host is allowed. */
+  readonly dataPushHosts: string[] | null;
   /** Why ABDM features are switched off, or undefined when usable. The rest of the application is unaffected. */
   readonly disabledReason?: string;
 
@@ -40,6 +42,8 @@ export class AbdmSettings {
     const key = get('ABDM_DATA_KEY');
     this.dataKey = key ? Buffer.from(key, 'base64') : undefined;
     this.shareTokenExpirySeconds = get('ABDM_SHARE_TOKEN_EXPIRY_SECONDS');
+    const hosts = (get('ABDM_DATA_PUSH_HOSTS') ?? 'ndhm.gov.in,abdm.gov.in').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
+    this.dataPushHosts = this.mode === 'mock' && !get('ABDM_DATA_PUSH_HOSTS') ? null : hosts;
 
     if (this.mode === 'mock' && get('NODE_ENV') === 'production') this.disabledReason = 'Mock ABDM mode is never available in production';
     else if (!this.dataKey) this.disabledReason = 'ABDM_DATA_KEY is not configured';

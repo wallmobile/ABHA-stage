@@ -1,4 +1,4 @@
-import { addDays, formatTime, localDate, newIdempotencyKey, nextDays } from '../features/appointments/time';
+import { addDays, calendarDate, formatTime, localDate, newIdempotencyKey, nextDays } from '../features/appointments/time';
 import { registerPatientSchema } from '../features/patients/schema';
 
 const valid = { fullName: 'Asha Verma', dateOfBirth: '1990-04-23', gender: 'FEMALE', phone: '+919800000000' } as const;
@@ -46,5 +46,15 @@ describe('facility-local time helpers', () => {
     const a = newIdempotencyKey();
     expect(a).toMatch(/^[\w-]{8,100}$/);
     expect(newIdempotencyKey()).not.toBe(a);
+  });
+});
+
+describe('calendarDate', () => {
+  it('shows the date part of what the server sends, without moving it across a time zone', () => {
+    expect(calendarDate('1991-08-17T00:00:00.000Z')).toBe('1991-08-17');
+    expect(calendarDate('1991-08-17')).toBe('1991-08-17');
+  });
+  it('leaves anything else as it is', () => {
+    expect(calendarDate('unknown')).toBe('unknown');
   });
 });

@@ -34,6 +34,7 @@ export type LabOrderMinAggregateOutputType = {
   testName: string | null
   testCode: string | null
   priority: $Enums.LabPriority | null
+  category: $Enums.DiagnosticCategory | null
   status: $Enums.LabStatus | null
   cancelReason: string | null
   sampleCollectedAt: Date | null
@@ -52,6 +53,7 @@ export type LabOrderMaxAggregateOutputType = {
   testName: string | null
   testCode: string | null
   priority: $Enums.LabPriority | null
+  category: $Enums.DiagnosticCategory | null
   status: $Enums.LabStatus | null
   cancelReason: string | null
   sampleCollectedAt: Date | null
@@ -70,6 +72,7 @@ export type LabOrderCountAggregateOutputType = {
   testName: number
   testCode: number
   priority: number
+  category: number
   status: number
   cancelReason: number
   sampleCollectedAt: number
@@ -90,6 +93,7 @@ export type LabOrderMinAggregateInputType = {
   testName?: true
   testCode?: true
   priority?: true
+  category?: true
   status?: true
   cancelReason?: true
   sampleCollectedAt?: true
@@ -108,6 +112,7 @@ export type LabOrderMaxAggregateInputType = {
   testName?: true
   testCode?: true
   priority?: true
+  category?: true
   status?: true
   cancelReason?: true
   sampleCollectedAt?: true
@@ -126,6 +131,7 @@ export type LabOrderCountAggregateInputType = {
   testName?: true
   testCode?: true
   priority?: true
+  category?: true
   status?: true
   cancelReason?: true
   sampleCollectedAt?: true
@@ -217,6 +223,7 @@ export type LabOrderGroupByOutputType = {
   testName: string
   testCode: string | null
   priority: $Enums.LabPriority
+  category: $Enums.DiagnosticCategory
   status: $Enums.LabStatus
   cancelReason: string | null
   sampleCollectedAt: Date | null
@@ -256,6 +263,7 @@ export type LabOrderWhereInput = {
   testName?: Prisma.StringFilter<"LabOrder"> | string
   testCode?: Prisma.StringNullableFilter<"LabOrder"> | string | null
   priority?: Prisma.EnumLabPriorityFilter<"LabOrder"> | $Enums.LabPriority
+  category?: Prisma.EnumDiagnosticCategoryFilter<"LabOrder"> | $Enums.DiagnosticCategory
   status?: Prisma.EnumLabStatusFilter<"LabOrder"> | $Enums.LabStatus
   cancelReason?: Prisma.StringNullableFilter<"LabOrder"> | string | null
   sampleCollectedAt?: Prisma.DateTimeNullableFilter<"LabOrder"> | Date | string | null
@@ -264,6 +272,7 @@ export type LabOrderWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"LabOrder"> | Date | string
   encounter?: Prisma.XOR<Prisma.EncounterScalarRelationFilter, Prisma.EncounterWhereInput>
   results?: Prisma.LabResultListRelationFilter
+  attachments?: Prisma.AttachmentListRelationFilter
 }
 
 export type LabOrderOrderByWithRelationInput = {
@@ -276,6 +285,7 @@ export type LabOrderOrderByWithRelationInput = {
   testName?: Prisma.SortOrder
   testCode?: Prisma.SortOrderInput | Prisma.SortOrder
   priority?: Prisma.SortOrder
+  category?: Prisma.SortOrder
   status?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrderInput | Prisma.SortOrder
   sampleCollectedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -284,6 +294,7 @@ export type LabOrderOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   encounter?: Prisma.EncounterOrderByWithRelationInput
   results?: Prisma.LabResultOrderByRelationAggregateInput
+  attachments?: Prisma.AttachmentOrderByRelationAggregateInput
 }
 
 export type LabOrderWhereUniqueInput = Prisma.AtLeast<{
@@ -299,6 +310,7 @@ export type LabOrderWhereUniqueInput = Prisma.AtLeast<{
   testName?: Prisma.StringFilter<"LabOrder"> | string
   testCode?: Prisma.StringNullableFilter<"LabOrder"> | string | null
   priority?: Prisma.EnumLabPriorityFilter<"LabOrder"> | $Enums.LabPriority
+  category?: Prisma.EnumDiagnosticCategoryFilter<"LabOrder"> | $Enums.DiagnosticCategory
   status?: Prisma.EnumLabStatusFilter<"LabOrder"> | $Enums.LabStatus
   cancelReason?: Prisma.StringNullableFilter<"LabOrder"> | string | null
   sampleCollectedAt?: Prisma.DateTimeNullableFilter<"LabOrder"> | Date | string | null
@@ -307,6 +319,7 @@ export type LabOrderWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"LabOrder"> | Date | string
   encounter?: Prisma.XOR<Prisma.EncounterScalarRelationFilter, Prisma.EncounterWhereInput>
   results?: Prisma.LabResultListRelationFilter
+  attachments?: Prisma.AttachmentListRelationFilter
 }, "id">
 
 export type LabOrderOrderByWithAggregationInput = {
@@ -319,6 +332,7 @@ export type LabOrderOrderByWithAggregationInput = {
   testName?: Prisma.SortOrder
   testCode?: Prisma.SortOrderInput | Prisma.SortOrder
   priority?: Prisma.SortOrder
+  category?: Prisma.SortOrder
   status?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrderInput | Prisma.SortOrder
   sampleCollectedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -343,6 +357,7 @@ export type LabOrderScalarWhereWithAggregatesInput = {
   testName?: Prisma.StringWithAggregatesFilter<"LabOrder"> | string
   testCode?: Prisma.StringNullableWithAggregatesFilter<"LabOrder"> | string | null
   priority?: Prisma.EnumLabPriorityWithAggregatesFilter<"LabOrder"> | $Enums.LabPriority
+  category?: Prisma.EnumDiagnosticCategoryWithAggregatesFilter<"LabOrder"> | $Enums.DiagnosticCategory
   status?: Prisma.EnumLabStatusWithAggregatesFilter<"LabOrder"> | $Enums.LabStatus
   cancelReason?: Prisma.StringNullableWithAggregatesFilter<"LabOrder"> | string | null
   sampleCollectedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"LabOrder"> | Date | string | null
@@ -360,6 +375,7 @@ export type LabOrderCreateInput = {
   testName: string
   testCode?: string | null
   priority?: $Enums.LabPriority
+  category?: $Enums.DiagnosticCategory
   status?: $Enums.LabStatus
   cancelReason?: string | null
   sampleCollectedAt?: Date | string | null
@@ -368,6 +384,7 @@ export type LabOrderCreateInput = {
   updatedAt?: Date | string
   encounter: Prisma.EncounterCreateNestedOneWithoutLabOrdersInput
   results?: Prisma.LabResultCreateNestedManyWithoutLabOrderInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutLabOrderInput
 }
 
 export type LabOrderUncheckedCreateInput = {
@@ -380,6 +397,7 @@ export type LabOrderUncheckedCreateInput = {
   testName: string
   testCode?: string | null
   priority?: $Enums.LabPriority
+  category?: $Enums.DiagnosticCategory
   status?: $Enums.LabStatus
   cancelReason?: string | null
   sampleCollectedAt?: Date | string | null
@@ -387,6 +405,7 @@ export type LabOrderUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   results?: Prisma.LabResultUncheckedCreateNestedManyWithoutLabOrderInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutLabOrderInput
 }
 
 export type LabOrderUpdateInput = {
@@ -398,6 +417,7 @@ export type LabOrderUpdateInput = {
   testName?: Prisma.StringFieldUpdateOperationsInput | string
   testCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   priority?: Prisma.EnumLabPriorityFieldUpdateOperationsInput | $Enums.LabPriority
+  category?: Prisma.EnumDiagnosticCategoryFieldUpdateOperationsInput | $Enums.DiagnosticCategory
   status?: Prisma.EnumLabStatusFieldUpdateOperationsInput | $Enums.LabStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sampleCollectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -406,6 +426,7 @@ export type LabOrderUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   encounter?: Prisma.EncounterUpdateOneRequiredWithoutLabOrdersNestedInput
   results?: Prisma.LabResultUpdateManyWithoutLabOrderNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutLabOrderNestedInput
 }
 
 export type LabOrderUncheckedUpdateInput = {
@@ -418,6 +439,7 @@ export type LabOrderUncheckedUpdateInput = {
   testName?: Prisma.StringFieldUpdateOperationsInput | string
   testCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   priority?: Prisma.EnumLabPriorityFieldUpdateOperationsInput | $Enums.LabPriority
+  category?: Prisma.EnumDiagnosticCategoryFieldUpdateOperationsInput | $Enums.DiagnosticCategory
   status?: Prisma.EnumLabStatusFieldUpdateOperationsInput | $Enums.LabStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sampleCollectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -425,6 +447,7 @@ export type LabOrderUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   results?: Prisma.LabResultUncheckedUpdateManyWithoutLabOrderNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutLabOrderNestedInput
 }
 
 export type LabOrderCreateManyInput = {
@@ -437,6 +460,7 @@ export type LabOrderCreateManyInput = {
   testName: string
   testCode?: string | null
   priority?: $Enums.LabPriority
+  category?: $Enums.DiagnosticCategory
   status?: $Enums.LabStatus
   cancelReason?: string | null
   sampleCollectedAt?: Date | string | null
@@ -454,6 +478,7 @@ export type LabOrderUpdateManyMutationInput = {
   testName?: Prisma.StringFieldUpdateOperationsInput | string
   testCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   priority?: Prisma.EnumLabPriorityFieldUpdateOperationsInput | $Enums.LabPriority
+  category?: Prisma.EnumDiagnosticCategoryFieldUpdateOperationsInput | $Enums.DiagnosticCategory
   status?: Prisma.EnumLabStatusFieldUpdateOperationsInput | $Enums.LabStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sampleCollectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -472,6 +497,7 @@ export type LabOrderUncheckedUpdateManyInput = {
   testName?: Prisma.StringFieldUpdateOperationsInput | string
   testCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   priority?: Prisma.EnumLabPriorityFieldUpdateOperationsInput | $Enums.LabPriority
+  category?: Prisma.EnumDiagnosticCategoryFieldUpdateOperationsInput | $Enums.DiagnosticCategory
   status?: Prisma.EnumLabStatusFieldUpdateOperationsInput | $Enums.LabStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sampleCollectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -500,6 +526,7 @@ export type LabOrderCountOrderByAggregateInput = {
   testName?: Prisma.SortOrder
   testCode?: Prisma.SortOrder
   priority?: Prisma.SortOrder
+  category?: Prisma.SortOrder
   status?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
   sampleCollectedAt?: Prisma.SortOrder
@@ -518,6 +545,7 @@ export type LabOrderMaxOrderByAggregateInput = {
   testName?: Prisma.SortOrder
   testCode?: Prisma.SortOrder
   priority?: Prisma.SortOrder
+  category?: Prisma.SortOrder
   status?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
   sampleCollectedAt?: Prisma.SortOrder
@@ -536,6 +564,7 @@ export type LabOrderMinOrderByAggregateInput = {
   testName?: Prisma.SortOrder
   testCode?: Prisma.SortOrder
   priority?: Prisma.SortOrder
+  category?: Prisma.SortOrder
   status?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
   sampleCollectedAt?: Prisma.SortOrder
@@ -547,6 +576,11 @@ export type LabOrderMinOrderByAggregateInput = {
 export type LabOrderScalarRelationFilter = {
   is?: Prisma.LabOrderWhereInput
   isNot?: Prisma.LabOrderWhereInput
+}
+
+export type LabOrderNullableScalarRelationFilter = {
+  is?: Prisma.LabOrderWhereInput | null
+  isNot?: Prisma.LabOrderWhereInput | null
 }
 
 export type LabOrderCreateNestedManyWithoutEncounterInput = {
@@ -595,6 +629,10 @@ export type EnumLabPriorityFieldUpdateOperationsInput = {
   set?: $Enums.LabPriority
 }
 
+export type EnumDiagnosticCategoryFieldUpdateOperationsInput = {
+  set?: $Enums.DiagnosticCategory
+}
+
 export type EnumLabStatusFieldUpdateOperationsInput = {
   set?: $Enums.LabStatus
 }
@@ -613,6 +651,22 @@ export type LabOrderUpdateOneRequiredWithoutResultsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.LabOrderUpdateToOneWithWhereWithoutResultsInput, Prisma.LabOrderUpdateWithoutResultsInput>, Prisma.LabOrderUncheckedUpdateWithoutResultsInput>
 }
 
+export type LabOrderCreateNestedOneWithoutAttachmentsInput = {
+  create?: Prisma.XOR<Prisma.LabOrderCreateWithoutAttachmentsInput, Prisma.LabOrderUncheckedCreateWithoutAttachmentsInput>
+  connectOrCreate?: Prisma.LabOrderCreateOrConnectWithoutAttachmentsInput
+  connect?: Prisma.LabOrderWhereUniqueInput
+}
+
+export type LabOrderUpdateOneWithoutAttachmentsNestedInput = {
+  create?: Prisma.XOR<Prisma.LabOrderCreateWithoutAttachmentsInput, Prisma.LabOrderUncheckedCreateWithoutAttachmentsInput>
+  connectOrCreate?: Prisma.LabOrderCreateOrConnectWithoutAttachmentsInput
+  upsert?: Prisma.LabOrderUpsertWithoutAttachmentsInput
+  disconnect?: Prisma.LabOrderWhereInput | boolean
+  delete?: Prisma.LabOrderWhereInput | boolean
+  connect?: Prisma.LabOrderWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.LabOrderUpdateToOneWithWhereWithoutAttachmentsInput, Prisma.LabOrderUpdateWithoutAttachmentsInput>, Prisma.LabOrderUncheckedUpdateWithoutAttachmentsInput>
+}
+
 export type LabOrderCreateWithoutEncounterInput = {
   id?: string
   tenantId: string
@@ -622,6 +676,7 @@ export type LabOrderCreateWithoutEncounterInput = {
   testName: string
   testCode?: string | null
   priority?: $Enums.LabPriority
+  category?: $Enums.DiagnosticCategory
   status?: $Enums.LabStatus
   cancelReason?: string | null
   sampleCollectedAt?: Date | string | null
@@ -629,6 +684,7 @@ export type LabOrderCreateWithoutEncounterInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   results?: Prisma.LabResultCreateNestedManyWithoutLabOrderInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutLabOrderInput
 }
 
 export type LabOrderUncheckedCreateWithoutEncounterInput = {
@@ -640,6 +696,7 @@ export type LabOrderUncheckedCreateWithoutEncounterInput = {
   testName: string
   testCode?: string | null
   priority?: $Enums.LabPriority
+  category?: $Enums.DiagnosticCategory
   status?: $Enums.LabStatus
   cancelReason?: string | null
   sampleCollectedAt?: Date | string | null
@@ -647,6 +704,7 @@ export type LabOrderUncheckedCreateWithoutEncounterInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   results?: Prisma.LabResultUncheckedCreateNestedManyWithoutLabOrderInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutLabOrderInput
 }
 
 export type LabOrderCreateOrConnectWithoutEncounterInput = {
@@ -688,6 +746,7 @@ export type LabOrderScalarWhereInput = {
   testName?: Prisma.StringFilter<"LabOrder"> | string
   testCode?: Prisma.StringNullableFilter<"LabOrder"> | string | null
   priority?: Prisma.EnumLabPriorityFilter<"LabOrder"> | $Enums.LabPriority
+  category?: Prisma.EnumDiagnosticCategoryFilter<"LabOrder"> | $Enums.DiagnosticCategory
   status?: Prisma.EnumLabStatusFilter<"LabOrder"> | $Enums.LabStatus
   cancelReason?: Prisma.StringNullableFilter<"LabOrder"> | string | null
   sampleCollectedAt?: Prisma.DateTimeNullableFilter<"LabOrder"> | Date | string | null
@@ -705,6 +764,7 @@ export type LabOrderCreateWithoutResultsInput = {
   testName: string
   testCode?: string | null
   priority?: $Enums.LabPriority
+  category?: $Enums.DiagnosticCategory
   status?: $Enums.LabStatus
   cancelReason?: string | null
   sampleCollectedAt?: Date | string | null
@@ -712,6 +772,7 @@ export type LabOrderCreateWithoutResultsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   encounter: Prisma.EncounterCreateNestedOneWithoutLabOrdersInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutLabOrderInput
 }
 
 export type LabOrderUncheckedCreateWithoutResultsInput = {
@@ -724,12 +785,14 @@ export type LabOrderUncheckedCreateWithoutResultsInput = {
   testName: string
   testCode?: string | null
   priority?: $Enums.LabPriority
+  category?: $Enums.DiagnosticCategory
   status?: $Enums.LabStatus
   cancelReason?: string | null
   sampleCollectedAt?: Date | string | null
   sampleCollectedById?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutLabOrderInput
 }
 
 export type LabOrderCreateOrConnectWithoutResultsInput = {
@@ -757,6 +820,7 @@ export type LabOrderUpdateWithoutResultsInput = {
   testName?: Prisma.StringFieldUpdateOperationsInput | string
   testCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   priority?: Prisma.EnumLabPriorityFieldUpdateOperationsInput | $Enums.LabPriority
+  category?: Prisma.EnumDiagnosticCategoryFieldUpdateOperationsInput | $Enums.DiagnosticCategory
   status?: Prisma.EnumLabStatusFieldUpdateOperationsInput | $Enums.LabStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sampleCollectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -764,6 +828,7 @@ export type LabOrderUpdateWithoutResultsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   encounter?: Prisma.EncounterUpdateOneRequiredWithoutLabOrdersNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutLabOrderNestedInput
 }
 
 export type LabOrderUncheckedUpdateWithoutResultsInput = {
@@ -776,12 +841,110 @@ export type LabOrderUncheckedUpdateWithoutResultsInput = {
   testName?: Prisma.StringFieldUpdateOperationsInput | string
   testCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   priority?: Prisma.EnumLabPriorityFieldUpdateOperationsInput | $Enums.LabPriority
+  category?: Prisma.EnumDiagnosticCategoryFieldUpdateOperationsInput | $Enums.DiagnosticCategory
   status?: Prisma.EnumLabStatusFieldUpdateOperationsInput | $Enums.LabStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sampleCollectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sampleCollectedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutLabOrderNestedInput
+}
+
+export type LabOrderCreateWithoutAttachmentsInput = {
+  id?: string
+  tenantId: string
+  facilityId: string
+  patientId: string
+  orderedById: string
+  testName: string
+  testCode?: string | null
+  priority?: $Enums.LabPriority
+  category?: $Enums.DiagnosticCategory
+  status?: $Enums.LabStatus
+  cancelReason?: string | null
+  sampleCollectedAt?: Date | string | null
+  sampleCollectedById?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  encounter: Prisma.EncounterCreateNestedOneWithoutLabOrdersInput
+  results?: Prisma.LabResultCreateNestedManyWithoutLabOrderInput
+}
+
+export type LabOrderUncheckedCreateWithoutAttachmentsInput = {
+  id?: string
+  tenantId: string
+  facilityId: string
+  encounterId: string
+  patientId: string
+  orderedById: string
+  testName: string
+  testCode?: string | null
+  priority?: $Enums.LabPriority
+  category?: $Enums.DiagnosticCategory
+  status?: $Enums.LabStatus
+  cancelReason?: string | null
+  sampleCollectedAt?: Date | string | null
+  sampleCollectedById?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  results?: Prisma.LabResultUncheckedCreateNestedManyWithoutLabOrderInput
+}
+
+export type LabOrderCreateOrConnectWithoutAttachmentsInput = {
+  where: Prisma.LabOrderWhereUniqueInput
+  create: Prisma.XOR<Prisma.LabOrderCreateWithoutAttachmentsInput, Prisma.LabOrderUncheckedCreateWithoutAttachmentsInput>
+}
+
+export type LabOrderUpsertWithoutAttachmentsInput = {
+  update: Prisma.XOR<Prisma.LabOrderUpdateWithoutAttachmentsInput, Prisma.LabOrderUncheckedUpdateWithoutAttachmentsInput>
+  create: Prisma.XOR<Prisma.LabOrderCreateWithoutAttachmentsInput, Prisma.LabOrderUncheckedCreateWithoutAttachmentsInput>
+  where?: Prisma.LabOrderWhereInput
+}
+
+export type LabOrderUpdateToOneWithWhereWithoutAttachmentsInput = {
+  where?: Prisma.LabOrderWhereInput
+  data: Prisma.XOR<Prisma.LabOrderUpdateWithoutAttachmentsInput, Prisma.LabOrderUncheckedUpdateWithoutAttachmentsInput>
+}
+
+export type LabOrderUpdateWithoutAttachmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tenantId?: Prisma.StringFieldUpdateOperationsInput | string
+  facilityId?: Prisma.StringFieldUpdateOperationsInput | string
+  patientId?: Prisma.StringFieldUpdateOperationsInput | string
+  orderedById?: Prisma.StringFieldUpdateOperationsInput | string
+  testName?: Prisma.StringFieldUpdateOperationsInput | string
+  testCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  priority?: Prisma.EnumLabPriorityFieldUpdateOperationsInput | $Enums.LabPriority
+  category?: Prisma.EnumDiagnosticCategoryFieldUpdateOperationsInput | $Enums.DiagnosticCategory
+  status?: Prisma.EnumLabStatusFieldUpdateOperationsInput | $Enums.LabStatus
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sampleCollectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sampleCollectedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  encounter?: Prisma.EncounterUpdateOneRequiredWithoutLabOrdersNestedInput
+  results?: Prisma.LabResultUpdateManyWithoutLabOrderNestedInput
+}
+
+export type LabOrderUncheckedUpdateWithoutAttachmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tenantId?: Prisma.StringFieldUpdateOperationsInput | string
+  facilityId?: Prisma.StringFieldUpdateOperationsInput | string
+  encounterId?: Prisma.StringFieldUpdateOperationsInput | string
+  patientId?: Prisma.StringFieldUpdateOperationsInput | string
+  orderedById?: Prisma.StringFieldUpdateOperationsInput | string
+  testName?: Prisma.StringFieldUpdateOperationsInput | string
+  testCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  priority?: Prisma.EnumLabPriorityFieldUpdateOperationsInput | $Enums.LabPriority
+  category?: Prisma.EnumDiagnosticCategoryFieldUpdateOperationsInput | $Enums.DiagnosticCategory
+  status?: Prisma.EnumLabStatusFieldUpdateOperationsInput | $Enums.LabStatus
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sampleCollectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sampleCollectedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  results?: Prisma.LabResultUncheckedUpdateManyWithoutLabOrderNestedInput
 }
 
 export type LabOrderCreateManyEncounterInput = {
@@ -793,6 +956,7 @@ export type LabOrderCreateManyEncounterInput = {
   testName: string
   testCode?: string | null
   priority?: $Enums.LabPriority
+  category?: $Enums.DiagnosticCategory
   status?: $Enums.LabStatus
   cancelReason?: string | null
   sampleCollectedAt?: Date | string | null
@@ -810,6 +974,7 @@ export type LabOrderUpdateWithoutEncounterInput = {
   testName?: Prisma.StringFieldUpdateOperationsInput | string
   testCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   priority?: Prisma.EnumLabPriorityFieldUpdateOperationsInput | $Enums.LabPriority
+  category?: Prisma.EnumDiagnosticCategoryFieldUpdateOperationsInput | $Enums.DiagnosticCategory
   status?: Prisma.EnumLabStatusFieldUpdateOperationsInput | $Enums.LabStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sampleCollectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -817,6 +982,7 @@ export type LabOrderUpdateWithoutEncounterInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   results?: Prisma.LabResultUpdateManyWithoutLabOrderNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutLabOrderNestedInput
 }
 
 export type LabOrderUncheckedUpdateWithoutEncounterInput = {
@@ -828,6 +994,7 @@ export type LabOrderUncheckedUpdateWithoutEncounterInput = {
   testName?: Prisma.StringFieldUpdateOperationsInput | string
   testCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   priority?: Prisma.EnumLabPriorityFieldUpdateOperationsInput | $Enums.LabPriority
+  category?: Prisma.EnumDiagnosticCategoryFieldUpdateOperationsInput | $Enums.DiagnosticCategory
   status?: Prisma.EnumLabStatusFieldUpdateOperationsInput | $Enums.LabStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sampleCollectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -835,6 +1002,7 @@ export type LabOrderUncheckedUpdateWithoutEncounterInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   results?: Prisma.LabResultUncheckedUpdateManyWithoutLabOrderNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutLabOrderNestedInput
 }
 
 export type LabOrderUncheckedUpdateManyWithoutEncounterInput = {
@@ -846,6 +1014,7 @@ export type LabOrderUncheckedUpdateManyWithoutEncounterInput = {
   testName?: Prisma.StringFieldUpdateOperationsInput | string
   testCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   priority?: Prisma.EnumLabPriorityFieldUpdateOperationsInput | $Enums.LabPriority
+  category?: Prisma.EnumDiagnosticCategoryFieldUpdateOperationsInput | $Enums.DiagnosticCategory
   status?: Prisma.EnumLabStatusFieldUpdateOperationsInput | $Enums.LabStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sampleCollectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -861,10 +1030,12 @@ export type LabOrderUncheckedUpdateManyWithoutEncounterInput = {
 
 export type LabOrderCountOutputType = {
   results: number
+  attachments: number
 }
 
 export type LabOrderCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   results?: boolean | LabOrderCountOutputTypeCountResultsArgs
+  attachments?: boolean | LabOrderCountOutputTypeCountAttachmentsArgs
 }
 
 /**
@@ -884,6 +1055,13 @@ export type LabOrderCountOutputTypeCountResultsArgs<ExtArgs extends runtime.Type
   where?: Prisma.LabResultWhereInput
 }
 
+/**
+ * LabOrderCountOutputType without action
+ */
+export type LabOrderCountOutputTypeCountAttachmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AttachmentWhereInput
+}
+
 
 export type LabOrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -895,6 +1073,7 @@ export type LabOrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   testName?: boolean
   testCode?: boolean
   priority?: boolean
+  category?: boolean
   status?: boolean
   cancelReason?: boolean
   sampleCollectedAt?: boolean
@@ -903,6 +1082,7 @@ export type LabOrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   updatedAt?: boolean
   encounter?: boolean | Prisma.EncounterDefaultArgs<ExtArgs>
   results?: boolean | Prisma.LabOrder$resultsArgs<ExtArgs>
+  attachments?: boolean | Prisma.LabOrder$attachmentsArgs<ExtArgs>
   _count?: boolean | Prisma.LabOrderCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["labOrder"]>
 
@@ -916,6 +1096,7 @@ export type LabOrderSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   testName?: boolean
   testCode?: boolean
   priority?: boolean
+  category?: boolean
   status?: boolean
   cancelReason?: boolean
   sampleCollectedAt?: boolean
@@ -935,6 +1116,7 @@ export type LabOrderSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   testName?: boolean
   testCode?: boolean
   priority?: boolean
+  category?: boolean
   status?: boolean
   cancelReason?: boolean
   sampleCollectedAt?: boolean
@@ -954,6 +1136,7 @@ export type LabOrderSelectScalar = {
   testName?: boolean
   testCode?: boolean
   priority?: boolean
+  category?: boolean
   status?: boolean
   cancelReason?: boolean
   sampleCollectedAt?: boolean
@@ -962,10 +1145,11 @@ export type LabOrderSelectScalar = {
   updatedAt?: boolean
 }
 
-export type LabOrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tenantId" | "facilityId" | "encounterId" | "patientId" | "orderedById" | "testName" | "testCode" | "priority" | "status" | "cancelReason" | "sampleCollectedAt" | "sampleCollectedById" | "createdAt" | "updatedAt", ExtArgs["result"]["labOrder"]>
+export type LabOrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tenantId" | "facilityId" | "encounterId" | "patientId" | "orderedById" | "testName" | "testCode" | "priority" | "category" | "status" | "cancelReason" | "sampleCollectedAt" | "sampleCollectedById" | "createdAt" | "updatedAt", ExtArgs["result"]["labOrder"]>
 export type LabOrderInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   encounter?: boolean | Prisma.EncounterDefaultArgs<ExtArgs>
   results?: boolean | Prisma.LabOrder$resultsArgs<ExtArgs>
+  attachments?: boolean | Prisma.LabOrder$attachmentsArgs<ExtArgs>
   _count?: boolean | Prisma.LabOrderCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type LabOrderIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -980,6 +1164,7 @@ export type $LabOrderPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
   objects: {
     encounter: Prisma.$EncounterPayload<ExtArgs>
     results: Prisma.$LabResultPayload<ExtArgs>[]
+    attachments: Prisma.$AttachmentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -991,6 +1176,7 @@ export type $LabOrderPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     testName: string
     testCode: string | null
     priority: $Enums.LabPriority
+    category: $Enums.DiagnosticCategory
     status: $Enums.LabStatus
     cancelReason: string | null
     sampleCollectedAt: Date | null
@@ -1393,6 +1579,7 @@ export interface Prisma__LabOrderClient<T, Null = never, ExtArgs extends runtime
   readonly [Symbol.toStringTag]: "PrismaPromise"
   encounter<T extends Prisma.EncounterDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.EncounterDefaultArgs<ExtArgs>>): Prisma.Prisma__EncounterClient<runtime.Types.Result.GetResult<Prisma.$EncounterPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   results<T extends Prisma.LabOrder$resultsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.LabOrder$resultsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LabResultPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  attachments<T extends Prisma.LabOrder$attachmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.LabOrder$attachmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AttachmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1431,6 +1618,7 @@ export interface LabOrderFieldRefs {
   readonly testName: Prisma.FieldRef<"LabOrder", 'String'>
   readonly testCode: Prisma.FieldRef<"LabOrder", 'String'>
   readonly priority: Prisma.FieldRef<"LabOrder", 'LabPriority'>
+  readonly category: Prisma.FieldRef<"LabOrder", 'DiagnosticCategory'>
   readonly status: Prisma.FieldRef<"LabOrder", 'LabStatus'>
   readonly cancelReason: Prisma.FieldRef<"LabOrder", 'String'>
   readonly sampleCollectedAt: Prisma.FieldRef<"LabOrder", 'DateTime'>
@@ -1859,6 +2047,30 @@ export type LabOrder$resultsArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.LabResultScalarFieldEnum | Prisma.LabResultScalarFieldEnum[]
+}
+
+/**
+ * LabOrder.attachments
+ */
+export type LabOrder$attachmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Attachment
+   */
+  select?: Prisma.AttachmentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Attachment
+   */
+  omit?: Prisma.AttachmentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AttachmentInclude<ExtArgs> | null
+  where?: Prisma.AttachmentWhereInput
+  orderBy?: Prisma.AttachmentOrderByWithRelationInput | Prisma.AttachmentOrderByWithRelationInput[]
+  cursor?: Prisma.AttachmentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AttachmentScalarFieldEnum | Prisma.AttachmentScalarFieldEnum[]
 }
 
 /**

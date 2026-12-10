@@ -31,6 +31,21 @@ describe('validateEnv', () => {
     expect(parseTrustProxy('none')).toBe(false);
   });
 
+  it('refuses development and test values in production', () => {
+    const prod = { ...base, NODE_ENV: 'production', ABDM_MODE: 'sandbox', ABDM_CLIENT_ID: 'a', ABDM_CLIENT_SECRET: 'b', JWT_ACCESS_SECRET: 'q7Zk-real-looking-secret-0123456789abcdef' };
+    expect(validateEnv(prod).NODE_ENV).toBe('production');
+    const testKey = Buffer.from('hms-test-only-key-not-a-secret!!').toString('base64');
+    expect(() => validateEnv({ ...prod, JWT_ACCESS_SECRET: 'CHANGE_ME_TO_A_LONG_RANDOM_VALUE_0123456789' })).toThrow(/JWT_ACCESS_SECRET is a placeholder/);
+    expect(() => validateEnv({ ...prod, JWT_ACCESS_SECRET: 'x'.repeat(40) })).toThrow(/placeholder/);
+    expect(() => validateEnv({ ...prod, DATABASE_URL: 'postgresql://hms:hms_dev_password@db:5432/hms' })).toThrow(/development database password/);
+    expect(() => validateEnv({ ...prod, ABDM_DATA_KEY: testKey })).toThrow(/ABDM_DATA_KEY is the test key/);
+    expect(() => validateEnv({ ...prod, FILE_DATA_KEY: testKey })).toThrow(/FILE_DATA_KEY is the test key/);
+    // Production without ABDM is allowed: mock mode only switches the ABDM features off (AbdmSettings).
+    expect(validateEnv({ ...base, NODE_ENV: 'production', JWT_ACCESS_SECRET: prod.JWT_ACCESS_SECRET }).ABDM_MODE).toBe('mock');
+    // The same values are fine outside production.
+    expect(validateEnv({ ...base, ABDM_DATA_KEY: testKey, DATABASE_URL: 'postgresql://hms:hms_dev_password@localhost:54329/hms' }).ABDM_MODE).toBe('mock');
+  });
+
   it('requires ABDM credentials outside mock mode', () => {
     expect(() => validateEnv({ ...base, ABDM_MODE: 'sandbox' })).toThrow(/ABDM_CLIENT_ID/);
     expect(validateEnv({ ...base, ABDM_MODE: 'sandbox', ABDM_CLIENT_ID: 'a', ABDM_CLIENT_SECRET: 'b' }).ABDM_MODE).toBe('sandbox');

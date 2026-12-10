@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
 import { ApiError, apiRequest } from '@/lib/client-api';
 import { formatDateTime, ROLE_LABELS } from '@/lib/format';
+import { PractitionerForm } from '@/features/emr/practitioner-form';
 import { useDebounced, useList } from '@/lib/hooks';
 import { ROLES, type Facility, type StaffUser } from '@/lib/types';
 
@@ -103,6 +104,7 @@ function AddUserForm({ tenantId, roles, onDone }: { tenantId?: string; roles: re
 }
 
 export function UsersView({ isPlatform, canManage }: { isPlatform: boolean; canManage: boolean }) {
+  const [doctor, setDoctor] = useState<StaffUser | null>(null);
   const toast = useToast();
   const qc = useQueryClient();
   const [tenantId, setTenantId] = useState('');
@@ -167,9 +169,14 @@ export function UsersView({ isPlatform, canManage }: { isPlatform: boolean; canM
             header: 'Actions',
             className: 'text-right',
             cell: (u: StaffUser) => (
-              <Button variant="ghost" size="sm" onClick={() => setTarget(u)}>
-                {u.isActive ? 'Deactivate' : 'Activate'}
-              </Button>
+              <span className="inline-flex gap-1">
+                {u.roles.includes('DOCTOR') ? (
+                  <Button variant="ghost" size="sm" onClick={() => setDoctor(u)}>Professional details</Button>
+                ) : null}
+                <Button variant="ghost" size="sm" onClick={() => setTarget(u)}>
+                  {u.isActive ? 'Deactivate' : 'Activate'}
+                </Button>
+              </span>
             ),
           },
         ]
@@ -236,6 +243,9 @@ export function UsersView({ isPlatform, canManage }: { isPlatform: boolean; canM
         )}
       </Card>
 
+      <Modal open={!!doctor} onClose={() => setDoctor(null)} title={doctor ? `Professional details: ${doctor.fullName}` : 'Professional details'}>
+        {doctor ? <PractitionerForm userId={doctor.id} onDone={() => setDoctor(null)} /> : null}
+      </Modal>
       <Modal open={adding} onClose={() => setAdding(false)} title="Add user">
         <AddUserForm tenantId={isPlatform ? tenantId : undefined} roles={assignable} onDone={() => setAdding(false)} />
       </Modal>

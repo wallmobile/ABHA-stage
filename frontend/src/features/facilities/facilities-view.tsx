@@ -15,6 +15,7 @@ import { EmptyState } from '@/components/ui/states';
 import { Field, Input, Select } from '@/components/ui/form';
 import { ConfirmDialog, Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
+import { DepartmentsPanel } from '@/features/facilities/departments-panel';
 import { ApiError, apiRequest } from '@/lib/client-api';
 import { formatDate } from '@/lib/format';
 import { useDebounced, useList } from '@/lib/hooks';
@@ -84,6 +85,7 @@ export function FacilitiesView({ isPlatform, canManage }: { isPlatform: boolean;
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Facility | 'new' | null>(null);
   const [toggling, setToggling] = useState<Facility | null>(null);
+  const [depts, setDepts] = useState<Facility | null>(null);
   const q = useDebounced(search);
 
   const ready = !isPlatform || !!tenantId;
@@ -120,6 +122,11 @@ export function FacilitiesView({ isPlatform, canManage }: { isPlatform: boolean;
                 <Button variant="secondary" size="sm" onClick={() => setEditing(f)}>
                   Edit
                 </Button>
+                {!isPlatform && f.isActive ? (
+                  <Button variant="secondary" size="sm" onClick={() => setDepts(f)}>
+                    Departments
+                  </Button>
+                ) : null}
                 <Button variant="ghost" size="sm" onClick={() => setToggling(f)}>
                   {f.isActive ? 'Deactivate' : 'Activate'}
                 </Button>
@@ -201,6 +208,9 @@ export function FacilitiesView({ isPlatform, canManage }: { isPlatform: boolean;
             onDone={() => setEditing(null)}
           />
         ) : null}
+      </Modal>
+      <Modal open={!!depts} onClose={() => setDepts(null)} title={depts ? `Departments · ${depts.name}` : ''}>
+        {depts ? <DepartmentsPanel facilityId={depts.id} /> : null}
       </Modal>
       <ConfirmDialog
         open={!!toggling}

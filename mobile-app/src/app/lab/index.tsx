@@ -7,16 +7,19 @@ import { Chips } from '../../components/Chips';
 import { Card, Empty, ErrorBanner, Loading, Muted, Screen } from '../../components/Screen';
 import { TextField } from '../../components/TextField';
 import { useAuth } from '../../features/auth/AuthContext';
+import { LabResultView, type DiagnosticCategory, type LabResultData } from '../../features/lab/LabResult';
 import { colors, spacing, typography } from '../../theme/tokens';
 
 type Status = 'ORDERED' | 'SAMPLE_COLLECTED' | 'IN_PROCESS' | 'RESULT_ENTERED' | 'APPROVED';
 interface Order {
   id: string;
   testName: string;
+  category?: DiagnosticCategory;
   priority: 'ROUTINE' | 'URGENT' | 'STAT';
   status: Status | 'CANCELLED';
   encounter: { patient: { uhid: string; fullName: string } };
-  results: { value: string; unit: string | null; enteredById: string }[];
+  results: LabResultData[];
+  attachments?: { id: string }[];
 }
 
 const FILTERS: { value: Status; label: string }[] = [
@@ -33,6 +36,8 @@ function OrderCard({ order }: { order: Order }) {
   const [value, setValue] = useState('');
   const [unit, setUnit] = useState('');
   const [range, setRange] = useState('');
+  const [report, setReport] = useState('');
+  const imaging = order.category === 'IMAGING';
 
   const act = useMutation({
     mutationFn: (a: { path: string; body?: object }) => apiFetch(`/api/v1/lab-orders/${order.id}/${a.path}`, { method: 'POST', body: a.body ?? {} }),
@@ -46,14 +51,12 @@ function OrderCard({ order }: { order: Order }) {
 
   return (
     <Card>
-      <Text style={{ ...typography.heading, color: colors.text }}>{order.testName}</Text>
+      <Text style={{ ...typography.heading, color: colors.text }}>{order.testName}{imaging ? ' (imaging)' : ''}</Text>
       <Muted>
         {order.encounter.patient.fullName} · {order.encounter.patient.uhid}
         {order.priority !== 'ROUTINE' ? ` · ${order.priority}` : ''}
       </Muted>
-      {order.results[0] ? (
-        <Text style={{ color: colors.text }}>Result: {order.results[0].value} {order.results[0].unit ?? ''}</Text>
-      ) : null}
+      {order.results[0] ? <LabResultView r={order.results[0]} files={order.attachments?.length} /> : null}
       {act.isError ? <ErrorBanner message={act.error.message} /> : null}
 
       {order.status === 'ORDERED' && record ? (
@@ -64,14 +67,30 @@ function OrderCard({ order }: { order: Order }) {
       ) : null}
       {order.status === 'IN_PROCESS' && record ? (
         <View style={{ gap: spacing.sm }}>
-          <TextField label="Result value" value={value} onChangeText={setValue} />
-          <TextField label="Unit" value={unit} onChangeText={setUnit} />
-          <TextField label="Reference range" value={range} onChangeText={setRange} />
+          {!imaging ? (
+            <>
+              <TextField label="Result value" value={value} onChangeText={setValue} />
+              <TextField label="Unit" value={unit} onChangeText={setUnit} />
+              <TextField label="Reference range" value={range} onChangeText={setRange} />
+            </>
+          ) : null}
+          <TextField label={imaging ? 'Report / impression' : 'Report text (optional)'} value={report} onChangeText={setReport} multiline />
+          <Muted>Several parameters or report files: use the web portal.</Muted>
           <Button
             label="Save result"
-            disabled={value.trim().length === 0}
+            disabled={value.trim().length === 0 && report.trim().length === 0}
             loading={act.isPending}
-            onPress={() => act.mutate({ path: 'result', body: { value: value.trim(), unit: unit.trim() || undefined, referenceRange: range.trim() || undefined } })}
+            onPress={() =>
+              act.mutate({
+                path: 'result',
+                body: {
+                  value: value.trim() || undefined,
+                  unit: value.trim() ? unit.trim() || undefined : undefined,
+                  referenceRange: value.trim() ? range.trim() || undefined : undefined,
+                  conclusion: report.trim() || undefined,
+                },
+              })
+            }
           />
         </View>
       ) : null}

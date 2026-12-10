@@ -9,6 +9,7 @@ import { TextField } from '../../components/TextField';
 import { useAuth } from '../../features/auth/AuthContext';
 import type { PatientSummary } from '../../features/patients/schema';
 import { colors, typography } from '../../theme/tokens';
+import { calendarDate } from '../../features/appointments/time';
 
 function useDebounced<T>(value: T, ms = 350): T {
   const [v, setV] = useState(value);
@@ -55,7 +56,7 @@ export default function Patients() {
           <Card>
             <Text style={{ ...typography.heading, color: colors.text }}>{p.fullName}</Text>
             <Muted>
-              {p.uhid} · {p.gender} · DOB {p.dateOfBirth}
+              {p.uhid} · {p.gender} · DOB {calendarDate(p.dateOfBirth)}
             </Muted>
           </Card>
         </Pressable>

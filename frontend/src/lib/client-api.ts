@@ -67,6 +67,33 @@ export async function apiRequest<T>(
   return data as T;
 }
 
+/** Sends a multipart form (file upload). The browser sets the multipart boundary itself. */
+export async function apiUpload<T>(path: string, form: FormData): Promise<T> {
+  const res = await fetch(`/api/bff/${path.replace(/^\//, '')}`, {
+    method: 'POST',
+    headers: { 'x-hms-client': 'admin-web' },
+    body: form,
+    cache: 'no-store',
+  });
+  if (res.status === 401) {
+    if (typeof window !== 'undefined') window.location.assign('/login?error=expired');
+    throw new ApiError(401, 'Your session has ended.');
+  }
+  const text = await res.text();
+  let data: unknown;
+  try {
+    data = text ? JSON.parse(text) : undefined;
+  } catch {
+    data = undefined;
+  }
+  if (!res.ok) {
+    const d = data as { message?: string | string[]; code?: string } | undefined;
+    const messages = Array.isArray(d?.message) ? d.message : d?.message ? [d.message] : [];
+    throw new ApiError(res.status, messages[0] ?? (res.status === 413 ? 'The file is too large' : `Upload failed (${res.status})`), messages, d?.code);
+  }
+  return data as T;
+}
+
 export interface Paged<T> {
   items: T[];
   total: number;

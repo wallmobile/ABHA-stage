@@ -10,8 +10,19 @@ import type { AbdmFetch } from './abdm-client';
  *   ABHA number 00-0000-0000-0000 or an address starting "nouser" -> not found.
  *   The Aadhaar-linked mobile is 9000012345: enrolling with any other number requires a mobile OTP.
  *   Aadhaar 555555555555 (login) -> no ABHA on that Aadhaar. Mobile 9000000000 (search) -> no ABHA on that mobile.
+ *
+ * M2 (HIE-CM): calls are accepted with 202 and answered by a simulated callback delivered to the sink the
+ * linking service registers, through the same checks a real callback passes.
+ *   Link token for an address starting "nouser" -> refused at once (ABDM-9999); the same refused request
+ *   again -> ABDM-1092 (duplicate). An address starting "nomatch" -> accepted, then a callback with an error;
+ *   "silent" -> accepted and never answered.
+ *   Linking without a token the simulator issued -> ABDM-1026. A count that differs from the care contexts
+ *   listed -> callback error ABDM-1037.
  */
 export const MOCK_OTP = '123456';
+/** The simulator instance (mock mode only), so the linking service can receive its callbacks. */
+export const ABDM_MOCK = Symbol('ABDM_MOCK');
+export type MockAbdm = ReturnType<typeof createMockAbdm>;
 export const MOCK_ABHA = '91-1111-2222-3333';
 
 export function createMockAbdm() {
@@ -19,7 +30,27 @@ export function createMockAbdm() {
   const der = publicKey.export({ format: 'der', type: 'spki' }).toString('base64');
   const txns = new Map<string, { identifier: string; hint?: string; token?: string }>();
   const tokens = new Map<string, { abha: string; address: string; mobile?: string }>();
-  const calls: { url: string; method: string; headers: Record<string, string>; body: any }[] = [];
+  const calls: { url: string; method: string; headers: Record<string, string>; body: any; redirect?: string }[] = [];
+  type Sink = (route: string, headers: { authorization: string; requestId: string; hipId?: string; timestamp: string }, body: unknown) => Promise<void>;
+  let sink: Sink | undefined;
+  const pending = new Set<Promise<void>>();
+  const linkTokens = new Map<string, string>(); // token -> abha address
+  const refused = new Set<string>();
+  /** Lets a test make the receiving side (HIU) refuse a page, as a real one may. */
+  let transferStatus = 202;
+  let transferHook: ((body: any) => Promise<void> | void) | undefined;
+  /** Answers an accepted call the way HIE-CM does: later, on our bridge. */
+  // The gateway stamps its callback with its own clock; the request's TIMESTAMP stands in for it.
+  let lastTimestamp = new Date().toISOString();
+  const callBack = (route: string, hipId: string | undefined, body: unknown) => {
+    if (!sink) return;
+    const timestamp = lastTimestamp;
+    const p = new Promise<void>((resolve) => setImmediate(resolve))
+      .then(() => sink!(route, { authorization: 'Bearer mock-hiecm', requestId: randomUUID(), hipId, timestamp }, body))
+      .catch(() => undefined)
+      .finally(() => pending.delete(p));
+    pending.add(p);
+  };
 
   const decrypt = (v: string) =>
     privateDecrypt({ key: privateKey, padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha1' }, Buffer.from(v, 'base64')).toString('utf8');
@@ -42,11 +73,71 @@ export function createMockAbdm() {
     const path = new URL(url).pathname;
     const headers = init.headers as Record<string, string>;
     const body = init.body ? JSON.parse(init.body as string) : undefined;
-    calls.push({ url, method: init.method ?? 'GET', headers, body });
+    calls.push({ url, method: init.method ?? 'GET', headers, body, redirect: init.redirect });
 
     if (path.endsWith('/gateway/v3/sessions')) return json(202, { accessToken: 'mock-gateway-token', expiresIn: 1200, tokenType: 'bearer' });
     if (path.endsWith('/public/certificate')) return json(200, { publicKey: der, encryptionAlgorithm: 'RSA/ECB/OAEPWithSHA-1AndMGF1Padding' });
     if (path.endsWith('/patient-share/v3/on-share')) return json(202, {});
+
+    // ---- M2 ----
+    const hip = headers['X-HIP-ID'];
+    const answer = { requestId: headers['REQUEST-ID'] };
+    if (headers.TIMESTAMP) lastTimestamp = headers.TIMESTAMP;
+    if (path.endsWith('/hiecm/v3/token/generate-token')) {
+      const key = JSON.stringify([hip, body]);
+      if (refused.has(key)) return fail(400, 'ABDM-1092', 'Duplicate Link token request');
+      if (String(body.abhaAddress ?? '').startsWith('nouser')) {
+        refused.add(key);
+        return fail(400, 'ABDM-9999', 'User not found');
+      }
+      // Accepted and never answered: what a HIP with no callback URL registered sees.
+      if (String(body.abhaAddress ?? '').startsWith('silent')) return json(202, {});
+      if (String(body.abhaAddress ?? '').startsWith('nomatch')) {
+        callBack('hip/token/on-generate-token', hip, { abhaAddress: body.abhaAddress, error: { code: 'ABDM-1036', message: 'Data does not matched' }, response: answer });
+        return json(202, {});
+      }
+      const token = `mock-link-${randomUUID()}`;
+      linkTokens.set(token, body.abhaAddress);
+      callBack('hip/token/on-generate-token', hip, { abhaAddress: body.abhaAddress, linkToken: token, response: answer });
+      return json(202, {});
+    }
+    if (path.endsWith('/hiecm/hip/v3/link/carecontext')) {
+      const owner = linkTokens.get(headers['X-LINK-TOKEN'] ?? '');
+      if (!owner) return fail(400, 'ABDM-1026', 'Invalid Link Token');
+      if (owner !== body.abhaAddress) {
+        callBack('link/on_carecontext', hip, { abhaAddress: body.abhaAddress, error: { code: 'ABDM-1038', message: 'ABHA address and Link token mismatch' }, response: answer });
+        return json(202, {});
+      }
+      const bad = (body.patient ?? []).some((p: { count: number; careContexts: unknown[] }) => p.count !== p.careContexts?.length);
+      callBack('link/on_carecontext', hip, bad
+        ? { abhaAddress: body.abhaAddress, error: { code: 'ABDM-1037', message: 'Counter and Care context count mismatch' }, response: answer }
+        : { abhaAddress: body.abhaAddress, status: 'Successfully Linked care context', response: answer });
+      return json(202, {});
+    }
+    if (path.endsWith('/hiecm/hip/v3/link/context/notify')) {
+      callBack('links/context/on-notify', hip, { acknowledgement: { status: 'SUCCESS' }, response: answer });
+      return json(202, {});
+    }
+    // Records pushed to an HIU: the HIU answers 202 for each page. Calls are kept so a test can play the HIU.
+    if (path.endsWith('/health-information/transfer')) {
+      if (!(init.headers as Record<string, string>).Authorization) return fail(401, '900901', 'Invalid Credentials');
+      if (transferStatus === 202) {
+        await transferHook?.(body);
+        return json(202, {});
+      }
+      return fail(transferStatus, transferStatus === 400 ? '4500' : 'ABDM-MOCK', 'The simulated HIU refused the page');
+    }
+    // Our answers to consent notices and data requests, and the transfer notification: accepted, nothing follows.
+    if (/\/(consent\/v3\/request\/hip\/on-notify|data-flow\/v3\/health-information\/hip\/on-request|data-flow\/v3\/health-information\/notify)$/.test(path)) return json(202, {});
+    // Our answers to ABDM's discovery and linking requests: accepted, nothing follows.
+    if (/\/user-initiated-linking\/v3\/(patient\/care-context\/on-discover|link\/care-context\/on-init|link\/care-context\/on-confirm)$/.test(path)) {
+      if (!body?.response?.requestId) return fail(400, 'ABDM-MOCK', 'response.requestId is required');
+      return json(202, {});
+    }
+    if (path.endsWith('/hiecm/hip/v3/link/patient/links/sms/notify2')) {
+      callBack('patients/sms/on-notify', body.notification?.hip?.id, { acknowledgement: { status: 'SUCCESS' }, response: answer });
+      return json(202, {});
+    }
 
     if (path.endsWith('/phr/web/login/abha/search')) {
       if (body.abhaAddress.startsWith('nouser')) return fail(400, 'ABDM-1211', 'User not found.');
@@ -139,5 +230,16 @@ export function createMockAbdm() {
     return json(200, { ...person(holder.abha, holder.address), ...(holder.mobile ? { mobile: holder.mobile } : {}) });
   };
 
-  return { fetch, calls, decrypt };
+  return {
+    fetch, calls, decrypt,
+    /** Where simulated callbacks go: the linking service's handler. */
+    setCallbackSink: (fn: Sink) => { sink = fn; },
+    setTransferStatus: (status: number) => { transferStatus = status; },
+    /** Runs after each page is accepted (a test can revoke the consent mid-transfer). */
+    setTransferHook: (fn?: (body: any) => Promise<void> | void) => { transferHook = fn; },
+    /** Resolves when every simulated callback sent so far has been handled. */
+    async settled() {
+      while (pending.size) await Promise.all([...pending]);
+    },
+  };
 }

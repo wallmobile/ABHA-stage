@@ -11,3 +11,7 @@ coverage
 *.log
 
 demo-login.local.txt
+
+# Encrypted uploaded files (development and tests)
+backend/storage/
+backend/.test-storage/

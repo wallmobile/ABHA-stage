@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { CLOCK, type Clock } from '../../common/clock';
 import { PrismaService } from '../../prisma/prisma.service';
 import { rsaEncryptForAbdm } from '../crypto';
+import { safeErrorSummary } from '../../common/safe-error';
 import { AbdmSettings } from '../settings';
 import { AbdmException, toAbdmException } from './errors';
 
@@ -52,6 +53,8 @@ interface SendOptions {
   headers?: Record<string, string>;
   anonymous?: boolean;
   binary?: boolean;
+  /** Set by the caller when a callback will answer the call and must be matched to it. */
+  requestId?: string;
 }
 
 /**
@@ -182,6 +185,27 @@ export class AbdmClient {
     });
   }
 
+  // ---- M2: HIE-CM gateway (linking, notifications) ----------------------------------------------
+
+  /**
+   * A HIE-CM call answered later on a callback. The caller chooses the REQUEST-ID and records it before sending,
+   * so a fast callback can never arrive for a request we do not know yet. Returns on 2xx (receipt, not outcome);
+   * throws AbdmException on a synchronous refusal.
+   */
+  async hiecm(ctx: CallContext, operation: string, path: string, body: unknown, requestId: string, headers: Record<string, string> = {}) {
+    await this.send(ctx, operation, 'POST', `${this.settings.gatewayUrl}${path}`, {
+      body, requestId, headers: { Authorization: `Bearer ${await this.accessToken(ctx)}`, 'X-CM-ID': this.settings.cmId, ...headers },
+    });
+  }
+
+  /**
+   * Pushes one page of encrypted records straight to the HIU (not through the gateway), as the specification says,
+   * with the gateway access token. The URL must already have passed checkPushUrl.
+   */
+  async pushHealthInformation(ctx: CallContext, url: string, body: unknown) {
+    await this.send(ctx, 'm2.hi-transfer', 'POST', url, { body, headers: { Authorization: `Bearer ${await this.accessToken(ctx)}` } });
+  }
+
   // ---- internals -----------------------------------------------------------------------------
 
   private async accessToken(ctx: CallContext): Promise<string> {
@@ -217,7 +241,7 @@ export class AbdmClient {
 
   private async send<T>(ctx: CallContext, operation: string, method: 'GET' | 'POST', url: string, opts: SendOptions): Promise<T> {
     this.settings.assertEnabled();
-    const requestId = randomUUID();
+    const requestId = opts.requestId ?? randomUUID();
     const started = Date.now();
     const log = (httpStatus?: number, errorCode?: string) =>
       this.prisma.abdmLog
@@ -227,7 +251,7 @@ export class AbdmClient {
             tenantId: ctx.tenantId, facilityId: ctx.facilityId, httpStatus, errorCode, durationMs: Date.now() - started,
           },
         })
-        .catch((e: Error) => this.logger.error(`Could not write ABDM log: ${e.message}`));
+        .catch((e: unknown) => this.logger.error(`Could not write ABDM log: ${safeErrorSummary(e)}`));
 
     let res: Response;
     try {
@@ -241,6 +265,8 @@ export class AbdmClient {
         },
         body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
         signal: AbortSignal.timeout(TIMEOUT_MS),
+        // A redirect would carry our request, and for a push the gateway token, to a host nobody checked.
+        redirect: 'error',
       });
     } catch (e) {
       const timeout = (e as Error).name === 'TimeoutError' || (e as Error).name === 'AbortError';

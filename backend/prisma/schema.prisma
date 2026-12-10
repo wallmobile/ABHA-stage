@@ -62,6 +62,7 @@ model Facility {
   assignments  UserFacilityAssignment[]
   schedules    DoctorSchedule[]
   appointments Appointment[]
+  departments  Department[]
 
   @@unique([tenantId, code])
   @@index([tenantId])
@@ -239,6 +240,7 @@ model Patient {
   createdBy    User?         @relation(fields: [createdById], references: [id])
   appointments Appointment[]
   encounters   Encounter[]
+  admissions   Admission[]
 
   @@unique([tenantId, uhid])
   @@index([tenantId, phone])
@@ -334,7 +336,37 @@ enum DiagnosisType {
   SECONDARY
 }
 
+/// How a medicine is taken (FHIR Dosage.route).
+enum MedicationRoute {
+  ORAL
+  SUBLINGUAL
+  TOPICAL
+  INHALATION
+  NASAL
+  OPHTHALMIC
+  OTIC
+  RECTAL
+  VAGINAL
+  TRANSDERMAL
+  INTRAVENOUS
+  INTRAMUSCULAR
+  SUBCUTANEOUS
+  OTHER
+}
+
+/// When a dose is taken relative to meals (FHIR Dosage.additionalInstruction / timing).
+enum DoseTiming {
+  BEFORE_FOOD
+  AFTER_FOOD
+  WITH_FOOD
+  EMPTY_STOMACH
+  BEDTIME
+  AS_NEEDED
+}
+
 enum PrescriptionStatus {
+  /// Being written; never shown to the pharmacy and cannot be dispensed or printed.
+  DRAFT
   ACTIVE
   PARTIALLY_DISPENSED
   DISPENSED
@@ -348,6 +380,20 @@ enum LabStatus {
   RESULT_ENTERED
   APPROVED
   CANCELLED
+}
+
+/// What kind of investigation an order is (FHIR DiagnosticReport.category).
+enum DiagnosticCategory {
+  LABORATORY
+  IMAGING
+  OTHER
+}
+
+/// What an uploaded file is.
+enum AttachmentKind {
+  REPORT
+  IMAGE
+  DOCUMENT
 }
 
 enum LabPriority {
@@ -382,6 +428,30 @@ enum RefundStatus {
   REJECTED
 }
 
+/// A clinical department of a facility (for example General Medicine). Optional on an encounter.
+model Department {
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantId   String   @db.Uuid
+  facilityId String   @db.Uuid
+  name       String
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  facility   Facility    @relation(fields: [facilityId], references: [id])
+  encounters Encounter[]
+  admissions Admission[]
+
+  @@unique([facilityId, name])
+  @@index([tenantId, facilityId])
+}
+
+/// Which terminology a diagnosis code comes from. Codes are stored as entered; they are not validated against a terminology server.
+enum CodingSystem {
+  ICD10
+  SNOMED_CT
+  OTHER
+}
+
 model Encounter {
   id                   String          @id @default(uuid()) @db.Uuid
   tenantId             String          @db.Uuid
@@ -395,13 +465,17 @@ model Encounter {
   followUpInstructions String?
   followUpDate         DateTime?       @db.Date
   version              Int             @default(1)
+  departmentId         String?         @db.Uuid
 
-  patient       Patient        @relation(fields: [patientId], references: [id])
+  department    Department?          @relation(fields: [departmentId], references: [id])
+  patient       Patient              @relation(fields: [patientId], references: [id])
   vitals        Vital[]
   notes         ClinicalNote[]
   diagnoses     Diagnosis[]
   prescriptions Prescription[]
   labOrders     LabOrder[]
+  consultation  ConsultationRecord[]
+  attachments   Attachment[]
 
   @@index([tenantId, patientId, startedAt])
   @@index([tenantId, facilityId, doctorId, status])
@@ -455,6 +529,7 @@ model Diagnosis {
   encounterId     String        @db.Uuid
   type            DiagnosisType
   code            String?
+  codingSystem    CodingSystem?
   description     String
   authorId        String        @db.Uuid
   enteredInError  Boolean       @default(false)
@@ -469,34 +544,49 @@ model Diagnosis {
 }
 
 model Prescription {
-  id           String             @id @default(uuid()) @db.Uuid
-  tenantId     String             @db.Uuid
-  facilityId   String             @db.Uuid
-  encounterId  String             @db.Uuid
-  patientId    String             @db.Uuid
-  doctorId     String             @db.Uuid
-  status       PrescriptionStatus @default(ACTIVE)
-  cancelReason String?
-  createdAt    DateTime           @default(now())
+  id              String             @id @default(uuid()) @db.Uuid
+  tenantId        String             @db.Uuid
+  facilityId      String             @db.Uuid
+  encounterId     String             @db.Uuid
+  patientId       String             @db.Uuid
+  doctorId        String             @db.Uuid
+  status          PrescriptionStatus @default(ACTIVE)
+  cancelReason    String?
+  createdAt       DateTime           @default(now())
+  /// General advice to the patient (diet, rest, warning signs).
+  advice          String?
+  /// When it became valid for the pharmacy; null while a draft.
+  issuedAt        DateTime?
+  /// 1 for the original; a revision replaces the previous version, which is cancelled.
+  version         Int                @default(1)
+  supersedesId    String?            @unique @db.Uuid
+  supersededAt    DateTime?
+  amendmentReason String?
 
-  encounter Encounter          @relation(fields: [encounterId], references: [id])
-  items     PrescriptionItem[]
-  dispenses DispensingRecord[]
+  encounter  Encounter          @relation(fields: [encounterId], references: [id])
+  items      PrescriptionItem[]
+  dispenses  DispensingRecord[]
+  supersedes Prescription?      @relation("PrescriptionRevision", fields: [supersedesId], references: [id])
+  revisedBy  Prescription?      @relation("PrescriptionRevision")
 
   @@index([tenantId, facilityId, status, createdAt])
   @@index([encounterId])
 }
 
 model PrescriptionItem {
-  id              String  @id @default(uuid()) @db.Uuid
-  prescriptionId  String  @db.Uuid
+  id              String           @id @default(uuid()) @db.Uuid
+  prescriptionId  String           @db.Uuid
   medicineName    String
-  inventoryItemId String? @db.Uuid
+  inventoryItemId String?          @db.Uuid
   dose            String
   frequency       String
   durationDays    Int
   quantity        Int
   instructions    String?
+  route           MedicationRoute?
+  timing          DoseTiming?
+  /// Order in which the doctor wrote the medicines (0-based).
+  position        Int              @default(0)
 
   prescription Prescription     @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
   dispensed    DispensingItem[]
@@ -505,24 +595,26 @@ model PrescriptionItem {
 }
 
 model LabOrder {
-  id                  String      @id @default(uuid()) @db.Uuid
-  tenantId            String      @db.Uuid
-  facilityId          String      @db.Uuid
-  encounterId         String      @db.Uuid
-  patientId           String      @db.Uuid
-  orderedById         String      @db.Uuid
+  id                  String             @id @default(uuid()) @db.Uuid
+  tenantId            String             @db.Uuid
+  facilityId          String             @db.Uuid
+  encounterId         String             @db.Uuid
+  patientId           String             @db.Uuid
+  orderedById         String             @db.Uuid
   testName            String
   testCode            String?
-  priority            LabPriority @default(ROUTINE)
-  status              LabStatus   @default(ORDERED)
+  priority            LabPriority        @default(ROUTINE)
+  category            DiagnosticCategory @default(LABORATORY)
+  status              LabStatus          @default(ORDERED)
   cancelReason        String?
   sampleCollectedAt   DateTime?
-  sampleCollectedById String?     @db.Uuid
-  createdAt           DateTime    @default(now())
-  updatedAt           DateTime    @updatedAt
+  sampleCollectedById String?            @db.Uuid
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
 
-  encounter Encounter   @relation(fields: [encounterId], references: [id])
-  results   LabResult[]
+  encounter   Encounter    @relation(fields: [encounterId], references: [id])
+  results     LabResult[]
+  attachments Attachment[]
 
   @@index([tenantId, facilityId, status, createdAt])
   @@index([encounterId])
@@ -544,10 +636,63 @@ model LabResult {
   supersededAt    DateTime?
   amendmentReason String?
   createdAt       DateTime  @default(now())
+  /// Narrative report or impression (imaging, histopathology); also allowed with a value or components.
+  conclusion      String?
 
-  labOrder LabOrder @relation(fields: [labOrderId], references: [id])
+  labOrder   LabOrder             @relation(fields: [labOrderId], references: [id])
+  components LabResultComponent[]
 
   @@index([labOrderId, createdAt])
+}
+
+/// One measured parameter of a multi-parameter result (e.g. haemoglobin in a CBC). Belongs to one result version.
+model LabResultComponent {
+  id             String  @id @default(uuid()) @db.Uuid
+  labResultId    String  @db.Uuid
+  position       Int
+  name           String
+  /// LOINC code, when known.
+  code           String?
+  value          String
+  unit           String?
+  referenceRange String?
+  flag           String?
+
+  labResult LabResult @relation(fields: [labResultId], references: [id], onDelete: Cascade)
+
+  @@index([labResultId])
+}
+
+/// A stored file: a report or image for a lab order, or a document added during an encounter.
+/// The bytes live encrypted in the file store under storageKey; this row is the only way to find them.
+/// Never deleted: removing one records who, when and why, and hides it.
+model Attachment {
+  id            String         @id @default(uuid()) @db.Uuid
+  tenantId      String         @db.Uuid
+  facilityId    String         @db.Uuid
+  patientId     String         @db.Uuid
+  encounterId   String?        @db.Uuid
+  labOrderId    String?        @db.Uuid
+  kind          AttachmentKind
+  title         String
+  fileName      String
+  /// Detected from the file's bytes, never taken from the upload.
+  contentType   String
+  sizeBytes     Int
+  sha256        String
+  storageKey    String         @unique
+  uploadedById  String         @db.Uuid
+  createdAt     DateTime       @default(now())
+  removedAt     DateTime?
+  removedById   String?        @db.Uuid
+  removedReason String?
+
+  encounter Encounter? @relation(fields: [encounterId], references: [id])
+  labOrder  LabOrder?  @relation(fields: [labOrderId], references: [id])
+
+  @@index([labOrderId])
+  @@index([encounterId])
+  @@index([tenantId, patientId, createdAt])
 }
 
 model InventoryItem {
@@ -804,39 +949,39 @@ model PatientAbhaAddress {
 
 /// One enrolment or authentication attempt. Consent for Aadhaar enrolment is recorded here.
 model AbhaSession {
-  id             String             @id @default(uuid()) @db.Uuid
-  tenantId       String             @db.Uuid
-  facilityId     String             @db.Uuid
-  createdById    String             @db.Uuid
-  purpose        AbhaSessionPurpose
-  method         String
-  environment    String
-  status         AbhaSessionStatus  @default(PENDING)
-  txnId          String?
-  otpSentAt      DateTime
-  expiresAt      DateTime
-  resendCount    Int                @default(0)
-  attempts       Int                @default(0)
-  message        String?
-  failureCode    String?
-  isNew          Boolean?
-  identifierEnc  String?
-  profileEnc     String?
-  userTokenEnc   String?
-  tokenExpiresAt DateTime?
-  consent        Json?
-  mobileTxnId    String?
+  id               String             @id @default(uuid()) @db.Uuid
+  tenantId         String             @db.Uuid
+  facilityId       String             @db.Uuid
+  createdById      String             @db.Uuid
+  purpose          AbhaSessionPurpose
+  method           String
+  environment      String
+  status           AbhaSessionStatus  @default(PENDING)
+  txnId            String?
+  otpSentAt        DateTime
+  expiresAt        DateTime
+  resendCount      Int                @default(0)
+  attempts         Int                @default(0)
+  message          String?
+  failureCode      String?
+  isNew            Boolean?
+  identifierEnc    String?
+  profileEnc       String?
+  userTokenEnc     String?
+  tokenExpiresAt   DateTime?
+  consent          Json?
+  mobileTxnId      String?
   /// Enrolment only: the communication mobile differs from the Aadhaar one and still needs its OTP.
-  mobileRequired  Boolean   @default(false)
-  mobileEnc       String?
-  mobileOtpSentAt DateTime?
-  mobileResends   Int       @default(0)
+  mobileRequired   Boolean            @default(false)
+  mobileEnc        String?
+  mobileOtpSentAt  DateTime?
+  mobileResends    Int                @default(0)
   /// ENROL (communication mobile at creation) or UPDATE (changing the mobile on an existing ABHA).
   mobileOtpPurpose String?
-  verifiedAt     DateTime?
-  patientId      String?            @db.Uuid
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
+  verifiedAt       DateTime?
+  patientId        String?            @db.Uuid
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
 
   @@index([tenantId, createdById, createdAt])
 }
@@ -867,28 +1012,28 @@ model AbdmCounter {
 
 /// One counter queue entry created from a shared profile.
 model ScanShareRequest {
-  id              String         @id @default(uuid()) @db.Uuid
-  tenantId        String         @db.Uuid
-  facilityId      String         @db.Uuid
-  counterCode     String
-  status          ShareStatus
-  profileEnc      String
-  addressHash     String
-  patientId       String?        @db.Uuid
-  newPatient      Boolean        @default(false)
-  tokenNumber     Int
-  tokenDate       DateTime       @db.Date
-  expiresAt       DateTime
-  ackStatus       ShareAckStatus @default(PENDING)
-  ackError        String?
-  lastRequestId   String
-  environment     String
-  history         Json
-  reviewedById    String?        @db.Uuid
-  reviewedAt      DateTime?
-  closedAt        DateTime?
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  id            String         @id @default(uuid()) @db.Uuid
+  tenantId      String         @db.Uuid
+  facilityId    String         @db.Uuid
+  counterCode   String
+  status        ShareStatus
+  profileEnc    String
+  addressHash   String
+  patientId     String?        @db.Uuid
+  newPatient    Boolean        @default(false)
+  tokenNumber   Int
+  tokenDate     DateTime       @db.Date
+  expiresAt     DateTime
+  ackStatus     ShareAckStatus @default(PENDING)
+  ackError      String?
+  lastRequestId String
+  environment   String
+  history       Json
+  reviewedById  String?        @db.Uuid
+  reviewedAt    DateTime?
+  closedAt      DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   @@unique([facilityId, counterCode, tokenDate, tokenNumber])
   @@index([tenantId, facilityId, createdAt])
@@ -952,4 +1097,581 @@ model Job {
   createdAt   DateTime  @default(now())
 
   @@index([status, runAt])
+}
+
+// ---- EMR (ABDM Milestone 2, step 2) --------------------------------------------------------------
+// Sections follow NRCeS OPConsultRecord: ChiefComplaints, PhysicalExamination, Allergies, MedicalHistory,
+// FamilyHistory, Medications, Procedure, OtherObservations. Clinical facts are never edited in place: a change
+// inserts a new version (supersedesId, reason) and stamps the old one supersededAt.
+
+enum HistoryKind {
+  CONDITION
+  SURGERY
+  FAMILY
+  MEDICATION
+}
+
+enum EmrStatus {
+  ACTIVE
+  RESOLVED
+  ENTERED_IN_ERROR
+}
+
+enum AllergyCategory {
+  FOOD
+  MEDICATION
+  ENVIRONMENT
+  BIOLOGIC
+}
+
+enum AllergySeverity {
+  MILD
+  MODERATE
+  SEVERE
+}
+
+enum AllergyCriticality {
+  LOW
+  HIGH
+  UNABLE_TO_ASSESS
+}
+
+/// Professional details of a clinician, as the NRCeS Practitioner profile needs them.
+model PractitionerProfile {
+  userId              String   @id @db.Uuid
+  tenantId            String   @db.Uuid
+  qualification       String
+  registrationNumber  String
+  registrationCouncil String
+  specialty           String?
+  /// Healthcare Professionals Registry id, when the doctor has one.
+  hprId               String?
+  updatedById         String   @db.Uuid
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([tenantId, registrationCouncil, registrationNumber])
+}
+
+/// Patient-level history: past and current conditions, surgeries, family history and medication history.
+model MedicalHistoryEntry {
+  id              String      @id @default(uuid()) @db.Uuid
+  tenantId        String      @db.Uuid
+  patientId       String      @db.Uuid
+  kind            HistoryKind
+  description     String
+  /// SNOMED CT concept id, when known.
+  code            String?
+  /// Free text such as "2019" or "childhood": patients rarely know exact dates.
+  onset           String?
+  /// FAMILY only: the relative, e.g. FATHER.
+  relationship    String?
+  status          EmrStatus   @default(ACTIVE)
+  note            String?
+  encounterId     String?     @db.Uuid
+  recordedById    String      @db.Uuid
+  recordedAt      DateTime    @default(now())
+  supersedesId    String?     @unique @db.Uuid
+  supersededAt    DateTime?
+  amendmentReason String?
+
+  @@index([tenantId, patientId, kind])
+}
+
+model Allergy {
+  id              String             @id @default(uuid()) @db.Uuid
+  tenantId        String             @db.Uuid
+  patientId       String             @db.Uuid
+  substance       String
+  code            String?
+  category        AllergyCategory
+  reaction        String?
+  severity        AllergySeverity?
+  criticality     AllergyCriticality @default(UNABLE_TO_ASSESS)
+  status          EmrStatus          @default(ACTIVE)
+  note            String?
+  encounterId     String?            @db.Uuid
+  recordedById    String             @db.Uuid
+  recordedAt      DateTime           @default(now())
+  supersedesId    String?            @unique @db.Uuid
+  supersededAt    DateTime?
+  amendmentReason String?
+
+  @@index([tenantId, patientId])
+}
+
+/// Structured findings of one consultation. One live version per encounter (partial unique index).
+model ConsultationRecord {
+  id              String    @id @default(uuid()) @db.Uuid
+  tenantId        String    @db.Uuid
+  encounterId     String    @db.Uuid
+  /// [{ complaint, duration? }]
+  chiefComplaints Json
+  symptoms        String?
+  examination     String?
+  observations    String?
+  treatmentPlan   String?
+  authorId        String    @db.Uuid
+  createdAt       DateTime  @default(now())
+  supersedesId    String?   @unique @db.Uuid
+  supersededAt    DateTime?
+  amendmentReason String?
+
+  encounter Encounter @relation(fields: [encounterId], references: [id])
+
+  @@index([encounterId, createdAt])
+}
+
+// ---- M2 step 6: admission and discharge (basic inpatient episode; no bed management) ----
+
+enum AdmissionStatus {
+  ADMITTED
+  DISCHARGED
+  /// Recorded in error; never a clinical episode.
+  CANCELLED
+}
+
+enum DischargeSummaryStatus {
+  DRAFT
+  FINAL
+}
+
+/// How the patient left.
+enum DischargeDisposition {
+  ROUTINE
+  REFERRED
+  AGAINST_MEDICAL_ADVICE
+  DECEASED
+}
+
+enum DischargeCondition {
+  RECOVERED
+  IMPROVED
+  UNCHANGED
+  DETERIORATED
+}
+
+/// One inpatient stay. At most one ADMITTED row per patient (partial unique index in the migration).
+model Admission {
+  id                String          @id @default(uuid()) @db.Uuid
+  tenantId          String          @db.Uuid
+  facilityId        String          @db.Uuid
+  patientId         String          @db.Uuid
+  attendingDoctorId String          @db.Uuid
+  departmentId      String?         @db.Uuid
+  admittedById      String          @db.Uuid
+  admittedAt        DateTime
+  reason            String
+  ward              String?
+  bed               String?
+  status            AdmissionStatus @default(ADMITTED)
+  dischargedAt      DateTime?
+  cancelledAt       DateTime?
+  cancelReason      String?
+  version           Int             @default(1)
+  createdAt         DateTime        @default(now())
+
+  patient    Patient            @relation(fields: [patientId], references: [id])
+  department Department?        @relation(fields: [departmentId], references: [id])
+  summaries  DischargeSummary[]
+
+  @@index([tenantId, facilityId, status])
+  @@index([tenantId, patientId, admittedAt])
+}
+
+/// Discharge summary. One DRAFT while admitted; discharge makes it FINAL. A FINAL summary is never edited:
+/// an amendment creates the next version and marks this one superseded.
+model DischargeSummary {
+  id                   String                 @id @default(uuid()) @db.Uuid
+  tenantId             String                 @db.Uuid
+  admissionId          String                 @db.Uuid
+  status               DischargeSummaryStatus @default(DRAFT)
+  version              Int                    @default(1)
+  presentingComplaints String?
+  finalDiagnosis       String?
+  hospitalCourse       String?
+  procedures           String?
+  investigations       String?
+  conditionAtDischarge DischargeCondition?
+  disposition          DischargeDisposition?
+  /// [{ medicineName, dose, frequency, durationDays, route?, timing?, instructions? }]
+  medications          Json?
+  advice               String?
+  followUpDate         DateTime?              @db.Date
+  followUpInstructions String?
+  authorId             String                 @db.Uuid
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+  finalizedAt          DateTime?
+  supersedesId         String?                @unique @db.Uuid
+  supersededAt         DateTime?
+  amendmentReason      String?
+
+  admission  Admission         @relation(fields: [admissionId], references: [id])
+  supersedes DischargeSummary? @relation("DischargeSummaryRevision", fields: [supersedesId], references: [id])
+  revisedBy  DischargeSummary? @relation("DischargeSummaryRevision")
+
+  @@index([admissionId, createdAt])
+}
+
+// ---- M2 step 7: FHIR documents ----
+
+enum FhirSourceType {
+  ENCOUNTER
+  PRESCRIPTION
+  LAB_ORDER
+  /// Keyed by the admission: each amendment of its summary is a new version of the same document.
+  DISCHARGE_SUMMARY
+}
+
+enum FhirCheckStatus {
+  PASSED
+  FAILED
+}
+
+enum FhirValidationStatus {
+  /// The official HL7 validator is not configured on this server, or has not run yet.
+  NOT_RUN
+  PASSED
+  FAILED
+}
+
+/// An NRCeS FHIR document bundle generated from a finalised record. The bundle is stored encrypted. Each change of
+/// the source creates a new version; the earlier one is kept and marked superseded (or withdrawn when the source is
+/// no longer final, e.g. a cancelled prescription).
+model FhirDocument {
+  id               String               @id @default(uuid()) @db.Uuid
+  tenantId         String               @db.Uuid
+  facilityId       String               @db.Uuid
+  patientId        String               @db.Uuid
+  sourceType       FhirSourceType
+  sourceId         String               @db.Uuid
+  profile          String
+  version          Int
+  bundleId         String               @unique @db.Uuid
+  contentEnc       String
+  /// SHA-256 of the source data the bundle was built from; unchanged data does not create a new version.
+  inputHash        String
+  sizeBytes        Int
+  /// Structural pre-check against the NRCeS profiles (not the official validator).
+  precheck         FhirCheckStatus
+  precheckIssues   Json
+  validation       FhirValidationStatus @default(NOT_RUN)
+  validationIssues Json?
+  validatedAt      DateTime?
+  createdAt        DateTime             @default(now())
+  supersededAt     DateTime?
+  withdrawnReason  String?
+  /// The ABDM health information type this document is shared as.
+  hiType           HiType?
+  careContextId    String?              @db.Uuid
+
+  careContext CareContext? @relation(fields: [careContextId], references: [id])
+
+  @@unique([sourceType, sourceId, version])
+  @@index([tenantId, patientId, createdAt])
+}
+
+// ---- M2 step 8: care contexts ----
+
+/// ABDM health information types, spelled as NHA lists them.
+enum HiType {
+  OPConsultation
+  Prescription
+  DiagnosticReport
+  DischargeSummary
+  ImmunizationRecord
+  HealthDocumentRecord
+  WellnessRecord
+  Invoice
+}
+
+enum CareContextKind {
+  OPD
+  IPD
+}
+
+/// LINKED is set only when ABDM confirms the link; nothing in this system may assume it.
+enum CareContextLinkStatus {
+  NOT_LINKED
+  INITIATED
+  PENDING_VERIFICATION
+  LINKED
+  FAILED
+  EXPIRED
+}
+
+/// One visit as ABDM sees it: an outpatient encounter or an admission. Its records are the FHIR documents generated
+/// from that visit. The display name never carries a diagnosis or a result.
+model CareContext {
+  id              String                @id @default(uuid()) @db.Uuid
+  tenantId        String                @db.Uuid
+  facilityId      String                @db.Uuid
+  patientId       String                @db.Uuid
+  kind            CareContextKind
+  /// The encounter (OPD) or admission (IPD).
+  sourceId        String                @db.Uuid
+  /// What ABDM and the patient's app use to ask for this visit. Opaque: it reveals nothing.
+  referenceNumber String                @unique
+  display         String
+  /// False for an admission cancelled as recorded in error: never offered for linking.
+  isActive        Boolean               @default(true)
+  linkStatus      CareContextLinkStatus @default(NOT_LINKED)
+  linkStatusAt    DateTime?
+  linkError       String?
+  linkedAt        DateTime?
+  /// When the patient (who had no ABHA) was sent ABDM's SMS with a deep link for this visit.
+  smsNotifiedAt   DateTime?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  documents FhirDocument[]
+
+  @@unique([kind, sourceId])
+  @@index([tenantId, patientId])
+  @@index([tenantId, facilityId, linkStatus])
+}
+
+// ---- M2 step 9: HIP-initiated linking and SMS ----
+
+enum HiecmOperation {
+  LINK_TOKEN
+  LINK_CARE_CONTEXT
+  CONTEXT_NOTIFY
+  SMS_NOTIFY
+  /// Our answers to ABDM's requests (user-initiated linking). No callback follows them.
+  ON_DISCOVER
+  ON_INIT
+  ON_CONFIRM
+  ON_CONSENT_NOTIFY
+  ON_HI_REQUEST
+  /// Telling ABDM how a data transfer ended.
+  HI_NOTIFY
+}
+
+enum HiecmRequestStatus {
+  /// ABDM answered 202; its outcome comes on a callback.
+  ACCEPTED
+  /// ABDM refused at once (4xx/5xx); nothing is pending.
+  REFUSED
+  /// The callback came and reported success.
+  ANSWERED
+  /// The callback came and reported an error.
+  FAILED
+  /// Accepted, then no callback within the window we wait.
+  NO_ANSWER
+}
+
+/// One outbound M2 call and its callback, matched by REQUEST-ID. Metadata only: no tokens or record content.
+model HiecmRequest {
+  id             String             @id @default(uuid()) @db.Uuid
+  requestId      String             @unique
+  operation      HiecmOperation
+  tenantId       String             @db.Uuid
+  facilityId     String             @db.Uuid
+  hipId          String
+  patientId      String?            @db.Uuid
+  careContextIds String[]           @db.Uuid
+  linkTokenId    String?            @db.Uuid
+  status         HiecmRequestStatus
+  httpStatus     Int?
+  errorCode      String?
+  errorMessage   String?
+  sentAt         DateTime
+  answeredAt     DateTime?
+
+  @@index([tenantId, patientId, sentAt])
+  @@index([status, sentAt])
+}
+
+enum LinkTokenStatus {
+  REQUESTED
+  ACTIVE
+  FAILED
+  /// ABDM refused it later (invalid, or issued for another address); a new one is needed.
+  REVOKED
+}
+
+/// ABDM's link token for one patient's ABHA address at one HIP. Reused while valid; stored encrypted.
+model LinkToken {
+  id           String          @id @default(uuid()) @db.Uuid
+  tenantId     String          @db.Uuid
+  facilityId   String          @db.Uuid
+  hipId        String
+  patientId    String          @db.Uuid
+  abhaAddress  String
+  status       LinkTokenStatus
+  tokenEnc     String?
+  requestedAt  DateTime
+  issuedAt     DateTime?
+  expiresAt    DateTime?
+  errorCode    String?
+  errorMessage String?
+
+  @@index([patientId, hipId, status])
+}
+
+// ---- M2 step 10: discovery and user-initiated linking ----
+
+enum InboundKind {
+  DISCOVER
+  LINK_INIT
+  LINK_CONFIRM
+  CONSENT_NOTIFY
+  HI_REQUEST
+}
+
+enum InboundStatus {
+  /// Stored and acknowledged; the answer has not been sent yet.
+  RECEIVED
+  /// Our on-* answer was accepted by ABDM.
+  ANSWERED
+  /// ABDM refused our answer, or it could not be sent.
+  ANSWER_FAILED
+}
+
+/// A request ABDM sent us (discover, link init, link confirm). The whole body is kept encrypted, because the
+/// payloads are not fully published; header names (never values) are kept to learn their shape.
+model InboundRequest {
+  id             String        @id @default(uuid()) @db.Uuid
+  requestId      String        @unique
+  kind           InboundKind
+  tenantId       String        @db.Uuid
+  facilityId     String        @db.Uuid
+  hipId          String
+  transactionId  String?
+  payloadEnc     String
+  headerNames    String[]
+  status         InboundStatus @default(RECEIVED)
+  /// What we answered: MATCHED, NO_MATCH, OTP_SENT, LINKED, or the reason it was refused.
+  outcome        String?
+  patientId      String?       @db.Uuid
+  careContextIds String[]      @db.Uuid
+  answerError    String?
+  receivedAt     DateTime
+  answeredAt     DateTime?
+
+  @@index([tenantId, facilityId, receivedAt])
+  @@index([transactionId])
+}
+
+enum LinkSessionStatus {
+  OTP_SENT
+  CONFIRMED
+  FAILED
+  EXPIRED
+}
+
+/// A patient linking visits from their PHR app: the OTP we sent and its outcome. The OTP is stored hashed.
+model LinkSession {
+  id             String            @id @default(uuid()) @db.Uuid
+  tenantId       String            @db.Uuid
+  facilityId     String            @db.Uuid
+  hipId          String
+  patientId      String            @db.Uuid
+  transactionId  String
+  abhaAddress    String
+  careContextIds String[]          @db.Uuid
+  /// link.referenceNumber in our on-init; ABDM sends it back as confirmation.linkRefNumber.
+  linkRefNumber  String            @unique
+  otpHash        String
+  otpExpiresAt   DateTime
+  attempts       Int               @default(0)
+  status         LinkSessionStatus @default(OTP_SENT)
+  createdAt      DateTime          @default(now())
+  confirmedAt    DateTime?
+
+  @@index([patientId, status])
+}
+
+// ---- M2 step 11: consent and encrypted data transfer ----
+
+enum ConsentStatus {
+  GRANTED
+  REVOKED
+  EXPIRED
+  DENIED
+}
+
+/// What we could establish about the consent artefact's signature. NHA publishes no key or method to verify it,
+/// so this is UNVERIFIED until that is confirmed; it is never shown as verified.
+enum ConsentSignature {
+  UNVERIFIED
+}
+
+/// A consent artefact ABDM sent for one of our patients. The whole consentDetail is kept (encrypted), because the
+/// transfer is checked against it. A revoked or expired consent never returns to granted.
+model Consent {
+  id              String           @id @default(uuid()) @db.Uuid
+  /// The artefact's own id (consentId).
+  artefactId      String           @unique
+  tenantId        String           @db.Uuid
+  facilityId      String           @db.Uuid
+  hipId           String
+  patientId       String           @db.Uuid
+  status          ConsentStatus
+  signature       ConsentSignature @default(UNVERIFIED)
+  detailEnc       String
+  signatureEnc    String?
+  hiuId           String
+  hiuName         String
+  purposeCode     String
+  purposeText     String
+  hiTypes         String[]
+  accessMode      String
+  /// The records' own date range the consent covers.
+  rangeFrom       DateTime
+  rangeTo         DateTime
+  /// When the consent ends: no data may be sent after this.
+  expiresAt       DateTime
+  careContextRefs String[]
+  receivedAt      DateTime
+  statusChangedAt DateTime
+  createdAt       DateTime         @default(now())
+
+  transfers DataTransfer[]
+
+  @@index([tenantId, patientId, receivedAt])
+}
+
+enum TransferStatus {
+  /// Request accepted; records not yet sent.
+  ACKNOWLEDGED
+  /// Every page was accepted by the HIU (HTTP 202) and ABDM was told.
+  TRANSFERRED
+  /// Stopped: the consent was revoked or ended, or the HIU refused a page.
+  FAILED
+  /// The request was refused before anything was prepared.
+  REFUSED
+}
+
+/// One health-information request from an HIU under a consent, and what was sent for it.
+model DataTransfer {
+  id              String         @id @default(uuid()) @db.Uuid
+  consentId       String         @db.Uuid
+  tenantId        String         @db.Uuid
+  facilityId      String         @db.Uuid
+  hipId           String
+  patientId       String         @db.Uuid
+  transactionId   String
+  status          TransferStatus
+  /// The request's own date range, which must lie inside the consent's.
+  rangeFrom       DateTime
+  rangeTo         DateTime
+  dataPushHost    String
+  careContextRefs String[]
+  /// Documents sent: id, hiType, version. No content.
+  sent            Json
+  pageCount       Int            @default(0)
+  pagesSent       Int            @default(0)
+  /// Times the transfer job has run; a transfer that keeps failing is stopped, not retried forever.
+  attempts        Int            @default(0)
+  reason          String?
+  requestedAt     DateTime
+  completedAt     DateTime?
+
+  consent Consent @relation(fields: [consentId], references: [id])
+
+  @@unique([hipId, transactionId])
+  @@index([consentId])
 }

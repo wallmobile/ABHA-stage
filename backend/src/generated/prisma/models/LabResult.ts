@@ -39,6 +39,7 @@ export type LabResultMinAggregateOutputType = {
   supersededAt: Date | null
   amendmentReason: string | null
   createdAt: Date | null
+  conclusion: string | null
 }
 
 export type LabResultMaxAggregateOutputType = {
@@ -56,6 +57,7 @@ export type LabResultMaxAggregateOutputType = {
   supersededAt: Date | null
   amendmentReason: string | null
   createdAt: Date | null
+  conclusion: string | null
 }
 
 export type LabResultCountAggregateOutputType = {
@@ -73,6 +75,7 @@ export type LabResultCountAggregateOutputType = {
   supersededAt: number
   amendmentReason: number
   createdAt: number
+  conclusion: number
   _all: number
 }
 
@@ -92,6 +95,7 @@ export type LabResultMinAggregateInputType = {
   supersededAt?: true
   amendmentReason?: true
   createdAt?: true
+  conclusion?: true
 }
 
 export type LabResultMaxAggregateInputType = {
@@ -109,6 +113,7 @@ export type LabResultMaxAggregateInputType = {
   supersededAt?: true
   amendmentReason?: true
   createdAt?: true
+  conclusion?: true
 }
 
 export type LabResultCountAggregateInputType = {
@@ -126,6 +131,7 @@ export type LabResultCountAggregateInputType = {
   supersededAt?: true
   amendmentReason?: true
   createdAt?: true
+  conclusion?: true
   _all?: true
 }
 
@@ -216,6 +222,7 @@ export type LabResultGroupByOutputType = {
   supersededAt: Date | null
   amendmentReason: string | null
   createdAt: Date
+  conclusion: string | null
   _count: LabResultCountAggregateOutputType | null
   _min: LabResultMinAggregateOutputType | null
   _max: LabResultMaxAggregateOutputType | null
@@ -254,7 +261,9 @@ export type LabResultWhereInput = {
   supersededAt?: Prisma.DateTimeNullableFilter<"LabResult"> | Date | string | null
   amendmentReason?: Prisma.StringNullableFilter<"LabResult"> | string | null
   createdAt?: Prisma.DateTimeFilter<"LabResult"> | Date | string
+  conclusion?: Prisma.StringNullableFilter<"LabResult"> | string | null
   labOrder?: Prisma.XOR<Prisma.LabOrderScalarRelationFilter, Prisma.LabOrderWhereInput>
+  components?: Prisma.LabResultComponentListRelationFilter
 }
 
 export type LabResultOrderByWithRelationInput = {
@@ -272,7 +281,9 @@ export type LabResultOrderByWithRelationInput = {
   supersededAt?: Prisma.SortOrderInput | Prisma.SortOrder
   amendmentReason?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  conclusion?: Prisma.SortOrderInput | Prisma.SortOrder
   labOrder?: Prisma.LabOrderOrderByWithRelationInput
+  components?: Prisma.LabResultComponentOrderByRelationAggregateInput
 }
 
 export type LabResultWhereUniqueInput = Prisma.AtLeast<{
@@ -293,7 +304,9 @@ export type LabResultWhereUniqueInput = Prisma.AtLeast<{
   supersededAt?: Prisma.DateTimeNullableFilter<"LabResult"> | Date | string | null
   amendmentReason?: Prisma.StringNullableFilter<"LabResult"> | string | null
   createdAt?: Prisma.DateTimeFilter<"LabResult"> | Date | string
+  conclusion?: Prisma.StringNullableFilter<"LabResult"> | string | null
   labOrder?: Prisma.XOR<Prisma.LabOrderScalarRelationFilter, Prisma.LabOrderWhereInput>
+  components?: Prisma.LabResultComponentListRelationFilter
 }, "id" | "supersedesId">
 
 export type LabResultOrderByWithAggregationInput = {
@@ -311,6 +324,7 @@ export type LabResultOrderByWithAggregationInput = {
   supersededAt?: Prisma.SortOrderInput | Prisma.SortOrder
   amendmentReason?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  conclusion?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.LabResultCountOrderByAggregateInput
   _max?: Prisma.LabResultMaxOrderByAggregateInput
   _min?: Prisma.LabResultMinOrderByAggregateInput
@@ -334,6 +348,7 @@ export type LabResultScalarWhereWithAggregatesInput = {
   supersededAt?: Prisma.DateTimeNullableWithAggregatesFilter<"LabResult"> | Date | string | null
   amendmentReason?: Prisma.StringNullableWithAggregatesFilter<"LabResult"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"LabResult"> | Date | string
+  conclusion?: Prisma.StringNullableWithAggregatesFilter<"LabResult"> | string | null
 }
 
 export type LabResultCreateInput = {
@@ -350,7 +365,9 @@ export type LabResultCreateInput = {
   supersededAt?: Date | string | null
   amendmentReason?: string | null
   createdAt?: Date | string
+  conclusion?: string | null
   labOrder: Prisma.LabOrderCreateNestedOneWithoutResultsInput
+  components?: Prisma.LabResultComponentCreateNestedManyWithoutLabResultInput
 }
 
 export type LabResultUncheckedCreateInput = {
@@ -368,6 +385,8 @@ export type LabResultUncheckedCreateInput = {
   supersededAt?: Date | string | null
   amendmentReason?: string | null
   createdAt?: Date | string
+  conclusion?: string | null
+  components?: Prisma.LabResultComponentUncheckedCreateNestedManyWithoutLabResultInput
 }
 
 export type LabResultUpdateInput = {
@@ -384,7 +403,9 @@ export type LabResultUpdateInput = {
   supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  conclusion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   labOrder?: Prisma.LabOrderUpdateOneRequiredWithoutResultsNestedInput
+  components?: Prisma.LabResultComponentUpdateManyWithoutLabResultNestedInput
 }
 
 export type LabResultUncheckedUpdateInput = {
@@ -402,6 +423,8 @@ export type LabResultUncheckedUpdateInput = {
   supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  conclusion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  components?: Prisma.LabResultComponentUncheckedUpdateManyWithoutLabResultNestedInput
 }
 
 export type LabResultCreateManyInput = {
@@ -419,6 +442,7 @@ export type LabResultCreateManyInput = {
   supersededAt?: Date | string | null
   amendmentReason?: string | null
   createdAt?: Date | string
+  conclusion?: string | null
 }
 
 export type LabResultUpdateManyMutationInput = {
@@ -435,6 +459,7 @@ export type LabResultUpdateManyMutationInput = {
   supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  conclusion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type LabResultUncheckedUpdateManyInput = {
@@ -452,6 +477,7 @@ export type LabResultUncheckedUpdateManyInput = {
   supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  conclusion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type LabResultListRelationFilter = {
@@ -479,6 +505,7 @@ export type LabResultCountOrderByAggregateInput = {
   supersededAt?: Prisma.SortOrder
   amendmentReason?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  conclusion?: Prisma.SortOrder
 }
 
 export type LabResultMaxOrderByAggregateInput = {
@@ -496,6 +523,7 @@ export type LabResultMaxOrderByAggregateInput = {
   supersededAt?: Prisma.SortOrder
   amendmentReason?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  conclusion?: Prisma.SortOrder
 }
 
 export type LabResultMinOrderByAggregateInput = {
@@ -513,6 +541,12 @@ export type LabResultMinOrderByAggregateInput = {
   supersededAt?: Prisma.SortOrder
   amendmentReason?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  conclusion?: Prisma.SortOrder
+}
+
+export type LabResultScalarRelationFilter = {
+  is?: Prisma.LabResultWhereInput
+  isNot?: Prisma.LabResultWhereInput
 }
 
 export type LabResultCreateNestedManyWithoutLabOrderInput = {
@@ -557,6 +591,20 @@ export type LabResultUncheckedUpdateManyWithoutLabOrderNestedInput = {
   deleteMany?: Prisma.LabResultScalarWhereInput | Prisma.LabResultScalarWhereInput[]
 }
 
+export type LabResultCreateNestedOneWithoutComponentsInput = {
+  create?: Prisma.XOR<Prisma.LabResultCreateWithoutComponentsInput, Prisma.LabResultUncheckedCreateWithoutComponentsInput>
+  connectOrCreate?: Prisma.LabResultCreateOrConnectWithoutComponentsInput
+  connect?: Prisma.LabResultWhereUniqueInput
+}
+
+export type LabResultUpdateOneRequiredWithoutComponentsNestedInput = {
+  create?: Prisma.XOR<Prisma.LabResultCreateWithoutComponentsInput, Prisma.LabResultUncheckedCreateWithoutComponentsInput>
+  connectOrCreate?: Prisma.LabResultCreateOrConnectWithoutComponentsInput
+  upsert?: Prisma.LabResultUpsertWithoutComponentsInput
+  connect?: Prisma.LabResultWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.LabResultUpdateToOneWithWhereWithoutComponentsInput, Prisma.LabResultUpdateWithoutComponentsInput>, Prisma.LabResultUncheckedUpdateWithoutComponentsInput>
+}
+
 export type LabResultCreateWithoutLabOrderInput = {
   id?: string
   tenantId: string
@@ -571,6 +619,8 @@ export type LabResultCreateWithoutLabOrderInput = {
   supersededAt?: Date | string | null
   amendmentReason?: string | null
   createdAt?: Date | string
+  conclusion?: string | null
+  components?: Prisma.LabResultComponentCreateNestedManyWithoutLabResultInput
 }
 
 export type LabResultUncheckedCreateWithoutLabOrderInput = {
@@ -587,6 +637,8 @@ export type LabResultUncheckedCreateWithoutLabOrderInput = {
   supersededAt?: Date | string | null
   amendmentReason?: string | null
   createdAt?: Date | string
+  conclusion?: string | null
+  components?: Prisma.LabResultComponentUncheckedCreateNestedManyWithoutLabResultInput
 }
 
 export type LabResultCreateOrConnectWithoutLabOrderInput = {
@@ -633,6 +685,95 @@ export type LabResultScalarWhereInput = {
   supersededAt?: Prisma.DateTimeNullableFilter<"LabResult"> | Date | string | null
   amendmentReason?: Prisma.StringNullableFilter<"LabResult"> | string | null
   createdAt?: Prisma.DateTimeFilter<"LabResult"> | Date | string
+  conclusion?: Prisma.StringNullableFilter<"LabResult"> | string | null
+}
+
+export type LabResultCreateWithoutComponentsInput = {
+  id?: string
+  tenantId: string
+  value: string
+  unit?: string | null
+  referenceRange?: string | null
+  flag?: string | null
+  enteredById: string
+  approvedById?: string | null
+  approvedAt?: Date | string | null
+  supersedesId?: string | null
+  supersededAt?: Date | string | null
+  amendmentReason?: string | null
+  createdAt?: Date | string
+  conclusion?: string | null
+  labOrder: Prisma.LabOrderCreateNestedOneWithoutResultsInput
+}
+
+export type LabResultUncheckedCreateWithoutComponentsInput = {
+  id?: string
+  tenantId: string
+  labOrderId: string
+  value: string
+  unit?: string | null
+  referenceRange?: string | null
+  flag?: string | null
+  enteredById: string
+  approvedById?: string | null
+  approvedAt?: Date | string | null
+  supersedesId?: string | null
+  supersededAt?: Date | string | null
+  amendmentReason?: string | null
+  createdAt?: Date | string
+  conclusion?: string | null
+}
+
+export type LabResultCreateOrConnectWithoutComponentsInput = {
+  where: Prisma.LabResultWhereUniqueInput
+  create: Prisma.XOR<Prisma.LabResultCreateWithoutComponentsInput, Prisma.LabResultUncheckedCreateWithoutComponentsInput>
+}
+
+export type LabResultUpsertWithoutComponentsInput = {
+  update: Prisma.XOR<Prisma.LabResultUpdateWithoutComponentsInput, Prisma.LabResultUncheckedUpdateWithoutComponentsInput>
+  create: Prisma.XOR<Prisma.LabResultCreateWithoutComponentsInput, Prisma.LabResultUncheckedCreateWithoutComponentsInput>
+  where?: Prisma.LabResultWhereInput
+}
+
+export type LabResultUpdateToOneWithWhereWithoutComponentsInput = {
+  where?: Prisma.LabResultWhereInput
+  data: Prisma.XOR<Prisma.LabResultUpdateWithoutComponentsInput, Prisma.LabResultUncheckedUpdateWithoutComponentsInput>
+}
+
+export type LabResultUpdateWithoutComponentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tenantId?: Prisma.StringFieldUpdateOperationsInput | string
+  value?: Prisma.StringFieldUpdateOperationsInput | string
+  unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referenceRange?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  flag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  enteredById?: Prisma.StringFieldUpdateOperationsInput | string
+  approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  supersedesId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  conclusion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  labOrder?: Prisma.LabOrderUpdateOneRequiredWithoutResultsNestedInput
+}
+
+export type LabResultUncheckedUpdateWithoutComponentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tenantId?: Prisma.StringFieldUpdateOperationsInput | string
+  labOrderId?: Prisma.StringFieldUpdateOperationsInput | string
+  value?: Prisma.StringFieldUpdateOperationsInput | string
+  unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referenceRange?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  flag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  enteredById?: Prisma.StringFieldUpdateOperationsInput | string
+  approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  supersedesId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  conclusion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type LabResultCreateManyLabOrderInput = {
@@ -649,6 +790,7 @@ export type LabResultCreateManyLabOrderInput = {
   supersededAt?: Date | string | null
   amendmentReason?: string | null
   createdAt?: Date | string
+  conclusion?: string | null
 }
 
 export type LabResultUpdateWithoutLabOrderInput = {
@@ -665,6 +807,8 @@ export type LabResultUpdateWithoutLabOrderInput = {
   supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  conclusion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  components?: Prisma.LabResultComponentUpdateManyWithoutLabResultNestedInput
 }
 
 export type LabResultUncheckedUpdateWithoutLabOrderInput = {
@@ -681,6 +825,8 @@ export type LabResultUncheckedUpdateWithoutLabOrderInput = {
   supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  conclusion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  components?: Prisma.LabResultComponentUncheckedUpdateManyWithoutLabResultNestedInput
 }
 
 export type LabResultUncheckedUpdateManyWithoutLabOrderInput = {
@@ -697,8 +843,38 @@ export type LabResultUncheckedUpdateManyWithoutLabOrderInput = {
   supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  conclusion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
+
+/**
+ * Count Type LabResultCountOutputType
+ */
+
+export type LabResultCountOutputType = {
+  components: number
+}
+
+export type LabResultCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  components?: boolean | LabResultCountOutputTypeCountComponentsArgs
+}
+
+/**
+ * LabResultCountOutputType without action
+ */
+export type LabResultCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the LabResultCountOutputType
+   */
+  select?: Prisma.LabResultCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * LabResultCountOutputType without action
+ */
+export type LabResultCountOutputTypeCountComponentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.LabResultComponentWhereInput
+}
 
 
 export type LabResultSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -716,7 +892,10 @@ export type LabResultSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   supersededAt?: boolean
   amendmentReason?: boolean
   createdAt?: boolean
+  conclusion?: boolean
   labOrder?: boolean | Prisma.LabOrderDefaultArgs<ExtArgs>
+  components?: boolean | Prisma.LabResult$componentsArgs<ExtArgs>
+  _count?: boolean | Prisma.LabResultCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["labResult"]>
 
 export type LabResultSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -734,6 +913,7 @@ export type LabResultSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   supersededAt?: boolean
   amendmentReason?: boolean
   createdAt?: boolean
+  conclusion?: boolean
   labOrder?: boolean | Prisma.LabOrderDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["labResult"]>
 
@@ -752,6 +932,7 @@ export type LabResultSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   supersededAt?: boolean
   amendmentReason?: boolean
   createdAt?: boolean
+  conclusion?: boolean
   labOrder?: boolean | Prisma.LabOrderDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["labResult"]>
 
@@ -770,11 +951,14 @@ export type LabResultSelectScalar = {
   supersededAt?: boolean
   amendmentReason?: boolean
   createdAt?: boolean
+  conclusion?: boolean
 }
 
-export type LabResultOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tenantId" | "labOrderId" | "value" | "unit" | "referenceRange" | "flag" | "enteredById" | "approvedById" | "approvedAt" | "supersedesId" | "supersededAt" | "amendmentReason" | "createdAt", ExtArgs["result"]["labResult"]>
+export type LabResultOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tenantId" | "labOrderId" | "value" | "unit" | "referenceRange" | "flag" | "enteredById" | "approvedById" | "approvedAt" | "supersedesId" | "supersededAt" | "amendmentReason" | "createdAt" | "conclusion", ExtArgs["result"]["labResult"]>
 export type LabResultInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   labOrder?: boolean | Prisma.LabOrderDefaultArgs<ExtArgs>
+  components?: boolean | Prisma.LabResult$componentsArgs<ExtArgs>
+  _count?: boolean | Prisma.LabResultCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type LabResultIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   labOrder?: boolean | Prisma.LabOrderDefaultArgs<ExtArgs>
@@ -787,6 +971,7 @@ export type $LabResultPayload<ExtArgs extends runtime.Types.Extensions.InternalA
   name: "LabResult"
   objects: {
     labOrder: Prisma.$LabOrderPayload<ExtArgs>
+    components: Prisma.$LabResultComponentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -803,6 +988,10 @@ export type $LabResultPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     supersededAt: Date | null
     amendmentReason: string | null
     createdAt: Date
+    /**
+     * Narrative report or impression (imaging, histopathology); also allowed with a value or components.
+     */
+    conclusion: string | null
   }, ExtArgs["result"]["labResult"]>
   composites: {}
 }
@@ -1198,6 +1387,7 @@ readonly fields: LabResultFieldRefs;
 export interface Prisma__LabResultClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   labOrder<T extends Prisma.LabOrderDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.LabOrderDefaultArgs<ExtArgs>>): Prisma.Prisma__LabOrderClient<runtime.Types.Result.GetResult<Prisma.$LabOrderPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  components<T extends Prisma.LabResult$componentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.LabResult$componentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LabResultComponentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1241,6 +1431,7 @@ export interface LabResultFieldRefs {
   readonly supersededAt: Prisma.FieldRef<"LabResult", 'DateTime'>
   readonly amendmentReason: Prisma.FieldRef<"LabResult", 'String'>
   readonly createdAt: Prisma.FieldRef<"LabResult", 'DateTime'>
+  readonly conclusion: Prisma.FieldRef<"LabResult", 'String'>
 }
     
 
@@ -1639,6 +1830,30 @@ export type LabResultDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Int
    * Limit how many LabResults to delete.
    */
   limit?: number
+}
+
+/**
+ * LabResult.components
+ */
+export type LabResult$componentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the LabResultComponent
+   */
+  select?: Prisma.LabResultComponentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the LabResultComponent
+   */
+  omit?: Prisma.LabResultComponentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LabResultComponentInclude<ExtArgs> | null
+  where?: Prisma.LabResultComponentWhereInput
+  orderBy?: Prisma.LabResultComponentOrderByWithRelationInput | Prisma.LabResultComponentOrderByWithRelationInput[]
+  cursor?: Prisma.LabResultComponentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.LabResultComponentScalarFieldEnum | Prisma.LabResultComponentScalarFieldEnum[]
 }
 
 /**

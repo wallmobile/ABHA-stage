@@ -130,6 +130,51 @@ describe('BFF proxy', () => {
     expect('X-Forwarded-For' in upstream.mock.calls[0]![1].headers).toBe(false);
   });
 
+  it('passes binary files through byte for byte, with their file name', async () => {
+    const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0xe2, 0x00, 0xff, 0x80]);
+    upstream.mockResolvedValueOnce(
+      new Response(bytes, { status: 200, headers: { 'content-type': 'application/pdf', 'content-disposition': 'inline; filename="rx.pdf"' } }),
+    );
+    const res = await call('GET', 'prescriptions/00000000-0000-0000-0000-000000000000/pdf');
+    expect(res.headers.get('content-type')).toBe('application/pdf');
+    expect(res.headers.get('content-disposition')).toBe('inline; filename="rx.pdf"');
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(bytes);
+  });
+
+  it('forwards file uploads as multipart bytes with their boundary, and anything else as JSON', async () => {
+    const form = new FormData();
+    form.append('file', new Blob([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x00, 0xff])], { type: 'application/pdf' }), 'r.pdf');
+    form.append('title', 'CBC report');
+    const multipart = new Request('http://x', { method: 'POST', body: form });
+    const type = multipart.headers.get('content-type')!;
+    const sent = new Uint8Array(await multipart.arrayBuffer());
+    upstream.mockImplementation(async () => new Response('{}', { status: 201 }));
+    await POST(
+      new NextRequest('http://web.test/api/bff/lab-orders/x/attachments', {
+        method: 'POST', headers: { 'x-hms-client': 'admin-web', 'content-type': type }, body: sent,
+      }),
+      { params: Promise.resolve({ path: ['lab-orders', 'x', 'attachments'] }) },
+    );
+    const [, init] = upstream.mock.calls[0]!;
+    expect(init.headers['Content-Type']).toBe(type);
+    expect(new Uint8Array(init.body as ArrayBuffer)).toEqual(sent);
+
+    await call('POST', 'patients', { 'x-hms-client': 'admin-web', 'content-type': 'text/plain' }, '{"a":1}');
+    expect(upstream.mock.calls[1]![1].headers['Content-Type']).toBe('application/json');
+  });
+
+  it('keeps the protective headers the API sets on served files', async () => {
+    upstream.mockResolvedValueOnce(
+      new Response(new Uint8Array([0x89, 0x50]), {
+        status: 200,
+        headers: { 'content-type': 'image/png', 'x-content-type-options': 'nosniff', 'content-security-policy': 'sandbox' },
+      }),
+    );
+    const res = await call('GET', 'attachments/00000000-0000-0000-0000-000000000000');
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(res.headers.get('content-security-policy')).toBe('sandbox');
+  });
+
   it('passes API error bodies and statuses through unchanged', async () => {
     upstream.mockResolvedValueOnce(new Response(JSON.stringify({ message: 'Not found' }), { status: 404 }));
     const res = await call('GET', 'patients/00000000-0000-0000-0000-000000000000');

@@ -6,6 +6,7 @@ import { requireFacility } from '../common/facility-scope';
 import { isUnique, notFound, tenantOf } from '../common/http';
 import type { AbhaSession, Prisma } from '../generated/prisma/client';
 import { normalizeName } from '../patients/uhid';
+import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AbdmClient, isAddressMethod, type CallContext, type LoginMethod } from './client/abdm-client';
 import { AbdmException } from './client/errors';
@@ -53,6 +54,7 @@ export class AbhaService {
     private readonly crypto: FieldCrypto,
     private readonly settings: AbdmSettings,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly jobs: JobsService,
   ) {}
 
   private now() {
@@ -426,6 +428,8 @@ export class AbhaService {
         if (profile.abhaAddress) await this.setAddress(tx, tenantId, patientId, profile.abhaAddress, true, s.environment);
         const claimed = await tx.abhaSession.updateMany({ where: { id: s.id, OR: [{ patientId: null }, { patientId }] }, data: { patientId } });
         if (claimed.count !== 1) throw conflict('SESSION_USED', 'This verification was already used for another patient');
+        // Visits that already have records can now be linked with ABDM.
+        await this.jobs.enqueue('abdm.link-patient', { patientId }, { tx });
       });
     } catch (e) {
       if (isUnique(e)) throw conflict('ABHA_IN_USE', 'This ABHA number or address is already linked to another patient');

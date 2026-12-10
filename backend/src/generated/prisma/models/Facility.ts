@@ -226,6 +226,7 @@ export type FacilityWhereInput = {
   assignments?: Prisma.UserFacilityAssignmentListRelationFilter
   schedules?: Prisma.DoctorScheduleListRelationFilter
   appointments?: Prisma.AppointmentListRelationFilter
+  departments?: Prisma.DepartmentListRelationFilter
 }
 
 export type FacilityOrderByWithRelationInput = {
@@ -243,6 +244,7 @@ export type FacilityOrderByWithRelationInput = {
   assignments?: Prisma.UserFacilityAssignmentOrderByRelationAggregateInput
   schedules?: Prisma.DoctorScheduleOrderByRelationAggregateInput
   appointments?: Prisma.AppointmentOrderByRelationAggregateInput
+  departments?: Prisma.DepartmentOrderByRelationAggregateInput
 }
 
 export type FacilityWhereUniqueInput = Prisma.AtLeast<{
@@ -264,6 +266,7 @@ export type FacilityWhereUniqueInput = Prisma.AtLeast<{
   assignments?: Prisma.UserFacilityAssignmentListRelationFilter
   schedules?: Prisma.DoctorScheduleListRelationFilter
   appointments?: Prisma.AppointmentListRelationFilter
+  departments?: Prisma.DepartmentListRelationFilter
 }, "id" | "tenantId_code">
 
 export type FacilityOrderByWithAggregationInput = {
@@ -312,6 +315,7 @@ export type FacilityCreateInput = {
   assignments?: Prisma.UserFacilityAssignmentCreateNestedManyWithoutFacilityInput
   schedules?: Prisma.DoctorScheduleCreateNestedManyWithoutFacilityInput
   appointments?: Prisma.AppointmentCreateNestedManyWithoutFacilityInput
+  departments?: Prisma.DepartmentCreateNestedManyWithoutFacilityInput
 }
 
 export type FacilityUncheckedCreateInput = {
@@ -328,6 +332,7 @@ export type FacilityUncheckedCreateInput = {
   assignments?: Prisma.UserFacilityAssignmentUncheckedCreateNestedManyWithoutFacilityInput
   schedules?: Prisma.DoctorScheduleUncheckedCreateNestedManyWithoutFacilityInput
   appointments?: Prisma.AppointmentUncheckedCreateNestedManyWithoutFacilityInput
+  departments?: Prisma.DepartmentUncheckedCreateNestedManyWithoutFacilityInput
 }
 
 export type FacilityUpdateInput = {
@@ -344,6 +349,7 @@ export type FacilityUpdateInput = {
   assignments?: Prisma.UserFacilityAssignmentUpdateManyWithoutFacilityNestedInput
   schedules?: Prisma.DoctorScheduleUpdateManyWithoutFacilityNestedInput
   appointments?: Prisma.AppointmentUpdateManyWithoutFacilityNestedInput
+  departments?: Prisma.DepartmentUpdateManyWithoutFacilityNestedInput
 }
 
 export type FacilityUncheckedUpdateInput = {
@@ -360,6 +366,7 @@ export type FacilityUncheckedUpdateInput = {
   assignments?: Prisma.UserFacilityAssignmentUncheckedUpdateManyWithoutFacilityNestedInput
   schedules?: Prisma.DoctorScheduleUncheckedUpdateManyWithoutFacilityNestedInput
   appointments?: Prisma.AppointmentUncheckedUpdateManyWithoutFacilityNestedInput
+  departments?: Prisma.DepartmentUncheckedUpdateManyWithoutFacilityNestedInput
 }
 
 export type FacilityCreateManyInput = {
@@ -547,6 +554,20 @@ export type FacilityUpdateOneRequiredWithoutAppointmentsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.FacilityUpdateToOneWithWhereWithoutAppointmentsInput, Prisma.FacilityUpdateWithoutAppointmentsInput>, Prisma.FacilityUncheckedUpdateWithoutAppointmentsInput>
 }
 
+export type FacilityCreateNestedOneWithoutDepartmentsInput = {
+  create?: Prisma.XOR<Prisma.FacilityCreateWithoutDepartmentsInput, Prisma.FacilityUncheckedCreateWithoutDepartmentsInput>
+  connectOrCreate?: Prisma.FacilityCreateOrConnectWithoutDepartmentsInput
+  connect?: Prisma.FacilityWhereUniqueInput
+}
+
+export type FacilityUpdateOneRequiredWithoutDepartmentsNestedInput = {
+  create?: Prisma.XOR<Prisma.FacilityCreateWithoutDepartmentsInput, Prisma.FacilityUncheckedCreateWithoutDepartmentsInput>
+  connectOrCreate?: Prisma.FacilityCreateOrConnectWithoutDepartmentsInput
+  upsert?: Prisma.FacilityUpsertWithoutDepartmentsInput
+  connect?: Prisma.FacilityWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.FacilityUpdateToOneWithWhereWithoutDepartmentsInput, Prisma.FacilityUpdateWithoutDepartmentsInput>, Prisma.FacilityUncheckedUpdateWithoutDepartmentsInput>
+}
+
 export type FacilityCreateWithoutTenantInput = {
   id?: string
   name: string
@@ -560,6 +581,7 @@ export type FacilityCreateWithoutTenantInput = {
   assignments?: Prisma.UserFacilityAssignmentCreateNestedManyWithoutFacilityInput
   schedules?: Prisma.DoctorScheduleCreateNestedManyWithoutFacilityInput
   appointments?: Prisma.AppointmentCreateNestedManyWithoutFacilityInput
+  departments?: Prisma.DepartmentCreateNestedManyWithoutFacilityInput
 }
 
 export type FacilityUncheckedCreateWithoutTenantInput = {
@@ -575,6 +597,7 @@ export type FacilityUncheckedCreateWithoutTenantInput = {
   assignments?: Prisma.UserFacilityAssignmentUncheckedCreateNestedManyWithoutFacilityInput
   schedules?: Prisma.DoctorScheduleUncheckedCreateNestedManyWithoutFacilityInput
   appointments?: Prisma.AppointmentUncheckedCreateNestedManyWithoutFacilityInput
+  departments?: Prisma.DepartmentUncheckedCreateNestedManyWithoutFacilityInput
 }
 
 export type FacilityCreateOrConnectWithoutTenantInput = {
@@ -632,6 +655,7 @@ export type FacilityCreateWithoutAssignmentsInput = {
   tenant: Prisma.TenantCreateNestedOneWithoutFacilitiesInput
   schedules?: Prisma.DoctorScheduleCreateNestedManyWithoutFacilityInput
   appointments?: Prisma.AppointmentCreateNestedManyWithoutFacilityInput
+  departments?: Prisma.DepartmentCreateNestedManyWithoutFacilityInput
 }
 
 export type FacilityUncheckedCreateWithoutAssignmentsInput = {
@@ -647,6 +671,7 @@ export type FacilityUncheckedCreateWithoutAssignmentsInput = {
   deletedAt?: Date | string | null
   schedules?: Prisma.DoctorScheduleUncheckedCreateNestedManyWithoutFacilityInput
   appointments?: Prisma.AppointmentUncheckedCreateNestedManyWithoutFacilityInput
+  departments?: Prisma.DepartmentUncheckedCreateNestedManyWithoutFacilityInput
 }
 
 export type FacilityCreateOrConnectWithoutAssignmentsInput = {
@@ -678,6 +703,7 @@ export type FacilityUpdateWithoutAssignmentsInput = {
   tenant?: Prisma.TenantUpdateOneRequiredWithoutFacilitiesNestedInput
   schedules?: Prisma.DoctorScheduleUpdateManyWithoutFacilityNestedInput
   appointments?: Prisma.AppointmentUpdateManyWithoutFacilityNestedInput
+  departments?: Prisma.DepartmentUpdateManyWithoutFacilityNestedInput
 }
 
 export type FacilityUncheckedUpdateWithoutAssignmentsInput = {
@@ -693,6 +719,7 @@ export type FacilityUncheckedUpdateWithoutAssignmentsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   schedules?: Prisma.DoctorScheduleUncheckedUpdateManyWithoutFacilityNestedInput
   appointments?: Prisma.AppointmentUncheckedUpdateManyWithoutFacilityNestedInput
+  departments?: Prisma.DepartmentUncheckedUpdateManyWithoutFacilityNestedInput
 }
 
 export type FacilityCreateWithoutSchedulesInput = {
@@ -708,6 +735,7 @@ export type FacilityCreateWithoutSchedulesInput = {
   tenant: Prisma.TenantCreateNestedOneWithoutFacilitiesInput
   assignments?: Prisma.UserFacilityAssignmentCreateNestedManyWithoutFacilityInput
   appointments?: Prisma.AppointmentCreateNestedManyWithoutFacilityInput
+  departments?: Prisma.DepartmentCreateNestedManyWithoutFacilityInput
 }
 
 export type FacilityUncheckedCreateWithoutSchedulesInput = {
@@ -723,6 +751,7 @@ export type FacilityUncheckedCreateWithoutSchedulesInput = {
   deletedAt?: Date | string | null
   assignments?: Prisma.UserFacilityAssignmentUncheckedCreateNestedManyWithoutFacilityInput
   appointments?: Prisma.AppointmentUncheckedCreateNestedManyWithoutFacilityInput
+  departments?: Prisma.DepartmentUncheckedCreateNestedManyWithoutFacilityInput
 }
 
 export type FacilityCreateOrConnectWithoutSchedulesInput = {
@@ -754,6 +783,7 @@ export type FacilityUpdateWithoutSchedulesInput = {
   tenant?: Prisma.TenantUpdateOneRequiredWithoutFacilitiesNestedInput
   assignments?: Prisma.UserFacilityAssignmentUpdateManyWithoutFacilityNestedInput
   appointments?: Prisma.AppointmentUpdateManyWithoutFacilityNestedInput
+  departments?: Prisma.DepartmentUpdateManyWithoutFacilityNestedInput
 }
 
 export type FacilityUncheckedUpdateWithoutSchedulesInput = {
@@ -769,6 +799,7 @@ export type FacilityUncheckedUpdateWithoutSchedulesInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   assignments?: Prisma.UserFacilityAssignmentUncheckedUpdateManyWithoutFacilityNestedInput
   appointments?: Prisma.AppointmentUncheckedUpdateManyWithoutFacilityNestedInput
+  departments?: Prisma.DepartmentUncheckedUpdateManyWithoutFacilityNestedInput
 }
 
 export type FacilityCreateWithoutAppointmentsInput = {
@@ -784,6 +815,7 @@ export type FacilityCreateWithoutAppointmentsInput = {
   tenant: Prisma.TenantCreateNestedOneWithoutFacilitiesInput
   assignments?: Prisma.UserFacilityAssignmentCreateNestedManyWithoutFacilityInput
   schedules?: Prisma.DoctorScheduleCreateNestedManyWithoutFacilityInput
+  departments?: Prisma.DepartmentCreateNestedManyWithoutFacilityInput
 }
 
 export type FacilityUncheckedCreateWithoutAppointmentsInput = {
@@ -799,6 +831,7 @@ export type FacilityUncheckedCreateWithoutAppointmentsInput = {
   deletedAt?: Date | string | null
   assignments?: Prisma.UserFacilityAssignmentUncheckedCreateNestedManyWithoutFacilityInput
   schedules?: Prisma.DoctorScheduleUncheckedCreateNestedManyWithoutFacilityInput
+  departments?: Prisma.DepartmentUncheckedCreateNestedManyWithoutFacilityInput
 }
 
 export type FacilityCreateOrConnectWithoutAppointmentsInput = {
@@ -830,6 +863,7 @@ export type FacilityUpdateWithoutAppointmentsInput = {
   tenant?: Prisma.TenantUpdateOneRequiredWithoutFacilitiesNestedInput
   assignments?: Prisma.UserFacilityAssignmentUpdateManyWithoutFacilityNestedInput
   schedules?: Prisma.DoctorScheduleUpdateManyWithoutFacilityNestedInput
+  departments?: Prisma.DepartmentUpdateManyWithoutFacilityNestedInput
 }
 
 export type FacilityUncheckedUpdateWithoutAppointmentsInput = {
@@ -845,6 +879,87 @@ export type FacilityUncheckedUpdateWithoutAppointmentsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   assignments?: Prisma.UserFacilityAssignmentUncheckedUpdateManyWithoutFacilityNestedInput
   schedules?: Prisma.DoctorScheduleUncheckedUpdateManyWithoutFacilityNestedInput
+  departments?: Prisma.DepartmentUncheckedUpdateManyWithoutFacilityNestedInput
+}
+
+export type FacilityCreateWithoutDepartmentsInput = {
+  id?: string
+  name: string
+  code: string
+  address?: string | null
+  timezone?: string
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  tenant: Prisma.TenantCreateNestedOneWithoutFacilitiesInput
+  assignments?: Prisma.UserFacilityAssignmentCreateNestedManyWithoutFacilityInput
+  schedules?: Prisma.DoctorScheduleCreateNestedManyWithoutFacilityInput
+  appointments?: Prisma.AppointmentCreateNestedManyWithoutFacilityInput
+}
+
+export type FacilityUncheckedCreateWithoutDepartmentsInput = {
+  id?: string
+  tenantId: string
+  name: string
+  code: string
+  address?: string | null
+  timezone?: string
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  assignments?: Prisma.UserFacilityAssignmentUncheckedCreateNestedManyWithoutFacilityInput
+  schedules?: Prisma.DoctorScheduleUncheckedCreateNestedManyWithoutFacilityInput
+  appointments?: Prisma.AppointmentUncheckedCreateNestedManyWithoutFacilityInput
+}
+
+export type FacilityCreateOrConnectWithoutDepartmentsInput = {
+  where: Prisma.FacilityWhereUniqueInput
+  create: Prisma.XOR<Prisma.FacilityCreateWithoutDepartmentsInput, Prisma.FacilityUncheckedCreateWithoutDepartmentsInput>
+}
+
+export type FacilityUpsertWithoutDepartmentsInput = {
+  update: Prisma.XOR<Prisma.FacilityUpdateWithoutDepartmentsInput, Prisma.FacilityUncheckedUpdateWithoutDepartmentsInput>
+  create: Prisma.XOR<Prisma.FacilityCreateWithoutDepartmentsInput, Prisma.FacilityUncheckedCreateWithoutDepartmentsInput>
+  where?: Prisma.FacilityWhereInput
+}
+
+export type FacilityUpdateToOneWithWhereWithoutDepartmentsInput = {
+  where?: Prisma.FacilityWhereInput
+  data: Prisma.XOR<Prisma.FacilityUpdateWithoutDepartmentsInput, Prisma.FacilityUncheckedUpdateWithoutDepartmentsInput>
+}
+
+export type FacilityUpdateWithoutDepartmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  timezone?: Prisma.StringFieldUpdateOperationsInput | string
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tenant?: Prisma.TenantUpdateOneRequiredWithoutFacilitiesNestedInput
+  assignments?: Prisma.UserFacilityAssignmentUpdateManyWithoutFacilityNestedInput
+  schedules?: Prisma.DoctorScheduleUpdateManyWithoutFacilityNestedInput
+  appointments?: Prisma.AppointmentUpdateManyWithoutFacilityNestedInput
+}
+
+export type FacilityUncheckedUpdateWithoutDepartmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tenantId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  timezone?: Prisma.StringFieldUpdateOperationsInput | string
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  assignments?: Prisma.UserFacilityAssignmentUncheckedUpdateManyWithoutFacilityNestedInput
+  schedules?: Prisma.DoctorScheduleUncheckedUpdateManyWithoutFacilityNestedInput
+  appointments?: Prisma.AppointmentUncheckedUpdateManyWithoutFacilityNestedInput
 }
 
 export type FacilityCreateManyTenantInput = {
@@ -872,6 +987,7 @@ export type FacilityUpdateWithoutTenantInput = {
   assignments?: Prisma.UserFacilityAssignmentUpdateManyWithoutFacilityNestedInput
   schedules?: Prisma.DoctorScheduleUpdateManyWithoutFacilityNestedInput
   appointments?: Prisma.AppointmentUpdateManyWithoutFacilityNestedInput
+  departments?: Prisma.DepartmentUpdateManyWithoutFacilityNestedInput
 }
 
 export type FacilityUncheckedUpdateWithoutTenantInput = {
@@ -887,6 +1003,7 @@ export type FacilityUncheckedUpdateWithoutTenantInput = {
   assignments?: Prisma.UserFacilityAssignmentUncheckedUpdateManyWithoutFacilityNestedInput
   schedules?: Prisma.DoctorScheduleUncheckedUpdateManyWithoutFacilityNestedInput
   appointments?: Prisma.AppointmentUncheckedUpdateManyWithoutFacilityNestedInput
+  departments?: Prisma.DepartmentUncheckedUpdateManyWithoutFacilityNestedInput
 }
 
 export type FacilityUncheckedUpdateManyWithoutTenantInput = {
@@ -910,12 +1027,14 @@ export type FacilityCountOutputType = {
   assignments: number
   schedules: number
   appointments: number
+  departments: number
 }
 
 export type FacilityCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   assignments?: boolean | FacilityCountOutputTypeCountAssignmentsArgs
   schedules?: boolean | FacilityCountOutputTypeCountSchedulesArgs
   appointments?: boolean | FacilityCountOutputTypeCountAppointmentsArgs
+  departments?: boolean | FacilityCountOutputTypeCountDepartmentsArgs
 }
 
 /**
@@ -949,6 +1068,13 @@ export type FacilityCountOutputTypeCountAppointmentsArgs<ExtArgs extends runtime
   where?: Prisma.AppointmentWhereInput
 }
 
+/**
+ * FacilityCountOutputType without action
+ */
+export type FacilityCountOutputTypeCountDepartmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DepartmentWhereInput
+}
+
 
 export type FacilitySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -965,6 +1091,7 @@ export type FacilitySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   assignments?: boolean | Prisma.Facility$assignmentsArgs<ExtArgs>
   schedules?: boolean | Prisma.Facility$schedulesArgs<ExtArgs>
   appointments?: boolean | Prisma.Facility$appointmentsArgs<ExtArgs>
+  departments?: boolean | Prisma.Facility$departmentsArgs<ExtArgs>
   _count?: boolean | Prisma.FacilityCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["facility"]>
 
@@ -1015,6 +1142,7 @@ export type FacilityInclude<ExtArgs extends runtime.Types.Extensions.InternalArg
   assignments?: boolean | Prisma.Facility$assignmentsArgs<ExtArgs>
   schedules?: boolean | Prisma.Facility$schedulesArgs<ExtArgs>
   appointments?: boolean | Prisma.Facility$appointmentsArgs<ExtArgs>
+  departments?: boolean | Prisma.Facility$departmentsArgs<ExtArgs>
   _count?: boolean | Prisma.FacilityCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type FacilityIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1031,6 +1159,7 @@ export type $FacilityPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     assignments: Prisma.$UserFacilityAssignmentPayload<ExtArgs>[]
     schedules: Prisma.$DoctorSchedulePayload<ExtArgs>[]
     appointments: Prisma.$AppointmentPayload<ExtArgs>[]
+    departments: Prisma.$DepartmentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1441,6 +1570,7 @@ export interface Prisma__FacilityClient<T, Null = never, ExtArgs extends runtime
   assignments<T extends Prisma.Facility$assignmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Facility$assignmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserFacilityAssignmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   schedules<T extends Prisma.Facility$schedulesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Facility$schedulesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DoctorSchedulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   appointments<T extends Prisma.Facility$appointmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Facility$appointmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AppointmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  departments<T extends Prisma.Facility$departmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Facility$departmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DepartmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1950,6 +2080,30 @@ export type Facility$appointmentsArgs<ExtArgs extends runtime.Types.Extensions.I
   take?: number
   skip?: number
   distinct?: Prisma.AppointmentScalarFieldEnum | Prisma.AppointmentScalarFieldEnum[]
+}
+
+/**
+ * Facility.departments
+ */
+export type Facility$departmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Department
+   */
+  select?: Prisma.DepartmentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Department
+   */
+  omit?: Prisma.DepartmentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DepartmentInclude<ExtArgs> | null
+  where?: Prisma.DepartmentWhereInput
+  orderBy?: Prisma.DepartmentOrderByWithRelationInput | Prisma.DepartmentOrderByWithRelationInput[]
+  cursor?: Prisma.DepartmentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DepartmentScalarFieldEnum | Prisma.DepartmentScalarFieldEnum[]
 }
 
 /**

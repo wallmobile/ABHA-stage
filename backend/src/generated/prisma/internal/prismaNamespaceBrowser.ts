@@ -67,6 +67,7 @@ export const ModelName = {
   DoctorSchedule: 'DoctorSchedule',
   Appointment: 'Appointment',
   AppointmentHistory: 'AppointmentHistory',
+  Department: 'Department',
   Encounter: 'Encounter',
   Vital: 'Vital',
   ClinicalNote: 'ClinicalNote',
@@ -75,6 +76,8 @@ export const ModelName = {
   PrescriptionItem: 'PrescriptionItem',
   LabOrder: 'LabOrder',
   LabResult: 'LabResult',
+  LabResultComponent: 'LabResultComponent',
+  Attachment: 'Attachment',
   InventoryItem: 'InventoryItem',
   StockBatch: 'StockBatch',
   StockMovement: 'StockMovement',
@@ -93,7 +96,21 @@ export const ModelName = {
   ScanShareRequest: 'ScanShareRequest',
   AbdmCallback: 'AbdmCallback',
   AbdmLog: 'AbdmLog',
-  Job: 'Job'
+  Job: 'Job',
+  PractitionerProfile: 'PractitionerProfile',
+  MedicalHistoryEntry: 'MedicalHistoryEntry',
+  Allergy: 'Allergy',
+  ConsultationRecord: 'ConsultationRecord',
+  Admission: 'Admission',
+  DischargeSummary: 'DischargeSummary',
+  FhirDocument: 'FhirDocument',
+  CareContext: 'CareContext',
+  HiecmRequest: 'HiecmRequest',
+  LinkToken: 'LinkToken',
+  InboundRequest: 'InboundRequest',
+  LinkSession: 'LinkSession',
+  Consent: 'Consent',
+  DataTransfer: 'DataTransfer'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -335,6 +352,18 @@ export const AppointmentHistoryScalarFieldEnum = {
 export type AppointmentHistoryScalarFieldEnum = (typeof AppointmentHistoryScalarFieldEnum)[keyof typeof AppointmentHistoryScalarFieldEnum]
 
 
+export const DepartmentScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  name: 'name',
+  isActive: 'isActive',
+  createdAt: 'createdAt'
+} as const
+
+export type DepartmentScalarFieldEnum = (typeof DepartmentScalarFieldEnum)[keyof typeof DepartmentScalarFieldEnum]
+
+
 export const EncounterScalarFieldEnum = {
   id: 'id',
   tenantId: 'tenantId',
@@ -347,7 +376,8 @@ export const EncounterScalarFieldEnum = {
   completedAt: 'completedAt',
   followUpInstructions: 'followUpInstructions',
   followUpDate: 'followUpDate',
-  version: 'version'
+  version: 'version',
+  departmentId: 'departmentId'
 } as const
 
 export type EncounterScalarFieldEnum = (typeof EncounterScalarFieldEnum)[keyof typeof EncounterScalarFieldEnum]
@@ -397,6 +427,7 @@ export const DiagnosisScalarFieldEnum = {
   encounterId: 'encounterId',
   type: 'type',
   code: 'code',
+  codingSystem: 'codingSystem',
   description: 'description',
   authorId: 'authorId',
   enteredInError: 'enteredInError',
@@ -418,7 +449,13 @@ export const PrescriptionScalarFieldEnum = {
   doctorId: 'doctorId',
   status: 'status',
   cancelReason: 'cancelReason',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  advice: 'advice',
+  issuedAt: 'issuedAt',
+  version: 'version',
+  supersedesId: 'supersedesId',
+  supersededAt: 'supersededAt',
+  amendmentReason: 'amendmentReason'
 } as const
 
 export type PrescriptionScalarFieldEnum = (typeof PrescriptionScalarFieldEnum)[keyof typeof PrescriptionScalarFieldEnum]
@@ -433,7 +470,10 @@ export const PrescriptionItemScalarFieldEnum = {
   frequency: 'frequency',
   durationDays: 'durationDays',
   quantity: 'quantity',
-  instructions: 'instructions'
+  instructions: 'instructions',
+  route: 'route',
+  timing: 'timing',
+  position: 'position'
 } as const
 
 export type PrescriptionItemScalarFieldEnum = (typeof PrescriptionItemScalarFieldEnum)[keyof typeof PrescriptionItemScalarFieldEnum]
@@ -449,6 +489,7 @@ export const LabOrderScalarFieldEnum = {
   testName: 'testName',
   testCode: 'testCode',
   priority: 'priority',
+  category: 'category',
   status: 'status',
   cancelReason: 'cancelReason',
   sampleCollectedAt: 'sampleCollectedAt',
@@ -474,10 +515,50 @@ export const LabResultScalarFieldEnum = {
   supersedesId: 'supersedesId',
   supersededAt: 'supersededAt',
   amendmentReason: 'amendmentReason',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  conclusion: 'conclusion'
 } as const
 
 export type LabResultScalarFieldEnum = (typeof LabResultScalarFieldEnum)[keyof typeof LabResultScalarFieldEnum]
+
+
+export const LabResultComponentScalarFieldEnum = {
+  id: 'id',
+  labResultId: 'labResultId',
+  position: 'position',
+  name: 'name',
+  code: 'code',
+  value: 'value',
+  unit: 'unit',
+  referenceRange: 'referenceRange',
+  flag: 'flag'
+} as const
+
+export type LabResultComponentScalarFieldEnum = (typeof LabResultComponentScalarFieldEnum)[keyof typeof LabResultComponentScalarFieldEnum]
+
+
+export const AttachmentScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  patientId: 'patientId',
+  encounterId: 'encounterId',
+  labOrderId: 'labOrderId',
+  kind: 'kind',
+  title: 'title',
+  fileName: 'fileName',
+  contentType: 'contentType',
+  sizeBytes: 'sizeBytes',
+  sha256: 'sha256',
+  storageKey: 'storageKey',
+  uploadedById: 'uploadedById',
+  createdAt: 'createdAt',
+  removedAt: 'removedAt',
+  removedById: 'removedById',
+  removedReason: 'removedReason'
+} as const
+
+export type AttachmentScalarFieldEnum = (typeof AttachmentScalarFieldEnum)[keyof typeof AttachmentScalarFieldEnum]
 
 
 export const InventoryItemScalarFieldEnum = {
@@ -806,6 +887,325 @@ export const JobScalarFieldEnum = {
 } as const
 
 export type JobScalarFieldEnum = (typeof JobScalarFieldEnum)[keyof typeof JobScalarFieldEnum]
+
+
+export const PractitionerProfileScalarFieldEnum = {
+  userId: 'userId',
+  tenantId: 'tenantId',
+  qualification: 'qualification',
+  registrationNumber: 'registrationNumber',
+  registrationCouncil: 'registrationCouncil',
+  specialty: 'specialty',
+  hprId: 'hprId',
+  updatedById: 'updatedById',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PractitionerProfileScalarFieldEnum = (typeof PractitionerProfileScalarFieldEnum)[keyof typeof PractitionerProfileScalarFieldEnum]
+
+
+export const MedicalHistoryEntryScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  patientId: 'patientId',
+  kind: 'kind',
+  description: 'description',
+  code: 'code',
+  onset: 'onset',
+  relationship: 'relationship',
+  status: 'status',
+  note: 'note',
+  encounterId: 'encounterId',
+  recordedById: 'recordedById',
+  recordedAt: 'recordedAt',
+  supersedesId: 'supersedesId',
+  supersededAt: 'supersededAt',
+  amendmentReason: 'amendmentReason'
+} as const
+
+export type MedicalHistoryEntryScalarFieldEnum = (typeof MedicalHistoryEntryScalarFieldEnum)[keyof typeof MedicalHistoryEntryScalarFieldEnum]
+
+
+export const AllergyScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  patientId: 'patientId',
+  substance: 'substance',
+  code: 'code',
+  category: 'category',
+  reaction: 'reaction',
+  severity: 'severity',
+  criticality: 'criticality',
+  status: 'status',
+  note: 'note',
+  encounterId: 'encounterId',
+  recordedById: 'recordedById',
+  recordedAt: 'recordedAt',
+  supersedesId: 'supersedesId',
+  supersededAt: 'supersededAt',
+  amendmentReason: 'amendmentReason'
+} as const
+
+export type AllergyScalarFieldEnum = (typeof AllergyScalarFieldEnum)[keyof typeof AllergyScalarFieldEnum]
+
+
+export const ConsultationRecordScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  encounterId: 'encounterId',
+  chiefComplaints: 'chiefComplaints',
+  symptoms: 'symptoms',
+  examination: 'examination',
+  observations: 'observations',
+  treatmentPlan: 'treatmentPlan',
+  authorId: 'authorId',
+  createdAt: 'createdAt',
+  supersedesId: 'supersedesId',
+  supersededAt: 'supersededAt',
+  amendmentReason: 'amendmentReason'
+} as const
+
+export type ConsultationRecordScalarFieldEnum = (typeof ConsultationRecordScalarFieldEnum)[keyof typeof ConsultationRecordScalarFieldEnum]
+
+
+export const AdmissionScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  patientId: 'patientId',
+  attendingDoctorId: 'attendingDoctorId',
+  departmentId: 'departmentId',
+  admittedById: 'admittedById',
+  admittedAt: 'admittedAt',
+  reason: 'reason',
+  ward: 'ward',
+  bed: 'bed',
+  status: 'status',
+  dischargedAt: 'dischargedAt',
+  cancelledAt: 'cancelledAt',
+  cancelReason: 'cancelReason',
+  version: 'version',
+  createdAt: 'createdAt'
+} as const
+
+export type AdmissionScalarFieldEnum = (typeof AdmissionScalarFieldEnum)[keyof typeof AdmissionScalarFieldEnum]
+
+
+export const DischargeSummaryScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  admissionId: 'admissionId',
+  status: 'status',
+  version: 'version',
+  presentingComplaints: 'presentingComplaints',
+  finalDiagnosis: 'finalDiagnosis',
+  hospitalCourse: 'hospitalCourse',
+  procedures: 'procedures',
+  investigations: 'investigations',
+  conditionAtDischarge: 'conditionAtDischarge',
+  disposition: 'disposition',
+  medications: 'medications',
+  advice: 'advice',
+  followUpDate: 'followUpDate',
+  followUpInstructions: 'followUpInstructions',
+  authorId: 'authorId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  finalizedAt: 'finalizedAt',
+  supersedesId: 'supersedesId',
+  supersededAt: 'supersededAt',
+  amendmentReason: 'amendmentReason'
+} as const
+
+export type DischargeSummaryScalarFieldEnum = (typeof DischargeSummaryScalarFieldEnum)[keyof typeof DischargeSummaryScalarFieldEnum]
+
+
+export const FhirDocumentScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  patientId: 'patientId',
+  sourceType: 'sourceType',
+  sourceId: 'sourceId',
+  profile: 'profile',
+  version: 'version',
+  bundleId: 'bundleId',
+  contentEnc: 'contentEnc',
+  inputHash: 'inputHash',
+  sizeBytes: 'sizeBytes',
+  precheck: 'precheck',
+  precheckIssues: 'precheckIssues',
+  validation: 'validation',
+  validationIssues: 'validationIssues',
+  validatedAt: 'validatedAt',
+  createdAt: 'createdAt',
+  supersededAt: 'supersededAt',
+  withdrawnReason: 'withdrawnReason',
+  hiType: 'hiType',
+  careContextId: 'careContextId'
+} as const
+
+export type FhirDocumentScalarFieldEnum = (typeof FhirDocumentScalarFieldEnum)[keyof typeof FhirDocumentScalarFieldEnum]
+
+
+export const CareContextScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  patientId: 'patientId',
+  kind: 'kind',
+  sourceId: 'sourceId',
+  referenceNumber: 'referenceNumber',
+  display: 'display',
+  isActive: 'isActive',
+  linkStatus: 'linkStatus',
+  linkStatusAt: 'linkStatusAt',
+  linkError: 'linkError',
+  linkedAt: 'linkedAt',
+  smsNotifiedAt: 'smsNotifiedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CareContextScalarFieldEnum = (typeof CareContextScalarFieldEnum)[keyof typeof CareContextScalarFieldEnum]
+
+
+export const HiecmRequestScalarFieldEnum = {
+  id: 'id',
+  requestId: 'requestId',
+  operation: 'operation',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  hipId: 'hipId',
+  patientId: 'patientId',
+  careContextIds: 'careContextIds',
+  linkTokenId: 'linkTokenId',
+  status: 'status',
+  httpStatus: 'httpStatus',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  sentAt: 'sentAt',
+  answeredAt: 'answeredAt'
+} as const
+
+export type HiecmRequestScalarFieldEnum = (typeof HiecmRequestScalarFieldEnum)[keyof typeof HiecmRequestScalarFieldEnum]
+
+
+export const LinkTokenScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  hipId: 'hipId',
+  patientId: 'patientId',
+  abhaAddress: 'abhaAddress',
+  status: 'status',
+  tokenEnc: 'tokenEnc',
+  requestedAt: 'requestedAt',
+  issuedAt: 'issuedAt',
+  expiresAt: 'expiresAt',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage'
+} as const
+
+export type LinkTokenScalarFieldEnum = (typeof LinkTokenScalarFieldEnum)[keyof typeof LinkTokenScalarFieldEnum]
+
+
+export const InboundRequestScalarFieldEnum = {
+  id: 'id',
+  requestId: 'requestId',
+  kind: 'kind',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  hipId: 'hipId',
+  transactionId: 'transactionId',
+  payloadEnc: 'payloadEnc',
+  headerNames: 'headerNames',
+  status: 'status',
+  outcome: 'outcome',
+  patientId: 'patientId',
+  careContextIds: 'careContextIds',
+  answerError: 'answerError',
+  receivedAt: 'receivedAt',
+  answeredAt: 'answeredAt'
+} as const
+
+export type InboundRequestScalarFieldEnum = (typeof InboundRequestScalarFieldEnum)[keyof typeof InboundRequestScalarFieldEnum]
+
+
+export const LinkSessionScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  hipId: 'hipId',
+  patientId: 'patientId',
+  transactionId: 'transactionId',
+  abhaAddress: 'abhaAddress',
+  careContextIds: 'careContextIds',
+  linkRefNumber: 'linkRefNumber',
+  otpHash: 'otpHash',
+  otpExpiresAt: 'otpExpiresAt',
+  attempts: 'attempts',
+  status: 'status',
+  createdAt: 'createdAt',
+  confirmedAt: 'confirmedAt'
+} as const
+
+export type LinkSessionScalarFieldEnum = (typeof LinkSessionScalarFieldEnum)[keyof typeof LinkSessionScalarFieldEnum]
+
+
+export const ConsentScalarFieldEnum = {
+  id: 'id',
+  artefactId: 'artefactId',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  hipId: 'hipId',
+  patientId: 'patientId',
+  status: 'status',
+  signature: 'signature',
+  detailEnc: 'detailEnc',
+  signatureEnc: 'signatureEnc',
+  hiuId: 'hiuId',
+  hiuName: 'hiuName',
+  purposeCode: 'purposeCode',
+  purposeText: 'purposeText',
+  hiTypes: 'hiTypes',
+  accessMode: 'accessMode',
+  rangeFrom: 'rangeFrom',
+  rangeTo: 'rangeTo',
+  expiresAt: 'expiresAt',
+  careContextRefs: 'careContextRefs',
+  receivedAt: 'receivedAt',
+  statusChangedAt: 'statusChangedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type ConsentScalarFieldEnum = (typeof ConsentScalarFieldEnum)[keyof typeof ConsentScalarFieldEnum]
+
+
+export const DataTransferScalarFieldEnum = {
+  id: 'id',
+  consentId: 'consentId',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  hipId: 'hipId',
+  patientId: 'patientId',
+  transactionId: 'transactionId',
+  status: 'status',
+  rangeFrom: 'rangeFrom',
+  rangeTo: 'rangeTo',
+  dataPushHost: 'dataPushHost',
+  careContextRefs: 'careContextRefs',
+  sent: 'sent',
+  pageCount: 'pageCount',
+  pagesSent: 'pagesSent',
+  attempts: 'attempts',
+  reason: 'reason',
+  requestedAt: 'requestedAt',
+  completedAt: 'completedAt'
+} as const
+
+export type DataTransferScalarFieldEnum = (typeof DataTransferScalarFieldEnum)[keyof typeof DataTransferScalarFieldEnum]
 
 
 export const SortOrder = {

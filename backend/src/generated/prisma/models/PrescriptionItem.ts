@@ -29,11 +29,13 @@ export type AggregatePrescriptionItem = {
 export type PrescriptionItemAvgAggregateOutputType = {
   durationDays: number | null
   quantity: number | null
+  position: number | null
 }
 
 export type PrescriptionItemSumAggregateOutputType = {
   durationDays: number | null
   quantity: number | null
+  position: number | null
 }
 
 export type PrescriptionItemMinAggregateOutputType = {
@@ -46,6 +48,9 @@ export type PrescriptionItemMinAggregateOutputType = {
   durationDays: number | null
   quantity: number | null
   instructions: string | null
+  route: $Enums.MedicationRoute | null
+  timing: $Enums.DoseTiming | null
+  position: number | null
 }
 
 export type PrescriptionItemMaxAggregateOutputType = {
@@ -58,6 +63,9 @@ export type PrescriptionItemMaxAggregateOutputType = {
   durationDays: number | null
   quantity: number | null
   instructions: string | null
+  route: $Enums.MedicationRoute | null
+  timing: $Enums.DoseTiming | null
+  position: number | null
 }
 
 export type PrescriptionItemCountAggregateOutputType = {
@@ -70,6 +78,9 @@ export type PrescriptionItemCountAggregateOutputType = {
   durationDays: number
   quantity: number
   instructions: number
+  route: number
+  timing: number
+  position: number
   _all: number
 }
 
@@ -77,11 +88,13 @@ export type PrescriptionItemCountAggregateOutputType = {
 export type PrescriptionItemAvgAggregateInputType = {
   durationDays?: true
   quantity?: true
+  position?: true
 }
 
 export type PrescriptionItemSumAggregateInputType = {
   durationDays?: true
   quantity?: true
+  position?: true
 }
 
 export type PrescriptionItemMinAggregateInputType = {
@@ -94,6 +107,9 @@ export type PrescriptionItemMinAggregateInputType = {
   durationDays?: true
   quantity?: true
   instructions?: true
+  route?: true
+  timing?: true
+  position?: true
 }
 
 export type PrescriptionItemMaxAggregateInputType = {
@@ -106,6 +122,9 @@ export type PrescriptionItemMaxAggregateInputType = {
   durationDays?: true
   quantity?: true
   instructions?: true
+  route?: true
+  timing?: true
+  position?: true
 }
 
 export type PrescriptionItemCountAggregateInputType = {
@@ -118,6 +137,9 @@ export type PrescriptionItemCountAggregateInputType = {
   durationDays?: true
   quantity?: true
   instructions?: true
+  route?: true
+  timing?: true
+  position?: true
   _all?: true
 }
 
@@ -217,6 +239,9 @@ export type PrescriptionItemGroupByOutputType = {
   durationDays: number
   quantity: number
   instructions: string | null
+  route: $Enums.MedicationRoute | null
+  timing: $Enums.DoseTiming | null
+  position: number
   _count: PrescriptionItemCountAggregateOutputType | null
   _avg: PrescriptionItemAvgAggregateOutputType | null
   _sum: PrescriptionItemSumAggregateOutputType | null
@@ -252,6 +277,9 @@ export type PrescriptionItemWhereInput = {
   durationDays?: Prisma.IntFilter<"PrescriptionItem"> | number
   quantity?: Prisma.IntFilter<"PrescriptionItem"> | number
   instructions?: Prisma.StringNullableFilter<"PrescriptionItem"> | string | null
+  route?: Prisma.EnumMedicationRouteNullableFilter<"PrescriptionItem"> | $Enums.MedicationRoute | null
+  timing?: Prisma.EnumDoseTimingNullableFilter<"PrescriptionItem"> | $Enums.DoseTiming | null
+  position?: Prisma.IntFilter<"PrescriptionItem"> | number
   prescription?: Prisma.XOR<Prisma.PrescriptionScalarRelationFilter, Prisma.PrescriptionWhereInput>
   dispensed?: Prisma.DispensingItemListRelationFilter
 }
@@ -266,6 +294,9 @@ export type PrescriptionItemOrderByWithRelationInput = {
   durationDays?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
   instructions?: Prisma.SortOrderInput | Prisma.SortOrder
+  route?: Prisma.SortOrderInput | Prisma.SortOrder
+  timing?: Prisma.SortOrderInput | Prisma.SortOrder
+  position?: Prisma.SortOrder
   prescription?: Prisma.PrescriptionOrderByWithRelationInput
   dispensed?: Prisma.DispensingItemOrderByRelationAggregateInput
 }
@@ -283,6 +314,9 @@ export type PrescriptionItemWhereUniqueInput = Prisma.AtLeast<{
   durationDays?: Prisma.IntFilter<"PrescriptionItem"> | number
   quantity?: Prisma.IntFilter<"PrescriptionItem"> | number
   instructions?: Prisma.StringNullableFilter<"PrescriptionItem"> | string | null
+  route?: Prisma.EnumMedicationRouteNullableFilter<"PrescriptionItem"> | $Enums.MedicationRoute | null
+  timing?: Prisma.EnumDoseTimingNullableFilter<"PrescriptionItem"> | $Enums.DoseTiming | null
+  position?: Prisma.IntFilter<"PrescriptionItem"> | number
   prescription?: Prisma.XOR<Prisma.PrescriptionScalarRelationFilter, Prisma.PrescriptionWhereInput>
   dispensed?: Prisma.DispensingItemListRelationFilter
 }, "id">
@@ -297,6 +331,9 @@ export type PrescriptionItemOrderByWithAggregationInput = {
   durationDays?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
   instructions?: Prisma.SortOrderInput | Prisma.SortOrder
+  route?: Prisma.SortOrderInput | Prisma.SortOrder
+  timing?: Prisma.SortOrderInput | Prisma.SortOrder
+  position?: Prisma.SortOrder
   _count?: Prisma.PrescriptionItemCountOrderByAggregateInput
   _avg?: Prisma.PrescriptionItemAvgOrderByAggregateInput
   _max?: Prisma.PrescriptionItemMaxOrderByAggregateInput
@@ -317,6 +354,9 @@ export type PrescriptionItemScalarWhereWithAggregatesInput = {
   durationDays?: Prisma.IntWithAggregatesFilter<"PrescriptionItem"> | number
   quantity?: Prisma.IntWithAggregatesFilter<"PrescriptionItem"> | number
   instructions?: Prisma.StringNullableWithAggregatesFilter<"PrescriptionItem"> | string | null
+  route?: Prisma.EnumMedicationRouteNullableWithAggregatesFilter<"PrescriptionItem"> | $Enums.MedicationRoute | null
+  timing?: Prisma.EnumDoseTimingNullableWithAggregatesFilter<"PrescriptionItem"> | $Enums.DoseTiming | null
+  position?: Prisma.IntWithAggregatesFilter<"PrescriptionItem"> | number
 }
 
 export type PrescriptionItemCreateInput = {
@@ -328,6 +368,9 @@ export type PrescriptionItemCreateInput = {
   durationDays: number
   quantity: number
   instructions?: string | null
+  route?: $Enums.MedicationRoute | null
+  timing?: $Enums.DoseTiming | null
+  position?: number
   prescription: Prisma.PrescriptionCreateNestedOneWithoutItemsInput
   dispensed?: Prisma.DispensingItemCreateNestedManyWithoutPrescriptionItemInput
 }
@@ -342,6 +385,9 @@ export type PrescriptionItemUncheckedCreateInput = {
   durationDays: number
   quantity: number
   instructions?: string | null
+  route?: $Enums.MedicationRoute | null
+  timing?: $Enums.DoseTiming | null
+  position?: number
   dispensed?: Prisma.DispensingItemUncheckedCreateNestedManyWithoutPrescriptionItemInput
 }
 
@@ -354,6 +400,9 @@ export type PrescriptionItemUpdateInput = {
   durationDays?: Prisma.IntFieldUpdateOperationsInput | number
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  route?: Prisma.NullableEnumMedicationRouteFieldUpdateOperationsInput | $Enums.MedicationRoute | null
+  timing?: Prisma.NullableEnumDoseTimingFieldUpdateOperationsInput | $Enums.DoseTiming | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
   prescription?: Prisma.PrescriptionUpdateOneRequiredWithoutItemsNestedInput
   dispensed?: Prisma.DispensingItemUpdateManyWithoutPrescriptionItemNestedInput
 }
@@ -368,6 +417,9 @@ export type PrescriptionItemUncheckedUpdateInput = {
   durationDays?: Prisma.IntFieldUpdateOperationsInput | number
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  route?: Prisma.NullableEnumMedicationRouteFieldUpdateOperationsInput | $Enums.MedicationRoute | null
+  timing?: Prisma.NullableEnumDoseTimingFieldUpdateOperationsInput | $Enums.DoseTiming | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
   dispensed?: Prisma.DispensingItemUncheckedUpdateManyWithoutPrescriptionItemNestedInput
 }
 
@@ -381,6 +433,9 @@ export type PrescriptionItemCreateManyInput = {
   durationDays: number
   quantity: number
   instructions?: string | null
+  route?: $Enums.MedicationRoute | null
+  timing?: $Enums.DoseTiming | null
+  position?: number
 }
 
 export type PrescriptionItemUpdateManyMutationInput = {
@@ -392,6 +447,9 @@ export type PrescriptionItemUpdateManyMutationInput = {
   durationDays?: Prisma.IntFieldUpdateOperationsInput | number
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  route?: Prisma.NullableEnumMedicationRouteFieldUpdateOperationsInput | $Enums.MedicationRoute | null
+  timing?: Prisma.NullableEnumDoseTimingFieldUpdateOperationsInput | $Enums.DoseTiming | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type PrescriptionItemUncheckedUpdateManyInput = {
@@ -404,6 +462,9 @@ export type PrescriptionItemUncheckedUpdateManyInput = {
   durationDays?: Prisma.IntFieldUpdateOperationsInput | number
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  route?: Prisma.NullableEnumMedicationRouteFieldUpdateOperationsInput | $Enums.MedicationRoute | null
+  timing?: Prisma.NullableEnumDoseTimingFieldUpdateOperationsInput | $Enums.DoseTiming | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type PrescriptionItemListRelationFilter = {
@@ -426,11 +487,15 @@ export type PrescriptionItemCountOrderByAggregateInput = {
   durationDays?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
   instructions?: Prisma.SortOrder
+  route?: Prisma.SortOrder
+  timing?: Prisma.SortOrder
+  position?: Prisma.SortOrder
 }
 
 export type PrescriptionItemAvgOrderByAggregateInput = {
   durationDays?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
+  position?: Prisma.SortOrder
 }
 
 export type PrescriptionItemMaxOrderByAggregateInput = {
@@ -443,6 +508,9 @@ export type PrescriptionItemMaxOrderByAggregateInput = {
   durationDays?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
   instructions?: Prisma.SortOrder
+  route?: Prisma.SortOrder
+  timing?: Prisma.SortOrder
+  position?: Prisma.SortOrder
 }
 
 export type PrescriptionItemMinOrderByAggregateInput = {
@@ -455,11 +523,15 @@ export type PrescriptionItemMinOrderByAggregateInput = {
   durationDays?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
   instructions?: Prisma.SortOrder
+  route?: Prisma.SortOrder
+  timing?: Prisma.SortOrder
+  position?: Prisma.SortOrder
 }
 
 export type PrescriptionItemSumOrderByAggregateInput = {
   durationDays?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
+  position?: Prisma.SortOrder
 }
 
 export type PrescriptionItemScalarRelationFilter = {
@@ -509,6 +581,14 @@ export type PrescriptionItemUncheckedUpdateManyWithoutPrescriptionNestedInput = 
   deleteMany?: Prisma.PrescriptionItemScalarWhereInput | Prisma.PrescriptionItemScalarWhereInput[]
 }
 
+export type NullableEnumMedicationRouteFieldUpdateOperationsInput = {
+  set?: $Enums.MedicationRoute | null
+}
+
+export type NullableEnumDoseTimingFieldUpdateOperationsInput = {
+  set?: $Enums.DoseTiming | null
+}
+
 export type PrescriptionItemCreateNestedOneWithoutDispensedInput = {
   create?: Prisma.XOR<Prisma.PrescriptionItemCreateWithoutDispensedInput, Prisma.PrescriptionItemUncheckedCreateWithoutDispensedInput>
   connectOrCreate?: Prisma.PrescriptionItemCreateOrConnectWithoutDispensedInput
@@ -532,6 +612,9 @@ export type PrescriptionItemCreateWithoutPrescriptionInput = {
   durationDays: number
   quantity: number
   instructions?: string | null
+  route?: $Enums.MedicationRoute | null
+  timing?: $Enums.DoseTiming | null
+  position?: number
   dispensed?: Prisma.DispensingItemCreateNestedManyWithoutPrescriptionItemInput
 }
 
@@ -544,6 +627,9 @@ export type PrescriptionItemUncheckedCreateWithoutPrescriptionInput = {
   durationDays: number
   quantity: number
   instructions?: string | null
+  route?: $Enums.MedicationRoute | null
+  timing?: $Enums.DoseTiming | null
+  position?: number
   dispensed?: Prisma.DispensingItemUncheckedCreateNestedManyWithoutPrescriptionItemInput
 }
 
@@ -586,6 +672,9 @@ export type PrescriptionItemScalarWhereInput = {
   durationDays?: Prisma.IntFilter<"PrescriptionItem"> | number
   quantity?: Prisma.IntFilter<"PrescriptionItem"> | number
   instructions?: Prisma.StringNullableFilter<"PrescriptionItem"> | string | null
+  route?: Prisma.EnumMedicationRouteNullableFilter<"PrescriptionItem"> | $Enums.MedicationRoute | null
+  timing?: Prisma.EnumDoseTimingNullableFilter<"PrescriptionItem"> | $Enums.DoseTiming | null
+  position?: Prisma.IntFilter<"PrescriptionItem"> | number
 }
 
 export type PrescriptionItemCreateWithoutDispensedInput = {
@@ -597,6 +686,9 @@ export type PrescriptionItemCreateWithoutDispensedInput = {
   durationDays: number
   quantity: number
   instructions?: string | null
+  route?: $Enums.MedicationRoute | null
+  timing?: $Enums.DoseTiming | null
+  position?: number
   prescription: Prisma.PrescriptionCreateNestedOneWithoutItemsInput
 }
 
@@ -610,6 +702,9 @@ export type PrescriptionItemUncheckedCreateWithoutDispensedInput = {
   durationDays: number
   quantity: number
   instructions?: string | null
+  route?: $Enums.MedicationRoute | null
+  timing?: $Enums.DoseTiming | null
+  position?: number
 }
 
 export type PrescriptionItemCreateOrConnectWithoutDispensedInput = {
@@ -637,6 +732,9 @@ export type PrescriptionItemUpdateWithoutDispensedInput = {
   durationDays?: Prisma.IntFieldUpdateOperationsInput | number
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  route?: Prisma.NullableEnumMedicationRouteFieldUpdateOperationsInput | $Enums.MedicationRoute | null
+  timing?: Prisma.NullableEnumDoseTimingFieldUpdateOperationsInput | $Enums.DoseTiming | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
   prescription?: Prisma.PrescriptionUpdateOneRequiredWithoutItemsNestedInput
 }
 
@@ -650,6 +748,9 @@ export type PrescriptionItemUncheckedUpdateWithoutDispensedInput = {
   durationDays?: Prisma.IntFieldUpdateOperationsInput | number
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  route?: Prisma.NullableEnumMedicationRouteFieldUpdateOperationsInput | $Enums.MedicationRoute | null
+  timing?: Prisma.NullableEnumDoseTimingFieldUpdateOperationsInput | $Enums.DoseTiming | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type PrescriptionItemCreateManyPrescriptionInput = {
@@ -661,6 +762,9 @@ export type PrescriptionItemCreateManyPrescriptionInput = {
   durationDays: number
   quantity: number
   instructions?: string | null
+  route?: $Enums.MedicationRoute | null
+  timing?: $Enums.DoseTiming | null
+  position?: number
 }
 
 export type PrescriptionItemUpdateWithoutPrescriptionInput = {
@@ -672,6 +776,9 @@ export type PrescriptionItemUpdateWithoutPrescriptionInput = {
   durationDays?: Prisma.IntFieldUpdateOperationsInput | number
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  route?: Prisma.NullableEnumMedicationRouteFieldUpdateOperationsInput | $Enums.MedicationRoute | null
+  timing?: Prisma.NullableEnumDoseTimingFieldUpdateOperationsInput | $Enums.DoseTiming | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
   dispensed?: Prisma.DispensingItemUpdateManyWithoutPrescriptionItemNestedInput
 }
 
@@ -684,6 +791,9 @@ export type PrescriptionItemUncheckedUpdateWithoutPrescriptionInput = {
   durationDays?: Prisma.IntFieldUpdateOperationsInput | number
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  route?: Prisma.NullableEnumMedicationRouteFieldUpdateOperationsInput | $Enums.MedicationRoute | null
+  timing?: Prisma.NullableEnumDoseTimingFieldUpdateOperationsInput | $Enums.DoseTiming | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
   dispensed?: Prisma.DispensingItemUncheckedUpdateManyWithoutPrescriptionItemNestedInput
 }
 
@@ -696,6 +806,9 @@ export type PrescriptionItemUncheckedUpdateManyWithoutPrescriptionInput = {
   durationDays?: Prisma.IntFieldUpdateOperationsInput | number
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  route?: Prisma.NullableEnumMedicationRouteFieldUpdateOperationsInput | $Enums.MedicationRoute | null
+  timing?: Prisma.NullableEnumDoseTimingFieldUpdateOperationsInput | $Enums.DoseTiming | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 
@@ -739,6 +852,9 @@ export type PrescriptionItemSelect<ExtArgs extends runtime.Types.Extensions.Inte
   durationDays?: boolean
   quantity?: boolean
   instructions?: boolean
+  route?: boolean
+  timing?: boolean
+  position?: boolean
   prescription?: boolean | Prisma.PrescriptionDefaultArgs<ExtArgs>
   dispensed?: boolean | Prisma.PrescriptionItem$dispensedArgs<ExtArgs>
   _count?: boolean | Prisma.PrescriptionItemCountOutputTypeDefaultArgs<ExtArgs>
@@ -754,6 +870,9 @@ export type PrescriptionItemSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   durationDays?: boolean
   quantity?: boolean
   instructions?: boolean
+  route?: boolean
+  timing?: boolean
+  position?: boolean
   prescription?: boolean | Prisma.PrescriptionDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["prescriptionItem"]>
 
@@ -767,6 +886,9 @@ export type PrescriptionItemSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   durationDays?: boolean
   quantity?: boolean
   instructions?: boolean
+  route?: boolean
+  timing?: boolean
+  position?: boolean
   prescription?: boolean | Prisma.PrescriptionDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["prescriptionItem"]>
 
@@ -780,9 +902,12 @@ export type PrescriptionItemSelectScalar = {
   durationDays?: boolean
   quantity?: boolean
   instructions?: boolean
+  route?: boolean
+  timing?: boolean
+  position?: boolean
 }
 
-export type PrescriptionItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "prescriptionId" | "medicineName" | "inventoryItemId" | "dose" | "frequency" | "durationDays" | "quantity" | "instructions", ExtArgs["result"]["prescriptionItem"]>
+export type PrescriptionItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "prescriptionId" | "medicineName" | "inventoryItemId" | "dose" | "frequency" | "durationDays" | "quantity" | "instructions" | "route" | "timing" | "position", ExtArgs["result"]["prescriptionItem"]>
 export type PrescriptionItemInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   prescription?: boolean | Prisma.PrescriptionDefaultArgs<ExtArgs>
   dispensed?: boolean | Prisma.PrescriptionItem$dispensedArgs<ExtArgs>
@@ -811,6 +936,12 @@ export type $PrescriptionItemPayload<ExtArgs extends runtime.Types.Extensions.In
     durationDays: number
     quantity: number
     instructions: string | null
+    route: $Enums.MedicationRoute | null
+    timing: $Enums.DoseTiming | null
+    /**
+     * Order in which the doctor wrote the medicines (0-based).
+     */
+    position: number
   }, ExtArgs["result"]["prescriptionItem"]>
   composites: {}
 }
@@ -1245,6 +1376,9 @@ export interface PrescriptionItemFieldRefs {
   readonly durationDays: Prisma.FieldRef<"PrescriptionItem", 'Int'>
   readonly quantity: Prisma.FieldRef<"PrescriptionItem", 'Int'>
   readonly instructions: Prisma.FieldRef<"PrescriptionItem", 'String'>
+  readonly route: Prisma.FieldRef<"PrescriptionItem", 'MedicationRoute'>
+  readonly timing: Prisma.FieldRef<"PrescriptionItem", 'DoseTiming'>
+  readonly position: Prisma.FieldRef<"PrescriptionItem", 'Int'>
 }
     
 

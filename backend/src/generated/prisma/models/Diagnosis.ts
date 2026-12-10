@@ -30,6 +30,7 @@ export type DiagnosisMinAggregateOutputType = {
   encounterId: string | null
   type: $Enums.DiagnosisType | null
   code: string | null
+  codingSystem: $Enums.CodingSystem | null
   description: string | null
   authorId: string | null
   enteredInError: boolean | null
@@ -45,6 +46,7 @@ export type DiagnosisMaxAggregateOutputType = {
   encounterId: string | null
   type: $Enums.DiagnosisType | null
   code: string | null
+  codingSystem: $Enums.CodingSystem | null
   description: string | null
   authorId: string | null
   enteredInError: boolean | null
@@ -60,6 +62,7 @@ export type DiagnosisCountAggregateOutputType = {
   encounterId: number
   type: number
   code: number
+  codingSystem: number
   description: number
   authorId: number
   enteredInError: number
@@ -77,6 +80,7 @@ export type DiagnosisMinAggregateInputType = {
   encounterId?: true
   type?: true
   code?: true
+  codingSystem?: true
   description?: true
   authorId?: true
   enteredInError?: true
@@ -92,6 +96,7 @@ export type DiagnosisMaxAggregateInputType = {
   encounterId?: true
   type?: true
   code?: true
+  codingSystem?: true
   description?: true
   authorId?: true
   enteredInError?: true
@@ -107,6 +112,7 @@ export type DiagnosisCountAggregateInputType = {
   encounterId?: true
   type?: true
   code?: true
+  codingSystem?: true
   description?: true
   authorId?: true
   enteredInError?: true
@@ -195,6 +201,7 @@ export type DiagnosisGroupByOutputType = {
   encounterId: string
   type: $Enums.DiagnosisType
   code: string | null
+  codingSystem: $Enums.CodingSystem | null
   description: string
   authorId: string
   enteredInError: boolean
@@ -231,6 +238,7 @@ export type DiagnosisWhereInput = {
   encounterId?: Prisma.UuidFilter<"Diagnosis"> | string
   type?: Prisma.EnumDiagnosisTypeFilter<"Diagnosis"> | $Enums.DiagnosisType
   code?: Prisma.StringNullableFilter<"Diagnosis"> | string | null
+  codingSystem?: Prisma.EnumCodingSystemNullableFilter<"Diagnosis"> | $Enums.CodingSystem | null
   description?: Prisma.StringFilter<"Diagnosis"> | string
   authorId?: Prisma.UuidFilter<"Diagnosis"> | string
   enteredInError?: Prisma.BoolFilter<"Diagnosis"> | boolean
@@ -247,6 +255,7 @@ export type DiagnosisOrderByWithRelationInput = {
   encounterId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   code?: Prisma.SortOrderInput | Prisma.SortOrder
+  codingSystem?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrder
   authorId?: Prisma.SortOrder
   enteredInError?: Prisma.SortOrder
@@ -267,6 +276,7 @@ export type DiagnosisWhereUniqueInput = Prisma.AtLeast<{
   encounterId?: Prisma.UuidFilter<"Diagnosis"> | string
   type?: Prisma.EnumDiagnosisTypeFilter<"Diagnosis"> | $Enums.DiagnosisType
   code?: Prisma.StringNullableFilter<"Diagnosis"> | string | null
+  codingSystem?: Prisma.EnumCodingSystemNullableFilter<"Diagnosis"> | $Enums.CodingSystem | null
   description?: Prisma.StringFilter<"Diagnosis"> | string
   authorId?: Prisma.UuidFilter<"Diagnosis"> | string
   enteredInError?: Prisma.BoolFilter<"Diagnosis"> | boolean
@@ -282,6 +292,7 @@ export type DiagnosisOrderByWithAggregationInput = {
   encounterId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   code?: Prisma.SortOrderInput | Prisma.SortOrder
+  codingSystem?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrder
   authorId?: Prisma.SortOrder
   enteredInError?: Prisma.SortOrder
@@ -303,6 +314,7 @@ export type DiagnosisScalarWhereWithAggregatesInput = {
   encounterId?: Prisma.UuidWithAggregatesFilter<"Diagnosis"> | string
   type?: Prisma.EnumDiagnosisTypeWithAggregatesFilter<"Diagnosis"> | $Enums.DiagnosisType
   code?: Prisma.StringNullableWithAggregatesFilter<"Diagnosis"> | string | null
+  codingSystem?: Prisma.EnumCodingSystemNullableWithAggregatesFilter<"Diagnosis"> | $Enums.CodingSystem | null
   description?: Prisma.StringWithAggregatesFilter<"Diagnosis"> | string
   authorId?: Prisma.UuidWithAggregatesFilter<"Diagnosis"> | string
   enteredInError?: Prisma.BoolWithAggregatesFilter<"Diagnosis"> | boolean
@@ -317,6 +329,7 @@ export type DiagnosisCreateInput = {
   tenantId: string
   type: $Enums.DiagnosisType
   code?: string | null
+  codingSystem?: $Enums.CodingSystem | null
   description: string
   authorId: string
   enteredInError?: boolean
@@ -333,6 +346,7 @@ export type DiagnosisUncheckedCreateInput = {
   encounterId: string
   type: $Enums.DiagnosisType
   code?: string | null
+  codingSystem?: $Enums.CodingSystem | null
   description: string
   authorId: string
   enteredInError?: boolean
@@ -347,6 +361,7 @@ export type DiagnosisUpdateInput = {
   tenantId?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumDiagnosisTypeFieldUpdateOperationsInput | $Enums.DiagnosisType
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  codingSystem?: Prisma.NullableEnumCodingSystemFieldUpdateOperationsInput | $Enums.CodingSystem | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
   enteredInError?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -363,6 +378,7 @@ export type DiagnosisUncheckedUpdateInput = {
   encounterId?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumDiagnosisTypeFieldUpdateOperationsInput | $Enums.DiagnosisType
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  codingSystem?: Prisma.NullableEnumCodingSystemFieldUpdateOperationsInput | $Enums.CodingSystem | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
   enteredInError?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -378,6 +394,7 @@ export type DiagnosisCreateManyInput = {
   encounterId: string
   type: $Enums.DiagnosisType
   code?: string | null
+  codingSystem?: $Enums.CodingSystem | null
   description: string
   authorId: string
   enteredInError?: boolean
@@ -392,6 +409,7 @@ export type DiagnosisUpdateManyMutationInput = {
   tenantId?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumDiagnosisTypeFieldUpdateOperationsInput | $Enums.DiagnosisType
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  codingSystem?: Prisma.NullableEnumCodingSystemFieldUpdateOperationsInput | $Enums.CodingSystem | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
   enteredInError?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -407,6 +425,7 @@ export type DiagnosisUncheckedUpdateManyInput = {
   encounterId?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumDiagnosisTypeFieldUpdateOperationsInput | $Enums.DiagnosisType
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  codingSystem?: Prisma.NullableEnumCodingSystemFieldUpdateOperationsInput | $Enums.CodingSystem | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
   enteredInError?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -432,6 +451,7 @@ export type DiagnosisCountOrderByAggregateInput = {
   encounterId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   code?: Prisma.SortOrder
+  codingSystem?: Prisma.SortOrder
   description?: Prisma.SortOrder
   authorId?: Prisma.SortOrder
   enteredInError?: Prisma.SortOrder
@@ -447,6 +467,7 @@ export type DiagnosisMaxOrderByAggregateInput = {
   encounterId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   code?: Prisma.SortOrder
+  codingSystem?: Prisma.SortOrder
   description?: Prisma.SortOrder
   authorId?: Prisma.SortOrder
   enteredInError?: Prisma.SortOrder
@@ -462,6 +483,7 @@ export type DiagnosisMinOrderByAggregateInput = {
   encounterId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   code?: Prisma.SortOrder
+  codingSystem?: Prisma.SortOrder
   description?: Prisma.SortOrder
   authorId?: Prisma.SortOrder
   enteredInError?: Prisma.SortOrder
@@ -517,11 +539,16 @@ export type EnumDiagnosisTypeFieldUpdateOperationsInput = {
   set?: $Enums.DiagnosisType
 }
 
+export type NullableEnumCodingSystemFieldUpdateOperationsInput = {
+  set?: $Enums.CodingSystem | null
+}
+
 export type DiagnosisCreateWithoutEncounterInput = {
   id?: string
   tenantId: string
   type: $Enums.DiagnosisType
   code?: string | null
+  codingSystem?: $Enums.CodingSystem | null
   description: string
   authorId: string
   enteredInError?: boolean
@@ -536,6 +563,7 @@ export type DiagnosisUncheckedCreateWithoutEncounterInput = {
   tenantId: string
   type: $Enums.DiagnosisType
   code?: string | null
+  codingSystem?: $Enums.CodingSystem | null
   description: string
   authorId: string
   enteredInError?: boolean
@@ -580,6 +608,7 @@ export type DiagnosisScalarWhereInput = {
   encounterId?: Prisma.UuidFilter<"Diagnosis"> | string
   type?: Prisma.EnumDiagnosisTypeFilter<"Diagnosis"> | $Enums.DiagnosisType
   code?: Prisma.StringNullableFilter<"Diagnosis"> | string | null
+  codingSystem?: Prisma.EnumCodingSystemNullableFilter<"Diagnosis"> | $Enums.CodingSystem | null
   description?: Prisma.StringFilter<"Diagnosis"> | string
   authorId?: Prisma.UuidFilter<"Diagnosis"> | string
   enteredInError?: Prisma.BoolFilter<"Diagnosis"> | boolean
@@ -594,6 +623,7 @@ export type DiagnosisCreateManyEncounterInput = {
   tenantId: string
   type: $Enums.DiagnosisType
   code?: string | null
+  codingSystem?: $Enums.CodingSystem | null
   description: string
   authorId: string
   enteredInError?: boolean
@@ -608,6 +638,7 @@ export type DiagnosisUpdateWithoutEncounterInput = {
   tenantId?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumDiagnosisTypeFieldUpdateOperationsInput | $Enums.DiagnosisType
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  codingSystem?: Prisma.NullableEnumCodingSystemFieldUpdateOperationsInput | $Enums.CodingSystem | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
   enteredInError?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -622,6 +653,7 @@ export type DiagnosisUncheckedUpdateWithoutEncounterInput = {
   tenantId?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumDiagnosisTypeFieldUpdateOperationsInput | $Enums.DiagnosisType
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  codingSystem?: Prisma.NullableEnumCodingSystemFieldUpdateOperationsInput | $Enums.CodingSystem | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
   enteredInError?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -636,6 +668,7 @@ export type DiagnosisUncheckedUpdateManyWithoutEncounterInput = {
   tenantId?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumDiagnosisTypeFieldUpdateOperationsInput | $Enums.DiagnosisType
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  codingSystem?: Prisma.NullableEnumCodingSystemFieldUpdateOperationsInput | $Enums.CodingSystem | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
   enteredInError?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -653,6 +686,7 @@ export type DiagnosisSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   encounterId?: boolean
   type?: boolean
   code?: boolean
+  codingSystem?: boolean
   description?: boolean
   authorId?: boolean
   enteredInError?: boolean
@@ -669,6 +703,7 @@ export type DiagnosisSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   encounterId?: boolean
   type?: boolean
   code?: boolean
+  codingSystem?: boolean
   description?: boolean
   authorId?: boolean
   enteredInError?: boolean
@@ -685,6 +720,7 @@ export type DiagnosisSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   encounterId?: boolean
   type?: boolean
   code?: boolean
+  codingSystem?: boolean
   description?: boolean
   authorId?: boolean
   enteredInError?: boolean
@@ -701,6 +737,7 @@ export type DiagnosisSelectScalar = {
   encounterId?: boolean
   type?: boolean
   code?: boolean
+  codingSystem?: boolean
   description?: boolean
   authorId?: boolean
   enteredInError?: boolean
@@ -710,7 +747,7 @@ export type DiagnosisSelectScalar = {
   createdAt?: boolean
 }
 
-export type DiagnosisOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tenantId" | "encounterId" | "type" | "code" | "description" | "authorId" | "enteredInError" | "supersedesId" | "supersededAt" | "amendmentReason" | "createdAt", ExtArgs["result"]["diagnosis"]>
+export type DiagnosisOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tenantId" | "encounterId" | "type" | "code" | "codingSystem" | "description" | "authorId" | "enteredInError" | "supersedesId" | "supersededAt" | "amendmentReason" | "createdAt", ExtArgs["result"]["diagnosis"]>
 export type DiagnosisInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   encounter?: boolean | Prisma.EncounterDefaultArgs<ExtArgs>
 }
@@ -732,6 +769,7 @@ export type $DiagnosisPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     encounterId: string
     type: $Enums.DiagnosisType
     code: string | null
+    codingSystem: $Enums.CodingSystem | null
     description: string
     authorId: string
     enteredInError: boolean
@@ -1168,6 +1206,7 @@ export interface DiagnosisFieldRefs {
   readonly encounterId: Prisma.FieldRef<"Diagnosis", 'String'>
   readonly type: Prisma.FieldRef<"Diagnosis", 'DiagnosisType'>
   readonly code: Prisma.FieldRef<"Diagnosis", 'String'>
+  readonly codingSystem: Prisma.FieldRef<"Diagnosis", 'CodingSystem'>
   readonly description: Prisma.FieldRef<"Diagnosis", 'String'>
   readonly authorId: Prisma.FieldRef<"Diagnosis", 'String'>
   readonly enteredInError: Prisma.FieldRef<"Diagnosis", 'Boolean'>

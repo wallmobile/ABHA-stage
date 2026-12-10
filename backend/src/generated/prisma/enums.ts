@@ -73,7 +73,40 @@ export const DiagnosisType = {
 export type DiagnosisType = (typeof DiagnosisType)[keyof typeof DiagnosisType]
 
 
+export const MedicationRoute = {
+  ORAL: 'ORAL',
+  SUBLINGUAL: 'SUBLINGUAL',
+  TOPICAL: 'TOPICAL',
+  INHALATION: 'INHALATION',
+  NASAL: 'NASAL',
+  OPHTHALMIC: 'OPHTHALMIC',
+  OTIC: 'OTIC',
+  RECTAL: 'RECTAL',
+  VAGINAL: 'VAGINAL',
+  TRANSDERMAL: 'TRANSDERMAL',
+  INTRAVENOUS: 'INTRAVENOUS',
+  INTRAMUSCULAR: 'INTRAMUSCULAR',
+  SUBCUTANEOUS: 'SUBCUTANEOUS',
+  OTHER: 'OTHER'
+} as const
+
+export type MedicationRoute = (typeof MedicationRoute)[keyof typeof MedicationRoute]
+
+
+export const DoseTiming = {
+  BEFORE_FOOD: 'BEFORE_FOOD',
+  AFTER_FOOD: 'AFTER_FOOD',
+  WITH_FOOD: 'WITH_FOOD',
+  EMPTY_STOMACH: 'EMPTY_STOMACH',
+  BEDTIME: 'BEDTIME',
+  AS_NEEDED: 'AS_NEEDED'
+} as const
+
+export type DoseTiming = (typeof DoseTiming)[keyof typeof DoseTiming]
+
+
 export const PrescriptionStatus = {
+  DRAFT: 'DRAFT',
   ACTIVE: 'ACTIVE',
   PARTIALLY_DISPENSED: 'PARTIALLY_DISPENSED',
   DISPENSED: 'DISPENSED',
@@ -93,6 +126,24 @@ export const LabStatus = {
 } as const
 
 export type LabStatus = (typeof LabStatus)[keyof typeof LabStatus]
+
+
+export const DiagnosticCategory = {
+  LABORATORY: 'LABORATORY',
+  IMAGING: 'IMAGING',
+  OTHER: 'OTHER'
+} as const
+
+export type DiagnosticCategory = (typeof DiagnosticCategory)[keyof typeof DiagnosticCategory]
+
+
+export const AttachmentKind = {
+  REPORT: 'REPORT',
+  IMAGE: 'IMAGE',
+  DOCUMENT: 'DOCUMENT'
+} as const
+
+export type AttachmentKind = (typeof AttachmentKind)[keyof typeof AttachmentKind]
 
 
 export const LabPriority = {
@@ -140,6 +191,15 @@ export const RefundStatus = {
 } as const
 
 export type RefundStatus = (typeof RefundStatus)[keyof typeof RefundStatus]
+
+
+export const CodingSystem = {
+  ICD10: 'ICD10',
+  SNOMED_CT: 'SNOMED_CT',
+  OTHER: 'OTHER'
+} as const
+
+export type CodingSystem = (typeof CodingSystem)[keyof typeof CodingSystem]
 
 
 export const AbhaSessionPurpose = {
@@ -203,3 +263,242 @@ export const JobStatus = {
 } as const
 
 export type JobStatus = (typeof JobStatus)[keyof typeof JobStatus]
+
+
+export const HistoryKind = {
+  CONDITION: 'CONDITION',
+  SURGERY: 'SURGERY',
+  FAMILY: 'FAMILY',
+  MEDICATION: 'MEDICATION'
+} as const
+
+export type HistoryKind = (typeof HistoryKind)[keyof typeof HistoryKind]
+
+
+export const EmrStatus = {
+  ACTIVE: 'ACTIVE',
+  RESOLVED: 'RESOLVED',
+  ENTERED_IN_ERROR: 'ENTERED_IN_ERROR'
+} as const
+
+export type EmrStatus = (typeof EmrStatus)[keyof typeof EmrStatus]
+
+
+export const AllergyCategory = {
+  FOOD: 'FOOD',
+  MEDICATION: 'MEDICATION',
+  ENVIRONMENT: 'ENVIRONMENT',
+  BIOLOGIC: 'BIOLOGIC'
+} as const
+
+export type AllergyCategory = (typeof AllergyCategory)[keyof typeof AllergyCategory]
+
+
+export const AllergySeverity = {
+  MILD: 'MILD',
+  MODERATE: 'MODERATE',
+  SEVERE: 'SEVERE'
+} as const
+
+export type AllergySeverity = (typeof AllergySeverity)[keyof typeof AllergySeverity]
+
+
+export const AllergyCriticality = {
+  LOW: 'LOW',
+  HIGH: 'HIGH',
+  UNABLE_TO_ASSESS: 'UNABLE_TO_ASSESS'
+} as const
+
+export type AllergyCriticality = (typeof AllergyCriticality)[keyof typeof AllergyCriticality]
+
+
+export const AdmissionStatus = {
+  ADMITTED: 'ADMITTED',
+  DISCHARGED: 'DISCHARGED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type AdmissionStatus = (typeof AdmissionStatus)[keyof typeof AdmissionStatus]
+
+
+export const DischargeSummaryStatus = {
+  DRAFT: 'DRAFT',
+  FINAL: 'FINAL'
+} as const
+
+export type DischargeSummaryStatus = (typeof DischargeSummaryStatus)[keyof typeof DischargeSummaryStatus]
+
+
+export const DischargeDisposition = {
+  ROUTINE: 'ROUTINE',
+  REFERRED: 'REFERRED',
+  AGAINST_MEDICAL_ADVICE: 'AGAINST_MEDICAL_ADVICE',
+  DECEASED: 'DECEASED'
+} as const
+
+export type DischargeDisposition = (typeof DischargeDisposition)[keyof typeof DischargeDisposition]
+
+
+export const DischargeCondition = {
+  RECOVERED: 'RECOVERED',
+  IMPROVED: 'IMPROVED',
+  UNCHANGED: 'UNCHANGED',
+  DETERIORATED: 'DETERIORATED'
+} as const
+
+export type DischargeCondition = (typeof DischargeCondition)[keyof typeof DischargeCondition]
+
+
+export const FhirSourceType = {
+  ENCOUNTER: 'ENCOUNTER',
+  PRESCRIPTION: 'PRESCRIPTION',
+  LAB_ORDER: 'LAB_ORDER',
+  DISCHARGE_SUMMARY: 'DISCHARGE_SUMMARY'
+} as const
+
+export type FhirSourceType = (typeof FhirSourceType)[keyof typeof FhirSourceType]
+
+
+export const FhirCheckStatus = {
+  PASSED: 'PASSED',
+  FAILED: 'FAILED'
+} as const
+
+export type FhirCheckStatus = (typeof FhirCheckStatus)[keyof typeof FhirCheckStatus]
+
+
+export const FhirValidationStatus = {
+  NOT_RUN: 'NOT_RUN',
+  PASSED: 'PASSED',
+  FAILED: 'FAILED'
+} as const
+
+export type FhirValidationStatus = (typeof FhirValidationStatus)[keyof typeof FhirValidationStatus]
+
+
+export const HiType = {
+  OPConsultation: 'OPConsultation',
+  Prescription: 'Prescription',
+  DiagnosticReport: 'DiagnosticReport',
+  DischargeSummary: 'DischargeSummary',
+  ImmunizationRecord: 'ImmunizationRecord',
+  HealthDocumentRecord: 'HealthDocumentRecord',
+  WellnessRecord: 'WellnessRecord',
+  Invoice: 'Invoice'
+} as const
+
+export type HiType = (typeof HiType)[keyof typeof HiType]
+
+
+export const CareContextKind = {
+  OPD: 'OPD',
+  IPD: 'IPD'
+} as const
+
+export type CareContextKind = (typeof CareContextKind)[keyof typeof CareContextKind]
+
+
+export const CareContextLinkStatus = {
+  NOT_LINKED: 'NOT_LINKED',
+  INITIATED: 'INITIATED',
+  PENDING_VERIFICATION: 'PENDING_VERIFICATION',
+  LINKED: 'LINKED',
+  FAILED: 'FAILED',
+  EXPIRED: 'EXPIRED'
+} as const
+
+export type CareContextLinkStatus = (typeof CareContextLinkStatus)[keyof typeof CareContextLinkStatus]
+
+
+export const HiecmOperation = {
+  LINK_TOKEN: 'LINK_TOKEN',
+  LINK_CARE_CONTEXT: 'LINK_CARE_CONTEXT',
+  CONTEXT_NOTIFY: 'CONTEXT_NOTIFY',
+  SMS_NOTIFY: 'SMS_NOTIFY',
+  ON_DISCOVER: 'ON_DISCOVER',
+  ON_INIT: 'ON_INIT',
+  ON_CONFIRM: 'ON_CONFIRM',
+  ON_CONSENT_NOTIFY: 'ON_CONSENT_NOTIFY',
+  ON_HI_REQUEST: 'ON_HI_REQUEST',
+  HI_NOTIFY: 'HI_NOTIFY'
+} as const
+
+export type HiecmOperation = (typeof HiecmOperation)[keyof typeof HiecmOperation]
+
+
+export const HiecmRequestStatus = {
+  ACCEPTED: 'ACCEPTED',
+  REFUSED: 'REFUSED',
+  ANSWERED: 'ANSWERED',
+  FAILED: 'FAILED',
+  NO_ANSWER: 'NO_ANSWER'
+} as const
+
+export type HiecmRequestStatus = (typeof HiecmRequestStatus)[keyof typeof HiecmRequestStatus]
+
+
+export const LinkTokenStatus = {
+  REQUESTED: 'REQUESTED',
+  ACTIVE: 'ACTIVE',
+  FAILED: 'FAILED',
+  REVOKED: 'REVOKED'
+} as const
+
+export type LinkTokenStatus = (typeof LinkTokenStatus)[keyof typeof LinkTokenStatus]
+
+
+export const InboundKind = {
+  DISCOVER: 'DISCOVER',
+  LINK_INIT: 'LINK_INIT',
+  LINK_CONFIRM: 'LINK_CONFIRM',
+  CONSENT_NOTIFY: 'CONSENT_NOTIFY',
+  HI_REQUEST: 'HI_REQUEST'
+} as const
+
+export type InboundKind = (typeof InboundKind)[keyof typeof InboundKind]
+
+
+export const InboundStatus = {
+  RECEIVED: 'RECEIVED',
+  ANSWERED: 'ANSWERED',
+  ANSWER_FAILED: 'ANSWER_FAILED'
+} as const
+
+export type InboundStatus = (typeof InboundStatus)[keyof typeof InboundStatus]
+
+
+export const LinkSessionStatus = {
+  OTP_SENT: 'OTP_SENT',
+  CONFIRMED: 'CONFIRMED',
+  FAILED: 'FAILED',
+  EXPIRED: 'EXPIRED'
+} as const
+
+export type LinkSessionStatus = (typeof LinkSessionStatus)[keyof typeof LinkSessionStatus]
+
+
+export const ConsentStatus = {
+  GRANTED: 'GRANTED',
+  REVOKED: 'REVOKED',
+  EXPIRED: 'EXPIRED',
+  DENIED: 'DENIED'
+} as const
+
+export type ConsentStatus = (typeof ConsentStatus)[keyof typeof ConsentStatus]
+
+
+export const ConsentSignature = {
+  UNVERIFIED: 'UNVERIFIED'
+} as const
+
+export type ConsentSignature = (typeof ConsentSignature)[keyof typeof ConsentSignature]
+
+
+export const TransferStatus = {
+  ACKNOWLEDGED: 'ACKNOWLEDGED',
+  TRANSFERRED: 'TRANSFERRED',
+  FAILED: 'FAILED',
+  REFUSED: 'REFUSED'
+} as const
+
+export type TransferStatus = (typeof TransferStatus)[keyof typeof TransferStatus]

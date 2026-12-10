@@ -5,7 +5,7 @@ import {
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength, ValidateNested,
+  ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength, ValidateNested,
 } from 'class-validator';
 import { AuditService } from '../audit/audit.service';
 import { CurrentUser, Meta, RequirePermissions, type AuthUser, type RequestMeta } from '../common/auth.types';
@@ -16,11 +16,15 @@ import { PERMISSIONS } from '../common/permissions';
 import { PageQuery, pageArgs } from '../common/tenant-scope';
 import type { LabStatus, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { FhirDocumentsService } from '../fhir/fhir-documents.service';
+import { attachmentSummary } from '../files/attachments.controller';
 
 class TestDto {
   @ApiProperty() @IsString() @MinLength(2) @MaxLength(120) testName: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(30) testCode?: string;
   @ApiPropertyOptional({ enum: ['ROUTINE', 'URGENT', 'STAT'] }) @IsOptional() @IsIn(['ROUTINE', 'URGENT', 'STAT']) priority?: 'ROUTINE' | 'URGENT' | 'STAT';
+  @ApiPropertyOptional({ enum: ['LABORATORY', 'IMAGING', 'OTHER'], description: 'Defaults to LABORATORY.' })
+  @IsOptional() @IsIn(['LABORATORY', 'IMAGING', 'OTHER']) category?: 'LABORATORY' | 'IMAGING' | 'OTHER';
 }
 
 class CreateLabOrdersDto {
@@ -28,11 +32,46 @@ class CreateLabOrdersDto {
   @ApiProperty({ type: [TestDto] }) @IsArray() @ArrayMinSize(1) @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => TestDto) tests: TestDto[];
 }
 
+const FLAGS = ['NORMAL', 'LOW', 'HIGH', 'CRITICAL'];
+
+class ComponentDto {
+  @ApiProperty({ example: 'Haemoglobin' }) @IsString() @MinLength(1) @MaxLength(120) name: string;
+  @ApiPropertyOptional({ example: '718-7', description: 'LOINC code' }) @IsOptional() @Matches(/^\d{1,7}-\d$/, { message: 'code must be a LOINC code like 718-7' }) code?: string;
+  @ApiProperty({ example: '13.5' }) @IsString() @MinLength(1) @MaxLength(200) value: string;
+  @ApiPropertyOptional({ example: 'g/dL' }) @IsOptional() @IsString() @MaxLength(30) unit?: string;
+  @ApiPropertyOptional({ example: '12-15' }) @IsOptional() @IsString() @MaxLength(60) referenceRange?: string;
+  @ApiPropertyOptional({ enum: FLAGS }) @IsOptional() @IsIn(FLAGS) flag?: string;
+}
+
+/**
+ * A result is a single value (the original form), a set of measured parameters, a narrative report
+ * (conclusion), or a combination. At least one of them is required.
+ */
 class ResultDto {
-  @ApiProperty() @IsString() @MinLength(1) @MaxLength(500) value: string;
+  @ApiPropertyOptional({ description: 'Single value. When left out, a summary of the parameters or report is stored here for older clients.' })
+  @IsOptional() @IsString() @MinLength(1) @MaxLength(500) value?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(30) unit?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(60) referenceRange?: string;
-  @ApiPropertyOptional() @IsOptional() @IsIn(['NORMAL', 'LOW', 'HIGH', 'CRITICAL']) flag?: string;
+  @ApiPropertyOptional({ enum: FLAGS }) @IsOptional() @IsIn(FLAGS) flag?: string;
+  @ApiPropertyOptional({ type: [ComponentDto] })
+  @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => ComponentDto) components?: ComponentDto[];
+  @ApiPropertyOptional({ description: 'Narrative report or impression, e.g. for imaging.' }) @IsOptional() @IsString() @MaxLength(8000) conclusion?: string;
+}
+
+/** The stored row for a result: keeps `value` filled for clients that only read it, and lets a critical parameter flag the whole result. */
+function resultData(dto: ResultDto) {
+  const components = (dto.components ?? []).map((c, position) => ({
+    position, name: c.name.trim(), code: c.code ?? null, value: c.value.trim(), unit: c.unit?.trim() || null,
+    referenceRange: c.referenceRange?.trim() || null, flag: c.flag ?? null,
+  }));
+  const conclusion = dto.conclusion?.trim() || null;
+  if (!dto.value?.trim() && !components.length && !conclusion) throw new BadRequestException('Enter a value, the measured parameters, or the report text');
+  const summary = components.length
+    ? components.map((c) => `${c.name} ${c.value}${c.unit ? ` ${c.unit}` : ''}${c.flag && c.flag !== 'NORMAL' ? ` (${c.flag})` : ''}`).join('; ')
+    : conclusion!;
+  const value = dto.value?.trim() || (summary.length > 500 ? `${summary.slice(0, 497)}...` : summary);
+  const flag = components.some((c) => c.flag === 'CRITICAL') ? 'CRITICAL' : (dto.flag ?? null);
+  return { value, unit: dto.unit, referenceRange: dto.referenceRange, flag, conclusion, components: components.length ? { create: components } : undefined };
 }
 
 class AmendResultDto extends ResultDto {
@@ -51,7 +90,8 @@ class LabListQuery extends PageQuery {
 }
 
 const orderInclude = {
-  results: { where: { supersededAt: null } },
+  results: { where: { supersededAt: null }, include: { components: { orderBy: { position: 'asc' } } } },
+  attachments: { where: { removedAt: null }, select: attachmentSummary, orderBy: { createdAt: 'asc' } },
   encounter: { select: { patient: { select: { id: true, uhid: true, fullName: true } } } },
 } satisfies Prisma.LabOrderInclude;
 
@@ -63,6 +103,7 @@ export class LabController {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly fhir: FhirDocumentsService,
   ) {}
 
   @Post()
@@ -79,7 +120,7 @@ export class LabController {
         this.prisma.labOrder.create({
           data: {
             tenantId, facilityId: enc.facilityId, encounterId: enc.id, patientId: enc.patientId, orderedById: user.id,
-            testName: t.testName.trim(), testCode: t.testCode, priority: t.priority ?? 'ROUTINE',
+            testName: t.testName.trim(), testCode: t.testCode, priority: t.priority ?? 'ROUTINE', category: t.category ?? 'LABORATORY',
           },
         }),
       ),
@@ -140,11 +181,10 @@ export class LabController {
   @RequirePermissions(PERMISSIONS.LAB_RESULT_RECORD)
   async enterResult(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ResultDto, @CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {
     const o = await this.find(id, user);
+    const data = resultData(dto);
     await this.prisma.$transaction(async (tx) => {
       await this.move(o.id, 'IN_PROCESS', 'RESULT_ENTERED', {}, tx);
-      await tx.labResult.create({
-        data: { tenantId: o.tenantId, labOrderId: o.id, enteredById: user.id, value: dto.value.trim(), unit: dto.unit, referenceRange: dto.referenceRange, flag: dto.flag },
-      });
+      await tx.labResult.create({ data: { tenantId: o.tenantId, labOrderId: o.id, enteredById: user.id, ...data } });
     });
     return this.after('lab.result-entered', id, o.tenantId, user, meta);
   }
@@ -163,6 +203,8 @@ export class LabController {
       await this.move(o.id, 'RESULT_ENTERED', 'APPROVED', {}, tx);
       await tx.labResult.update({ where: { id: result.id }, data: { approvedById: user.id, approvedAt: this.clock.now() } });
     });
+    await this.fhir.enqueue('LAB_ORDER', id);
+    await this.fhir.enqueue('ENCOUNTER', o.encounterId); // the order's status appears in the consultation document
     return this.after('lab.approve', id, o.tenantId, user, meta);
   }
 
@@ -174,17 +216,18 @@ export class LabController {
     const o = await this.find(id, user);
     const prev = o.results[0];
     if (o.status !== 'APPROVED' || !prev) throw new ConflictException('Only an approved result can be amended');
+    const data = resultData(dto);
 
     await this.prisma.$transaction(async (tx) => {
       await this.move(o.id, 'APPROVED', 'RESULT_ENTERED', {}, tx);
       await tx.labResult.update({ where: { id: prev.id }, data: { supersededAt: this.clock.now() } });
       await tx.labResult.create({
-        data: {
-          tenantId: o.tenantId, labOrderId: o.id, enteredById: user.id, value: dto.value.trim(), unit: dto.unit,
-          referenceRange: dto.referenceRange, flag: dto.flag, supersedesId: prev.id, amendmentReason: dto.reason.trim(),
-        },
+        data: { tenantId: o.tenantId, labOrderId: o.id, enteredById: user.id, ...data, supersedesId: prev.id, amendmentReason: dto.reason.trim() },
       });
     });
+    // Back to awaiting approval: the report's document is withdrawn until it is approved again.
+    await this.fhir.enqueue('LAB_ORDER', id);
+    await this.fhir.enqueue('ENCOUNTER', o.encounterId);
     return this.after('lab.amend-result', id, o.tenantId, user, meta);
   }
 
@@ -224,10 +267,10 @@ export class LabController {
     return this.present(await this.find(id, user), user);
   }
 
-  /** Clinicians only see approved results; lab staff see work in progress. */
-  private present<T extends { status: LabStatus; results: unknown[] }>(o: T, user: AuthUser) {
+  /** Clinicians only see approved results and their files; lab staff see work in progress. */
+  private present<T extends { status: LabStatus; results: unknown[]; attachments: unknown[] }>(o: T, user: AuthUser) {
     const isLab = user.permissions.includes(PERMISSIONS.LAB_RESULT_RECORD);
-    if (!isLab && o.status !== 'APPROVED') return { ...o, results: [] };
+    if (!isLab && o.status !== 'APPROVED') return { ...o, results: [], attachments: [] };
     return o;
   }
 }

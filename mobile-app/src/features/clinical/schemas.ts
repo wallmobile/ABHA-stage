@@ -44,4 +44,53 @@ export const rxItemSchema = z.object({
   frequency: z.string().trim().min(1, 'Frequency is required').max(60),
   durationDays: z.coerce.number().int().min(1, 'At least 1 day').max(365),
   quantity: z.coerce.number().int().min(1, 'At least 1').max(1000),
+  instructions: z.string().trim().max(300).optional().transform((v) => v || undefined),
+  route: z.enum(['', 'ORAL', 'SUBLINGUAL', 'TOPICAL', 'INHALATION', 'NASAL', 'OPHTHALMIC', 'OTIC', 'RECTAL', 'VAGINAL', 'TRANSDERMAL', 'INTRAVENOUS', 'INTRAMUSCULAR', 'SUBCUTANEOUS', 'OTHER'])
+    .optional().transform((v) => v || undefined),
+  timing: z.enum(['', 'BEFORE_FOOD', 'AFTER_FOOD', 'WITH_FOOD', 'EMPTY_STOMACH', 'BEDTIME', 'AS_NEEDED']).optional().transform((v) => v || undefined),
 });
+export type RxItem = z.output<typeof rxItemSchema>;
+
+/** Route choices shown on the phone (the common ones; the API accepts the full list). */
+export const ROUTE_OPTIONS = [
+  { value: '', label: 'Not set' }, { value: 'ORAL', label: 'By mouth' }, { value: 'TOPICAL', label: 'On skin' },
+  { value: 'INHALATION', label: 'Inhaled' }, { value: 'OPHTHALMIC', label: 'Eye' }, { value: 'OTIC', label: 'Ear' },
+  { value: 'NASAL', label: 'Nose' }, { value: 'SUBLINGUAL', label: 'Under tongue' }, { value: 'INTRAMUSCULAR', label: 'IM injection' },
+  { value: 'INTRAVENOUS', label: 'IV' }, { value: 'SUBCUTANEOUS', label: 'SC injection' }, { value: 'OTHER', label: 'Other' },
+] as const;
+export const TIMING_OPTIONS = [
+  { value: '', label: 'Not set' }, { value: 'BEFORE_FOOD', label: 'Before food' }, { value: 'AFTER_FOOD', label: 'After food' },
+  { value: 'WITH_FOOD', label: 'With food' }, { value: 'EMPTY_STOMACH', label: 'Empty stomach' }, { value: 'BEDTIME', label: 'Bedtime' },
+  { value: 'AS_NEEDED', label: 'When needed' },
+] as const;
+const LABELS: Record<string, string> = Object.fromEntries([...ROUTE_OPTIONS, ...TIMING_OPTIONS].map((o) => [o.value, o.label]));
+LABELS.RECTAL = 'Rectal';
+LABELS.VAGINAL = 'Vaginal';
+LABELS.TRANSDERMAL = 'Skin patch';
+
+/** "By mouth, after food" style summary for a prescription line; empty when neither is set. */
+export function howToTake(route?: string | null, timing?: string | null): string {
+  return [route ? LABELS[route] ?? route : null, timing ? (LABELS[timing] ?? timing).toLowerCase() : null].filter(Boolean).join(', ');
+}
+
+export interface Complaint { complaint: string; duration?: string }
+
+/**
+ * One complaint per line; the text after the last " - " is the duration ("Pain - left knee - 2 weeks").
+ * Lines the server would refuse, or more than its limit of 20, are reported rather than silently changed.
+ */
+export function parseComplaints(text: string): { complaints: Complaint[]; error?: string } {
+  const complaints = text.split('\n').map((l) => l.trim()).filter(Boolean).map((l): Complaint => {
+    const at = l.lastIndexOf(' - ');
+    if (at < 0) return { complaint: l };
+    const complaint = l.slice(0, at).trim();
+    const duration = l.slice(at + 3).trim();
+    return duration ? { complaint, duration } : { complaint };
+  });
+  if (complaints.length > 20) return { complaints, error: 'At most 20 complaints' };
+  const bad = complaints.find((c) => c.complaint.length < 2 || c.complaint.length > 200 || (c.duration?.length ?? 0) > 60);
+  if (bad) return { complaints, error: `Check this complaint: "${bad.complaint || '(empty)'}"` };
+  return { complaints };
+}
+
+export const complaintsText = (list: Complaint[]) => list.map((c) => (c.duration ? `${c.complaint} - ${c.duration}` : c.complaint)).join('\n');

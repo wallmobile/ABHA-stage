@@ -1,7 +1,7 @@
 'use client';
 
 import { X } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 /** Native <dialog>: gives focus trapping, Escape-to-close and an inert background without extra libraries. */
 export function Modal({
@@ -9,13 +9,17 @@ export function Modal({
   onClose,
   title,
   children,
+  wide,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
+  /** For working panels (forms with tables) rather than short dialogs. */
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const d = ref.current;
@@ -27,17 +31,20 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
+      onClose={(e) => {
+        // React passes a nested dialog's close event up to this handler too; only our own dialog closing counts.
+        if (e.target === ref.current) onClose();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      aria-labelledby="modal-title"
-      className="m-auto w-[min(92vw,34rem)] rounded-xl border border-line bg-surface p-0 shadow-xl"
+      aria-labelledby={titleId}
+      className={`m-auto ${wide ? 'w-[min(96vw,60rem)]' : 'w-[min(92vw,34rem)]'} rounded-xl border border-line bg-surface p-0 shadow-xl`}
     >
       {open ? (
         <div>
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
-            <h2 id="modal-title" className="text-base font-semibold text-ink">
+            <h2 id={titleId} className="text-base font-semibold text-ink">
               {title}
             </h2>
             <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-muted hover:bg-canvas">

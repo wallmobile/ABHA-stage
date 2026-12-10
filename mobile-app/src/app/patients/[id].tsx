@@ -5,7 +5,7 @@ import { apiFetch } from '../../api/client';
 import { Button } from '../../components/Button';
 import { Card, Empty, ErrorBanner, Heading, Loading, Muted, Screen } from '../../components/Screen';
 import { useAuth } from '../../features/auth/AuthContext';
-import { formatTime } from '../../features/appointments/time';
+import { calendarDate, formatTime } from '../../features/appointments/time';
 import type { PatientDetail } from '../../features/patients/schema';
 import { colors } from '../../theme/tokens';
 
@@ -49,7 +49,7 @@ export default function PatientScreen() {
       <Heading>{p.fullName}</Heading>
       <Card>
         <Text style={{ color: colors.text }}>UHID: {p.uhid}</Text>
-        <Text style={{ color: colors.text }}>DOB: {p.dateOfBirth}</Text>
+        <Text style={{ color: colors.text }}>DOB: {calendarDate(p.dateOfBirth)}</Text>
         <Text style={{ color: colors.text }}>Gender: {p.gender}</Text>
         <Text style={{ color: colors.text }}>Phone: {p.phone}</Text>
         {p.email ? <Text style={{ color: colors.text }}>Email: {p.email}</Text> : null}

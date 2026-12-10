@@ -23,6 +23,8 @@ describe('Health (e2e)', () => {
     const res = await request(app.getHttpServer()).get('/api/v1/health/live').expect(200);
     expect(res.body).toEqual({ status: 'ok' });
     expect(res.headers['x-correlation-id']).toBeDefined();
+    // Every API response, patient data included, is kept out of caches and not sniffed.
+    expect(res.headers).toMatchObject({ 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
   });
 
   it('GET /api/v1/health/ready confirms database connectivity', async () => {

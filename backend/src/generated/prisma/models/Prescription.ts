@@ -20,8 +20,18 @@ export type PrescriptionModel = runtime.Types.Result.DefaultSelection<Prisma.$Pr
 
 export type AggregatePrescription = {
   _count: PrescriptionCountAggregateOutputType | null
+  _avg: PrescriptionAvgAggregateOutputType | null
+  _sum: PrescriptionSumAggregateOutputType | null
   _min: PrescriptionMinAggregateOutputType | null
   _max: PrescriptionMaxAggregateOutputType | null
+}
+
+export type PrescriptionAvgAggregateOutputType = {
+  version: number | null
+}
+
+export type PrescriptionSumAggregateOutputType = {
+  version: number | null
 }
 
 export type PrescriptionMinAggregateOutputType = {
@@ -34,6 +44,12 @@ export type PrescriptionMinAggregateOutputType = {
   status: $Enums.PrescriptionStatus | null
   cancelReason: string | null
   createdAt: Date | null
+  advice: string | null
+  issuedAt: Date | null
+  version: number | null
+  supersedesId: string | null
+  supersededAt: Date | null
+  amendmentReason: string | null
 }
 
 export type PrescriptionMaxAggregateOutputType = {
@@ -46,6 +62,12 @@ export type PrescriptionMaxAggregateOutputType = {
   status: $Enums.PrescriptionStatus | null
   cancelReason: string | null
   createdAt: Date | null
+  advice: string | null
+  issuedAt: Date | null
+  version: number | null
+  supersedesId: string | null
+  supersededAt: Date | null
+  amendmentReason: string | null
 }
 
 export type PrescriptionCountAggregateOutputType = {
@@ -58,9 +80,23 @@ export type PrescriptionCountAggregateOutputType = {
   status: number
   cancelReason: number
   createdAt: number
+  advice: number
+  issuedAt: number
+  version: number
+  supersedesId: number
+  supersededAt: number
+  amendmentReason: number
   _all: number
 }
 
+
+export type PrescriptionAvgAggregateInputType = {
+  version?: true
+}
+
+export type PrescriptionSumAggregateInputType = {
+  version?: true
+}
 
 export type PrescriptionMinAggregateInputType = {
   id?: true
@@ -72,6 +108,12 @@ export type PrescriptionMinAggregateInputType = {
   status?: true
   cancelReason?: true
   createdAt?: true
+  advice?: true
+  issuedAt?: true
+  version?: true
+  supersedesId?: true
+  supersededAt?: true
+  amendmentReason?: true
 }
 
 export type PrescriptionMaxAggregateInputType = {
@@ -84,6 +126,12 @@ export type PrescriptionMaxAggregateInputType = {
   status?: true
   cancelReason?: true
   createdAt?: true
+  advice?: true
+  issuedAt?: true
+  version?: true
+  supersedesId?: true
+  supersededAt?: true
+  amendmentReason?: true
 }
 
 export type PrescriptionCountAggregateInputType = {
@@ -96,6 +144,12 @@ export type PrescriptionCountAggregateInputType = {
   status?: true
   cancelReason?: true
   createdAt?: true
+  advice?: true
+  issuedAt?: true
+  version?: true
+  supersedesId?: true
+  supersededAt?: true
+  amendmentReason?: true
   _all?: true
 }
 
@@ -137,6 +191,18 @@ export type PrescriptionAggregateArgs<ExtArgs extends runtime.Types.Extensions.I
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: PrescriptionAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: PrescriptionSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: PrescriptionMinAggregateInputType
@@ -167,6 +233,8 @@ export type PrescriptionGroupByArgs<ExtArgs extends runtime.Types.Extensions.Int
   take?: number
   skip?: number
   _count?: PrescriptionCountAggregateInputType | true
+  _avg?: PrescriptionAvgAggregateInputType
+  _sum?: PrescriptionSumAggregateInputType
   _min?: PrescriptionMinAggregateInputType
   _max?: PrescriptionMaxAggregateInputType
 }
@@ -181,7 +249,15 @@ export type PrescriptionGroupByOutputType = {
   status: $Enums.PrescriptionStatus
   cancelReason: string | null
   createdAt: Date
+  advice: string | null
+  issuedAt: Date | null
+  version: number
+  supersedesId: string | null
+  supersededAt: Date | null
+  amendmentReason: string | null
   _count: PrescriptionCountAggregateOutputType | null
+  _avg: PrescriptionAvgAggregateOutputType | null
+  _sum: PrescriptionSumAggregateOutputType | null
   _min: PrescriptionMinAggregateOutputType | null
   _max: PrescriptionMaxAggregateOutputType | null
 }
@@ -214,9 +290,17 @@ export type PrescriptionWhereInput = {
   status?: Prisma.EnumPrescriptionStatusFilter<"Prescription"> | $Enums.PrescriptionStatus
   cancelReason?: Prisma.StringNullableFilter<"Prescription"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Prescription"> | Date | string
+  advice?: Prisma.StringNullableFilter<"Prescription"> | string | null
+  issuedAt?: Prisma.DateTimeNullableFilter<"Prescription"> | Date | string | null
+  version?: Prisma.IntFilter<"Prescription"> | number
+  supersedesId?: Prisma.UuidNullableFilter<"Prescription"> | string | null
+  supersededAt?: Prisma.DateTimeNullableFilter<"Prescription"> | Date | string | null
+  amendmentReason?: Prisma.StringNullableFilter<"Prescription"> | string | null
   encounter?: Prisma.XOR<Prisma.EncounterScalarRelationFilter, Prisma.EncounterWhereInput>
   items?: Prisma.PrescriptionItemListRelationFilter
   dispenses?: Prisma.DispensingRecordListRelationFilter
+  supersedes?: Prisma.XOR<Prisma.PrescriptionNullableScalarRelationFilter, Prisma.PrescriptionWhereInput> | null
+  revisedBy?: Prisma.XOR<Prisma.PrescriptionNullableScalarRelationFilter, Prisma.PrescriptionWhereInput> | null
 }
 
 export type PrescriptionOrderByWithRelationInput = {
@@ -229,13 +313,22 @@ export type PrescriptionOrderByWithRelationInput = {
   status?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  advice?: Prisma.SortOrderInput | Prisma.SortOrder
+  issuedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  version?: Prisma.SortOrder
+  supersedesId?: Prisma.SortOrderInput | Prisma.SortOrder
+  supersededAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  amendmentReason?: Prisma.SortOrderInput | Prisma.SortOrder
   encounter?: Prisma.EncounterOrderByWithRelationInput
   items?: Prisma.PrescriptionItemOrderByRelationAggregateInput
   dispenses?: Prisma.DispensingRecordOrderByRelationAggregateInput
+  supersedes?: Prisma.PrescriptionOrderByWithRelationInput
+  revisedBy?: Prisma.PrescriptionOrderByWithRelationInput
 }
 
 export type PrescriptionWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  supersedesId?: string
   AND?: Prisma.PrescriptionWhereInput | Prisma.PrescriptionWhereInput[]
   OR?: Prisma.PrescriptionWhereInput[]
   NOT?: Prisma.PrescriptionWhereInput | Prisma.PrescriptionWhereInput[]
@@ -247,10 +340,17 @@ export type PrescriptionWhereUniqueInput = Prisma.AtLeast<{
   status?: Prisma.EnumPrescriptionStatusFilter<"Prescription"> | $Enums.PrescriptionStatus
   cancelReason?: Prisma.StringNullableFilter<"Prescription"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Prescription"> | Date | string
+  advice?: Prisma.StringNullableFilter<"Prescription"> | string | null
+  issuedAt?: Prisma.DateTimeNullableFilter<"Prescription"> | Date | string | null
+  version?: Prisma.IntFilter<"Prescription"> | number
+  supersededAt?: Prisma.DateTimeNullableFilter<"Prescription"> | Date | string | null
+  amendmentReason?: Prisma.StringNullableFilter<"Prescription"> | string | null
   encounter?: Prisma.XOR<Prisma.EncounterScalarRelationFilter, Prisma.EncounterWhereInput>
   items?: Prisma.PrescriptionItemListRelationFilter
   dispenses?: Prisma.DispensingRecordListRelationFilter
-}, "id">
+  supersedes?: Prisma.XOR<Prisma.PrescriptionNullableScalarRelationFilter, Prisma.PrescriptionWhereInput> | null
+  revisedBy?: Prisma.XOR<Prisma.PrescriptionNullableScalarRelationFilter, Prisma.PrescriptionWhereInput> | null
+}, "id" | "supersedesId">
 
 export type PrescriptionOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -262,9 +362,17 @@ export type PrescriptionOrderByWithAggregationInput = {
   status?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  advice?: Prisma.SortOrderInput | Prisma.SortOrder
+  issuedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  version?: Prisma.SortOrder
+  supersedesId?: Prisma.SortOrderInput | Prisma.SortOrder
+  supersededAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  amendmentReason?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.PrescriptionCountOrderByAggregateInput
+  _avg?: Prisma.PrescriptionAvgOrderByAggregateInput
   _max?: Prisma.PrescriptionMaxOrderByAggregateInput
   _min?: Prisma.PrescriptionMinOrderByAggregateInput
+  _sum?: Prisma.PrescriptionSumOrderByAggregateInput
 }
 
 export type PrescriptionScalarWhereWithAggregatesInput = {
@@ -280,6 +388,12 @@ export type PrescriptionScalarWhereWithAggregatesInput = {
   status?: Prisma.EnumPrescriptionStatusWithAggregatesFilter<"Prescription"> | $Enums.PrescriptionStatus
   cancelReason?: Prisma.StringNullableWithAggregatesFilter<"Prescription"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Prescription"> | Date | string
+  advice?: Prisma.StringNullableWithAggregatesFilter<"Prescription"> | string | null
+  issuedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Prescription"> | Date | string | null
+  version?: Prisma.IntWithAggregatesFilter<"Prescription"> | number
+  supersedesId?: Prisma.UuidNullableWithAggregatesFilter<"Prescription"> | string | null
+  supersededAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Prescription"> | Date | string | null
+  amendmentReason?: Prisma.StringNullableWithAggregatesFilter<"Prescription"> | string | null
 }
 
 export type PrescriptionCreateInput = {
@@ -291,9 +405,16 @@ export type PrescriptionCreateInput = {
   status?: $Enums.PrescriptionStatus
   cancelReason?: string | null
   createdAt?: Date | string
+  advice?: string | null
+  issuedAt?: Date | string | null
+  version?: number
+  supersededAt?: Date | string | null
+  amendmentReason?: string | null
   encounter: Prisma.EncounterCreateNestedOneWithoutPrescriptionsInput
   items?: Prisma.PrescriptionItemCreateNestedManyWithoutPrescriptionInput
   dispenses?: Prisma.DispensingRecordCreateNestedManyWithoutPrescriptionInput
+  supersedes?: Prisma.PrescriptionCreateNestedOneWithoutRevisedByInput
+  revisedBy?: Prisma.PrescriptionCreateNestedOneWithoutSupersedesInput
 }
 
 export type PrescriptionUncheckedCreateInput = {
@@ -306,8 +427,15 @@ export type PrescriptionUncheckedCreateInput = {
   status?: $Enums.PrescriptionStatus
   cancelReason?: string | null
   createdAt?: Date | string
+  advice?: string | null
+  issuedAt?: Date | string | null
+  version?: number
+  supersedesId?: string | null
+  supersededAt?: Date | string | null
+  amendmentReason?: string | null
   items?: Prisma.PrescriptionItemUncheckedCreateNestedManyWithoutPrescriptionInput
   dispenses?: Prisma.DispensingRecordUncheckedCreateNestedManyWithoutPrescriptionInput
+  revisedBy?: Prisma.PrescriptionUncheckedCreateNestedOneWithoutSupersedesInput
 }
 
 export type PrescriptionUpdateInput = {
@@ -319,9 +447,16 @@ export type PrescriptionUpdateInput = {
   status?: Prisma.EnumPrescriptionStatusFieldUpdateOperationsInput | $Enums.PrescriptionStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  advice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  issuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   encounter?: Prisma.EncounterUpdateOneRequiredWithoutPrescriptionsNestedInput
   items?: Prisma.PrescriptionItemUpdateManyWithoutPrescriptionNestedInput
   dispenses?: Prisma.DispensingRecordUpdateManyWithoutPrescriptionNestedInput
+  supersedes?: Prisma.PrescriptionUpdateOneWithoutRevisedByNestedInput
+  revisedBy?: Prisma.PrescriptionUpdateOneWithoutSupersedesNestedInput
 }
 
 export type PrescriptionUncheckedUpdateInput = {
@@ -334,8 +469,15 @@ export type PrescriptionUncheckedUpdateInput = {
   status?: Prisma.EnumPrescriptionStatusFieldUpdateOperationsInput | $Enums.PrescriptionStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  advice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  issuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  supersedesId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   items?: Prisma.PrescriptionItemUncheckedUpdateManyWithoutPrescriptionNestedInput
   dispenses?: Prisma.DispensingRecordUncheckedUpdateManyWithoutPrescriptionNestedInput
+  revisedBy?: Prisma.PrescriptionUncheckedUpdateOneWithoutSupersedesNestedInput
 }
 
 export type PrescriptionCreateManyInput = {
@@ -348,6 +490,12 @@ export type PrescriptionCreateManyInput = {
   status?: $Enums.PrescriptionStatus
   cancelReason?: string | null
   createdAt?: Date | string
+  advice?: string | null
+  issuedAt?: Date | string | null
+  version?: number
+  supersedesId?: string | null
+  supersededAt?: Date | string | null
+  amendmentReason?: string | null
 }
 
 export type PrescriptionUpdateManyMutationInput = {
@@ -359,6 +507,11 @@ export type PrescriptionUpdateManyMutationInput = {
   status?: Prisma.EnumPrescriptionStatusFieldUpdateOperationsInput | $Enums.PrescriptionStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  advice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  issuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type PrescriptionUncheckedUpdateManyInput = {
@@ -371,6 +524,12 @@ export type PrescriptionUncheckedUpdateManyInput = {
   status?: Prisma.EnumPrescriptionStatusFieldUpdateOperationsInput | $Enums.PrescriptionStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  advice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  issuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  supersedesId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type PrescriptionListRelationFilter = {
@@ -383,6 +542,11 @@ export type PrescriptionOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type PrescriptionNullableScalarRelationFilter = {
+  is?: Prisma.PrescriptionWhereInput | null
+  isNot?: Prisma.PrescriptionWhereInput | null
+}
+
 export type PrescriptionCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   tenantId?: Prisma.SortOrder
@@ -393,6 +557,16 @@ export type PrescriptionCountOrderByAggregateInput = {
   status?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  advice?: Prisma.SortOrder
+  issuedAt?: Prisma.SortOrder
+  version?: Prisma.SortOrder
+  supersedesId?: Prisma.SortOrder
+  supersededAt?: Prisma.SortOrder
+  amendmentReason?: Prisma.SortOrder
+}
+
+export type PrescriptionAvgOrderByAggregateInput = {
+  version?: Prisma.SortOrder
 }
 
 export type PrescriptionMaxOrderByAggregateInput = {
@@ -405,6 +579,12 @@ export type PrescriptionMaxOrderByAggregateInput = {
   status?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  advice?: Prisma.SortOrder
+  issuedAt?: Prisma.SortOrder
+  version?: Prisma.SortOrder
+  supersedesId?: Prisma.SortOrder
+  supersededAt?: Prisma.SortOrder
+  amendmentReason?: Prisma.SortOrder
 }
 
 export type PrescriptionMinOrderByAggregateInput = {
@@ -417,6 +597,16 @@ export type PrescriptionMinOrderByAggregateInput = {
   status?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  advice?: Prisma.SortOrder
+  issuedAt?: Prisma.SortOrder
+  version?: Prisma.SortOrder
+  supersedesId?: Prisma.SortOrder
+  supersededAt?: Prisma.SortOrder
+  amendmentReason?: Prisma.SortOrder
+}
+
+export type PrescriptionSumOrderByAggregateInput = {
+  version?: Prisma.SortOrder
 }
 
 export type PrescriptionScalarRelationFilter = {
@@ -466,8 +656,56 @@ export type PrescriptionUncheckedUpdateManyWithoutEncounterNestedInput = {
   deleteMany?: Prisma.PrescriptionScalarWhereInput | Prisma.PrescriptionScalarWhereInput[]
 }
 
+export type PrescriptionCreateNestedOneWithoutRevisedByInput = {
+  create?: Prisma.XOR<Prisma.PrescriptionCreateWithoutRevisedByInput, Prisma.PrescriptionUncheckedCreateWithoutRevisedByInput>
+  connectOrCreate?: Prisma.PrescriptionCreateOrConnectWithoutRevisedByInput
+  connect?: Prisma.PrescriptionWhereUniqueInput
+}
+
+export type PrescriptionCreateNestedOneWithoutSupersedesInput = {
+  create?: Prisma.XOR<Prisma.PrescriptionCreateWithoutSupersedesInput, Prisma.PrescriptionUncheckedCreateWithoutSupersedesInput>
+  connectOrCreate?: Prisma.PrescriptionCreateOrConnectWithoutSupersedesInput
+  connect?: Prisma.PrescriptionWhereUniqueInput
+}
+
+export type PrescriptionUncheckedCreateNestedOneWithoutSupersedesInput = {
+  create?: Prisma.XOR<Prisma.PrescriptionCreateWithoutSupersedesInput, Prisma.PrescriptionUncheckedCreateWithoutSupersedesInput>
+  connectOrCreate?: Prisma.PrescriptionCreateOrConnectWithoutSupersedesInput
+  connect?: Prisma.PrescriptionWhereUniqueInput
+}
+
 export type EnumPrescriptionStatusFieldUpdateOperationsInput = {
   set?: $Enums.PrescriptionStatus
+}
+
+export type PrescriptionUpdateOneWithoutRevisedByNestedInput = {
+  create?: Prisma.XOR<Prisma.PrescriptionCreateWithoutRevisedByInput, Prisma.PrescriptionUncheckedCreateWithoutRevisedByInput>
+  connectOrCreate?: Prisma.PrescriptionCreateOrConnectWithoutRevisedByInput
+  upsert?: Prisma.PrescriptionUpsertWithoutRevisedByInput
+  disconnect?: Prisma.PrescriptionWhereInput | boolean
+  delete?: Prisma.PrescriptionWhereInput | boolean
+  connect?: Prisma.PrescriptionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PrescriptionUpdateToOneWithWhereWithoutRevisedByInput, Prisma.PrescriptionUpdateWithoutRevisedByInput>, Prisma.PrescriptionUncheckedUpdateWithoutRevisedByInput>
+}
+
+export type PrescriptionUpdateOneWithoutSupersedesNestedInput = {
+  create?: Prisma.XOR<Prisma.PrescriptionCreateWithoutSupersedesInput, Prisma.PrescriptionUncheckedCreateWithoutSupersedesInput>
+  connectOrCreate?: Prisma.PrescriptionCreateOrConnectWithoutSupersedesInput
+  upsert?: Prisma.PrescriptionUpsertWithoutSupersedesInput
+  disconnect?: Prisma.PrescriptionWhereInput | boolean
+  delete?: Prisma.PrescriptionWhereInput | boolean
+  connect?: Prisma.PrescriptionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PrescriptionUpdateToOneWithWhereWithoutSupersedesInput, Prisma.PrescriptionUpdateWithoutSupersedesInput>, Prisma.PrescriptionUncheckedUpdateWithoutSupersedesInput>
+}
+
+export type PrescriptionUncheckedUpdateOneWithoutSupersedesNestedInput = {
+  create?: Prisma.XOR<Prisma.PrescriptionCreateWithoutSupersedesInput, Prisma.PrescriptionUncheckedCreateWithoutSupersedesInput>
+  connectOrCreate?: Prisma.PrescriptionCreateOrConnectWithoutSupersedesInput
+  upsert?: Prisma.PrescriptionUpsertWithoutSupersedesInput
+  disconnect?: Prisma.PrescriptionWhereInput | boolean
+  delete?: Prisma.PrescriptionWhereInput | boolean
+  connect?: Prisma.PrescriptionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PrescriptionUpdateToOneWithWhereWithoutSupersedesInput, Prisma.PrescriptionUpdateWithoutSupersedesInput>, Prisma.PrescriptionUncheckedUpdateWithoutSupersedesInput>
 }
 
 export type PrescriptionCreateNestedOneWithoutItemsInput = {
@@ -507,8 +745,15 @@ export type PrescriptionCreateWithoutEncounterInput = {
   status?: $Enums.PrescriptionStatus
   cancelReason?: string | null
   createdAt?: Date | string
+  advice?: string | null
+  issuedAt?: Date | string | null
+  version?: number
+  supersededAt?: Date | string | null
+  amendmentReason?: string | null
   items?: Prisma.PrescriptionItemCreateNestedManyWithoutPrescriptionInput
   dispenses?: Prisma.DispensingRecordCreateNestedManyWithoutPrescriptionInput
+  supersedes?: Prisma.PrescriptionCreateNestedOneWithoutRevisedByInput
+  revisedBy?: Prisma.PrescriptionCreateNestedOneWithoutSupersedesInput
 }
 
 export type PrescriptionUncheckedCreateWithoutEncounterInput = {
@@ -520,8 +765,15 @@ export type PrescriptionUncheckedCreateWithoutEncounterInput = {
   status?: $Enums.PrescriptionStatus
   cancelReason?: string | null
   createdAt?: Date | string
+  advice?: string | null
+  issuedAt?: Date | string | null
+  version?: number
+  supersedesId?: string | null
+  supersededAt?: Date | string | null
+  amendmentReason?: string | null
   items?: Prisma.PrescriptionItemUncheckedCreateNestedManyWithoutPrescriptionInput
   dispenses?: Prisma.DispensingRecordUncheckedCreateNestedManyWithoutPrescriptionInput
+  revisedBy?: Prisma.PrescriptionUncheckedCreateNestedOneWithoutSupersedesInput
 }
 
 export type PrescriptionCreateOrConnectWithoutEncounterInput = {
@@ -563,6 +815,204 @@ export type PrescriptionScalarWhereInput = {
   status?: Prisma.EnumPrescriptionStatusFilter<"Prescription"> | $Enums.PrescriptionStatus
   cancelReason?: Prisma.StringNullableFilter<"Prescription"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Prescription"> | Date | string
+  advice?: Prisma.StringNullableFilter<"Prescription"> | string | null
+  issuedAt?: Prisma.DateTimeNullableFilter<"Prescription"> | Date | string | null
+  version?: Prisma.IntFilter<"Prescription"> | number
+  supersedesId?: Prisma.UuidNullableFilter<"Prescription"> | string | null
+  supersededAt?: Prisma.DateTimeNullableFilter<"Prescription"> | Date | string | null
+  amendmentReason?: Prisma.StringNullableFilter<"Prescription"> | string | null
+}
+
+export type PrescriptionCreateWithoutRevisedByInput = {
+  id?: string
+  tenantId: string
+  facilityId: string
+  patientId: string
+  doctorId: string
+  status?: $Enums.PrescriptionStatus
+  cancelReason?: string | null
+  createdAt?: Date | string
+  advice?: string | null
+  issuedAt?: Date | string | null
+  version?: number
+  supersededAt?: Date | string | null
+  amendmentReason?: string | null
+  encounter: Prisma.EncounterCreateNestedOneWithoutPrescriptionsInput
+  items?: Prisma.PrescriptionItemCreateNestedManyWithoutPrescriptionInput
+  dispenses?: Prisma.DispensingRecordCreateNestedManyWithoutPrescriptionInput
+  supersedes?: Prisma.PrescriptionCreateNestedOneWithoutRevisedByInput
+}
+
+export type PrescriptionUncheckedCreateWithoutRevisedByInput = {
+  id?: string
+  tenantId: string
+  facilityId: string
+  encounterId: string
+  patientId: string
+  doctorId: string
+  status?: $Enums.PrescriptionStatus
+  cancelReason?: string | null
+  createdAt?: Date | string
+  advice?: string | null
+  issuedAt?: Date | string | null
+  version?: number
+  supersedesId?: string | null
+  supersededAt?: Date | string | null
+  amendmentReason?: string | null
+  items?: Prisma.PrescriptionItemUncheckedCreateNestedManyWithoutPrescriptionInput
+  dispenses?: Prisma.DispensingRecordUncheckedCreateNestedManyWithoutPrescriptionInput
+}
+
+export type PrescriptionCreateOrConnectWithoutRevisedByInput = {
+  where: Prisma.PrescriptionWhereUniqueInput
+  create: Prisma.XOR<Prisma.PrescriptionCreateWithoutRevisedByInput, Prisma.PrescriptionUncheckedCreateWithoutRevisedByInput>
+}
+
+export type PrescriptionCreateWithoutSupersedesInput = {
+  id?: string
+  tenantId: string
+  facilityId: string
+  patientId: string
+  doctorId: string
+  status?: $Enums.PrescriptionStatus
+  cancelReason?: string | null
+  createdAt?: Date | string
+  advice?: string | null
+  issuedAt?: Date | string | null
+  version?: number
+  supersededAt?: Date | string | null
+  amendmentReason?: string | null
+  encounter: Prisma.EncounterCreateNestedOneWithoutPrescriptionsInput
+  items?: Prisma.PrescriptionItemCreateNestedManyWithoutPrescriptionInput
+  dispenses?: Prisma.DispensingRecordCreateNestedManyWithoutPrescriptionInput
+  revisedBy?: Prisma.PrescriptionCreateNestedOneWithoutSupersedesInput
+}
+
+export type PrescriptionUncheckedCreateWithoutSupersedesInput = {
+  id?: string
+  tenantId: string
+  facilityId: string
+  encounterId: string
+  patientId: string
+  doctorId: string
+  status?: $Enums.PrescriptionStatus
+  cancelReason?: string | null
+  createdAt?: Date | string
+  advice?: string | null
+  issuedAt?: Date | string | null
+  version?: number
+  supersededAt?: Date | string | null
+  amendmentReason?: string | null
+  items?: Prisma.PrescriptionItemUncheckedCreateNestedManyWithoutPrescriptionInput
+  dispenses?: Prisma.DispensingRecordUncheckedCreateNestedManyWithoutPrescriptionInput
+  revisedBy?: Prisma.PrescriptionUncheckedCreateNestedOneWithoutSupersedesInput
+}
+
+export type PrescriptionCreateOrConnectWithoutSupersedesInput = {
+  where: Prisma.PrescriptionWhereUniqueInput
+  create: Prisma.XOR<Prisma.PrescriptionCreateWithoutSupersedesInput, Prisma.PrescriptionUncheckedCreateWithoutSupersedesInput>
+}
+
+export type PrescriptionUpsertWithoutRevisedByInput = {
+  update: Prisma.XOR<Prisma.PrescriptionUpdateWithoutRevisedByInput, Prisma.PrescriptionUncheckedUpdateWithoutRevisedByInput>
+  create: Prisma.XOR<Prisma.PrescriptionCreateWithoutRevisedByInput, Prisma.PrescriptionUncheckedCreateWithoutRevisedByInput>
+  where?: Prisma.PrescriptionWhereInput
+}
+
+export type PrescriptionUpdateToOneWithWhereWithoutRevisedByInput = {
+  where?: Prisma.PrescriptionWhereInput
+  data: Prisma.XOR<Prisma.PrescriptionUpdateWithoutRevisedByInput, Prisma.PrescriptionUncheckedUpdateWithoutRevisedByInput>
+}
+
+export type PrescriptionUpdateWithoutRevisedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tenantId?: Prisma.StringFieldUpdateOperationsInput | string
+  facilityId?: Prisma.StringFieldUpdateOperationsInput | string
+  patientId?: Prisma.StringFieldUpdateOperationsInput | string
+  doctorId?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumPrescriptionStatusFieldUpdateOperationsInput | $Enums.PrescriptionStatus
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  advice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  issuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  encounter?: Prisma.EncounterUpdateOneRequiredWithoutPrescriptionsNestedInput
+  items?: Prisma.PrescriptionItemUpdateManyWithoutPrescriptionNestedInput
+  dispenses?: Prisma.DispensingRecordUpdateManyWithoutPrescriptionNestedInput
+  supersedes?: Prisma.PrescriptionUpdateOneWithoutRevisedByNestedInput
+}
+
+export type PrescriptionUncheckedUpdateWithoutRevisedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tenantId?: Prisma.StringFieldUpdateOperationsInput | string
+  facilityId?: Prisma.StringFieldUpdateOperationsInput | string
+  encounterId?: Prisma.StringFieldUpdateOperationsInput | string
+  patientId?: Prisma.StringFieldUpdateOperationsInput | string
+  doctorId?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumPrescriptionStatusFieldUpdateOperationsInput | $Enums.PrescriptionStatus
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  advice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  issuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  supersedesId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  items?: Prisma.PrescriptionItemUncheckedUpdateManyWithoutPrescriptionNestedInput
+  dispenses?: Prisma.DispensingRecordUncheckedUpdateManyWithoutPrescriptionNestedInput
+}
+
+export type PrescriptionUpsertWithoutSupersedesInput = {
+  update: Prisma.XOR<Prisma.PrescriptionUpdateWithoutSupersedesInput, Prisma.PrescriptionUncheckedUpdateWithoutSupersedesInput>
+  create: Prisma.XOR<Prisma.PrescriptionCreateWithoutSupersedesInput, Prisma.PrescriptionUncheckedCreateWithoutSupersedesInput>
+  where?: Prisma.PrescriptionWhereInput
+}
+
+export type PrescriptionUpdateToOneWithWhereWithoutSupersedesInput = {
+  where?: Prisma.PrescriptionWhereInput
+  data: Prisma.XOR<Prisma.PrescriptionUpdateWithoutSupersedesInput, Prisma.PrescriptionUncheckedUpdateWithoutSupersedesInput>
+}
+
+export type PrescriptionUpdateWithoutSupersedesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tenantId?: Prisma.StringFieldUpdateOperationsInput | string
+  facilityId?: Prisma.StringFieldUpdateOperationsInput | string
+  patientId?: Prisma.StringFieldUpdateOperationsInput | string
+  doctorId?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumPrescriptionStatusFieldUpdateOperationsInput | $Enums.PrescriptionStatus
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  advice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  issuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  encounter?: Prisma.EncounterUpdateOneRequiredWithoutPrescriptionsNestedInput
+  items?: Prisma.PrescriptionItemUpdateManyWithoutPrescriptionNestedInput
+  dispenses?: Prisma.DispensingRecordUpdateManyWithoutPrescriptionNestedInput
+  revisedBy?: Prisma.PrescriptionUpdateOneWithoutSupersedesNestedInput
+}
+
+export type PrescriptionUncheckedUpdateWithoutSupersedesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tenantId?: Prisma.StringFieldUpdateOperationsInput | string
+  facilityId?: Prisma.StringFieldUpdateOperationsInput | string
+  encounterId?: Prisma.StringFieldUpdateOperationsInput | string
+  patientId?: Prisma.StringFieldUpdateOperationsInput | string
+  doctorId?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumPrescriptionStatusFieldUpdateOperationsInput | $Enums.PrescriptionStatus
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  advice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  issuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  items?: Prisma.PrescriptionItemUncheckedUpdateManyWithoutPrescriptionNestedInput
+  dispenses?: Prisma.DispensingRecordUncheckedUpdateManyWithoutPrescriptionNestedInput
+  revisedBy?: Prisma.PrescriptionUncheckedUpdateOneWithoutSupersedesNestedInput
 }
 
 export type PrescriptionCreateWithoutItemsInput = {
@@ -574,8 +1024,15 @@ export type PrescriptionCreateWithoutItemsInput = {
   status?: $Enums.PrescriptionStatus
   cancelReason?: string | null
   createdAt?: Date | string
+  advice?: string | null
+  issuedAt?: Date | string | null
+  version?: number
+  supersededAt?: Date | string | null
+  amendmentReason?: string | null
   encounter: Prisma.EncounterCreateNestedOneWithoutPrescriptionsInput
   dispenses?: Prisma.DispensingRecordCreateNestedManyWithoutPrescriptionInput
+  supersedes?: Prisma.PrescriptionCreateNestedOneWithoutRevisedByInput
+  revisedBy?: Prisma.PrescriptionCreateNestedOneWithoutSupersedesInput
 }
 
 export type PrescriptionUncheckedCreateWithoutItemsInput = {
@@ -588,7 +1045,14 @@ export type PrescriptionUncheckedCreateWithoutItemsInput = {
   status?: $Enums.PrescriptionStatus
   cancelReason?: string | null
   createdAt?: Date | string
+  advice?: string | null
+  issuedAt?: Date | string | null
+  version?: number
+  supersedesId?: string | null
+  supersededAt?: Date | string | null
+  amendmentReason?: string | null
   dispenses?: Prisma.DispensingRecordUncheckedCreateNestedManyWithoutPrescriptionInput
+  revisedBy?: Prisma.PrescriptionUncheckedCreateNestedOneWithoutSupersedesInput
 }
 
 export type PrescriptionCreateOrConnectWithoutItemsInput = {
@@ -616,8 +1080,15 @@ export type PrescriptionUpdateWithoutItemsInput = {
   status?: Prisma.EnumPrescriptionStatusFieldUpdateOperationsInput | $Enums.PrescriptionStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  advice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  issuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   encounter?: Prisma.EncounterUpdateOneRequiredWithoutPrescriptionsNestedInput
   dispenses?: Prisma.DispensingRecordUpdateManyWithoutPrescriptionNestedInput
+  supersedes?: Prisma.PrescriptionUpdateOneWithoutRevisedByNestedInput
+  revisedBy?: Prisma.PrescriptionUpdateOneWithoutSupersedesNestedInput
 }
 
 export type PrescriptionUncheckedUpdateWithoutItemsInput = {
@@ -630,7 +1101,14 @@ export type PrescriptionUncheckedUpdateWithoutItemsInput = {
   status?: Prisma.EnumPrescriptionStatusFieldUpdateOperationsInput | $Enums.PrescriptionStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  advice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  issuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  supersedesId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dispenses?: Prisma.DispensingRecordUncheckedUpdateManyWithoutPrescriptionNestedInput
+  revisedBy?: Prisma.PrescriptionUncheckedUpdateOneWithoutSupersedesNestedInput
 }
 
 export type PrescriptionCreateWithoutDispensesInput = {
@@ -642,8 +1120,15 @@ export type PrescriptionCreateWithoutDispensesInput = {
   status?: $Enums.PrescriptionStatus
   cancelReason?: string | null
   createdAt?: Date | string
+  advice?: string | null
+  issuedAt?: Date | string | null
+  version?: number
+  supersededAt?: Date | string | null
+  amendmentReason?: string | null
   encounter: Prisma.EncounterCreateNestedOneWithoutPrescriptionsInput
   items?: Prisma.PrescriptionItemCreateNestedManyWithoutPrescriptionInput
+  supersedes?: Prisma.PrescriptionCreateNestedOneWithoutRevisedByInput
+  revisedBy?: Prisma.PrescriptionCreateNestedOneWithoutSupersedesInput
 }
 
 export type PrescriptionUncheckedCreateWithoutDispensesInput = {
@@ -656,7 +1141,14 @@ export type PrescriptionUncheckedCreateWithoutDispensesInput = {
   status?: $Enums.PrescriptionStatus
   cancelReason?: string | null
   createdAt?: Date | string
+  advice?: string | null
+  issuedAt?: Date | string | null
+  version?: number
+  supersedesId?: string | null
+  supersededAt?: Date | string | null
+  amendmentReason?: string | null
   items?: Prisma.PrescriptionItemUncheckedCreateNestedManyWithoutPrescriptionInput
+  revisedBy?: Prisma.PrescriptionUncheckedCreateNestedOneWithoutSupersedesInput
 }
 
 export type PrescriptionCreateOrConnectWithoutDispensesInput = {
@@ -684,8 +1176,15 @@ export type PrescriptionUpdateWithoutDispensesInput = {
   status?: Prisma.EnumPrescriptionStatusFieldUpdateOperationsInput | $Enums.PrescriptionStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  advice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  issuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   encounter?: Prisma.EncounterUpdateOneRequiredWithoutPrescriptionsNestedInput
   items?: Prisma.PrescriptionItemUpdateManyWithoutPrescriptionNestedInput
+  supersedes?: Prisma.PrescriptionUpdateOneWithoutRevisedByNestedInput
+  revisedBy?: Prisma.PrescriptionUpdateOneWithoutSupersedesNestedInput
 }
 
 export type PrescriptionUncheckedUpdateWithoutDispensesInput = {
@@ -698,7 +1197,14 @@ export type PrescriptionUncheckedUpdateWithoutDispensesInput = {
   status?: Prisma.EnumPrescriptionStatusFieldUpdateOperationsInput | $Enums.PrescriptionStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  advice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  issuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  supersedesId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   items?: Prisma.PrescriptionItemUncheckedUpdateManyWithoutPrescriptionNestedInput
+  revisedBy?: Prisma.PrescriptionUncheckedUpdateOneWithoutSupersedesNestedInput
 }
 
 export type PrescriptionCreateManyEncounterInput = {
@@ -710,6 +1216,12 @@ export type PrescriptionCreateManyEncounterInput = {
   status?: $Enums.PrescriptionStatus
   cancelReason?: string | null
   createdAt?: Date | string
+  advice?: string | null
+  issuedAt?: Date | string | null
+  version?: number
+  supersedesId?: string | null
+  supersededAt?: Date | string | null
+  amendmentReason?: string | null
 }
 
 export type PrescriptionUpdateWithoutEncounterInput = {
@@ -721,8 +1233,15 @@ export type PrescriptionUpdateWithoutEncounterInput = {
   status?: Prisma.EnumPrescriptionStatusFieldUpdateOperationsInput | $Enums.PrescriptionStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  advice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  issuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   items?: Prisma.PrescriptionItemUpdateManyWithoutPrescriptionNestedInput
   dispenses?: Prisma.DispensingRecordUpdateManyWithoutPrescriptionNestedInput
+  supersedes?: Prisma.PrescriptionUpdateOneWithoutRevisedByNestedInput
+  revisedBy?: Prisma.PrescriptionUpdateOneWithoutSupersedesNestedInput
 }
 
 export type PrescriptionUncheckedUpdateWithoutEncounterInput = {
@@ -734,8 +1253,15 @@ export type PrescriptionUncheckedUpdateWithoutEncounterInput = {
   status?: Prisma.EnumPrescriptionStatusFieldUpdateOperationsInput | $Enums.PrescriptionStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  advice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  issuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  supersedesId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   items?: Prisma.PrescriptionItemUncheckedUpdateManyWithoutPrescriptionNestedInput
   dispenses?: Prisma.DispensingRecordUncheckedUpdateManyWithoutPrescriptionNestedInput
+  revisedBy?: Prisma.PrescriptionUncheckedUpdateOneWithoutSupersedesNestedInput
 }
 
 export type PrescriptionUncheckedUpdateManyWithoutEncounterInput = {
@@ -747,6 +1273,12 @@ export type PrescriptionUncheckedUpdateManyWithoutEncounterInput = {
   status?: Prisma.EnumPrescriptionStatusFieldUpdateOperationsInput | $Enums.PrescriptionStatus
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  advice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  issuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  supersedesId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supersededAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  amendmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -799,9 +1331,17 @@ export type PrescriptionSelect<ExtArgs extends runtime.Types.Extensions.Internal
   status?: boolean
   cancelReason?: boolean
   createdAt?: boolean
+  advice?: boolean
+  issuedAt?: boolean
+  version?: boolean
+  supersedesId?: boolean
+  supersededAt?: boolean
+  amendmentReason?: boolean
   encounter?: boolean | Prisma.EncounterDefaultArgs<ExtArgs>
   items?: boolean | Prisma.Prescription$itemsArgs<ExtArgs>
   dispenses?: boolean | Prisma.Prescription$dispensesArgs<ExtArgs>
+  supersedes?: boolean | Prisma.Prescription$supersedesArgs<ExtArgs>
+  revisedBy?: boolean | Prisma.Prescription$revisedByArgs<ExtArgs>
   _count?: boolean | Prisma.PrescriptionCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["prescription"]>
 
@@ -815,7 +1355,14 @@ export type PrescriptionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   status?: boolean
   cancelReason?: boolean
   createdAt?: boolean
+  advice?: boolean
+  issuedAt?: boolean
+  version?: boolean
+  supersedesId?: boolean
+  supersededAt?: boolean
+  amendmentReason?: boolean
   encounter?: boolean | Prisma.EncounterDefaultArgs<ExtArgs>
+  supersedes?: boolean | Prisma.Prescription$supersedesArgs<ExtArgs>
 }, ExtArgs["result"]["prescription"]>
 
 export type PrescriptionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -828,7 +1375,14 @@ export type PrescriptionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   status?: boolean
   cancelReason?: boolean
   createdAt?: boolean
+  advice?: boolean
+  issuedAt?: boolean
+  version?: boolean
+  supersedesId?: boolean
+  supersededAt?: boolean
+  amendmentReason?: boolean
   encounter?: boolean | Prisma.EncounterDefaultArgs<ExtArgs>
+  supersedes?: boolean | Prisma.Prescription$supersedesArgs<ExtArgs>
 }, ExtArgs["result"]["prescription"]>
 
 export type PrescriptionSelectScalar = {
@@ -841,20 +1395,30 @@ export type PrescriptionSelectScalar = {
   status?: boolean
   cancelReason?: boolean
   createdAt?: boolean
+  advice?: boolean
+  issuedAt?: boolean
+  version?: boolean
+  supersedesId?: boolean
+  supersededAt?: boolean
+  amendmentReason?: boolean
 }
 
-export type PrescriptionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tenantId" | "facilityId" | "encounterId" | "patientId" | "doctorId" | "status" | "cancelReason" | "createdAt", ExtArgs["result"]["prescription"]>
+export type PrescriptionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tenantId" | "facilityId" | "encounterId" | "patientId" | "doctorId" | "status" | "cancelReason" | "createdAt" | "advice" | "issuedAt" | "version" | "supersedesId" | "supersededAt" | "amendmentReason", ExtArgs["result"]["prescription"]>
 export type PrescriptionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   encounter?: boolean | Prisma.EncounterDefaultArgs<ExtArgs>
   items?: boolean | Prisma.Prescription$itemsArgs<ExtArgs>
   dispenses?: boolean | Prisma.Prescription$dispensesArgs<ExtArgs>
+  supersedes?: boolean | Prisma.Prescription$supersedesArgs<ExtArgs>
+  revisedBy?: boolean | Prisma.Prescription$revisedByArgs<ExtArgs>
   _count?: boolean | Prisma.PrescriptionCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type PrescriptionIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   encounter?: boolean | Prisma.EncounterDefaultArgs<ExtArgs>
+  supersedes?: boolean | Prisma.Prescription$supersedesArgs<ExtArgs>
 }
 export type PrescriptionIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   encounter?: boolean | Prisma.EncounterDefaultArgs<ExtArgs>
+  supersedes?: boolean | Prisma.Prescription$supersedesArgs<ExtArgs>
 }
 
 export type $PrescriptionPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -863,6 +1427,8 @@ export type $PrescriptionPayload<ExtArgs extends runtime.Types.Extensions.Intern
     encounter: Prisma.$EncounterPayload<ExtArgs>
     items: Prisma.$PrescriptionItemPayload<ExtArgs>[]
     dispenses: Prisma.$DispensingRecordPayload<ExtArgs>[]
+    supersedes: Prisma.$PrescriptionPayload<ExtArgs> | null
+    revisedBy: Prisma.$PrescriptionPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -874,6 +1440,21 @@ export type $PrescriptionPayload<ExtArgs extends runtime.Types.Extensions.Intern
     status: $Enums.PrescriptionStatus
     cancelReason: string | null
     createdAt: Date
+    /**
+     * General advice to the patient (diet, rest, warning signs).
+     */
+    advice: string | null
+    /**
+     * When it became valid for the pharmacy; null while a draft.
+     */
+    issuedAt: Date | null
+    /**
+     * 1 for the original; a revision replaces the previous version, which is cancelled.
+     */
+    version: number
+    supersedesId: string | null
+    supersededAt: Date | null
+    amendmentReason: string | null
   }, ExtArgs["result"]["prescription"]>
   composites: {}
 }
@@ -1271,6 +1852,8 @@ export interface Prisma__PrescriptionClient<T, Null = never, ExtArgs extends run
   encounter<T extends Prisma.EncounterDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.EncounterDefaultArgs<ExtArgs>>): Prisma.Prisma__EncounterClient<runtime.Types.Result.GetResult<Prisma.$EncounterPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   items<T extends Prisma.Prescription$itemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Prescription$itemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PrescriptionItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   dispenses<T extends Prisma.Prescription$dispensesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Prescription$dispensesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DispensingRecordPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  supersedes<T extends Prisma.Prescription$supersedesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Prescription$supersedesArgs<ExtArgs>>): Prisma.Prisma__PrescriptionClient<runtime.Types.Result.GetResult<Prisma.$PrescriptionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  revisedBy<T extends Prisma.Prescription$revisedByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Prescription$revisedByArgs<ExtArgs>>): Prisma.Prisma__PrescriptionClient<runtime.Types.Result.GetResult<Prisma.$PrescriptionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1309,6 +1892,12 @@ export interface PrescriptionFieldRefs {
   readonly status: Prisma.FieldRef<"Prescription", 'PrescriptionStatus'>
   readonly cancelReason: Prisma.FieldRef<"Prescription", 'String'>
   readonly createdAt: Prisma.FieldRef<"Prescription", 'DateTime'>
+  readonly advice: Prisma.FieldRef<"Prescription", 'String'>
+  readonly issuedAt: Prisma.FieldRef<"Prescription", 'DateTime'>
+  readonly version: Prisma.FieldRef<"Prescription", 'Int'>
+  readonly supersedesId: Prisma.FieldRef<"Prescription", 'String'>
+  readonly supersededAt: Prisma.FieldRef<"Prescription", 'DateTime'>
+  readonly amendmentReason: Prisma.FieldRef<"Prescription", 'String'>
 }
     
 
@@ -1755,6 +2344,44 @@ export type Prescription$dispensesArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.DispensingRecordScalarFieldEnum | Prisma.DispensingRecordScalarFieldEnum[]
+}
+
+/**
+ * Prescription.supersedes
+ */
+export type Prescription$supersedesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Prescription
+   */
+  select?: Prisma.PrescriptionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Prescription
+   */
+  omit?: Prisma.PrescriptionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PrescriptionInclude<ExtArgs> | null
+  where?: Prisma.PrescriptionWhereInput
+}
+
+/**
+ * Prescription.revisedBy
+ */
+export type Prescription$revisedByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Prescription
+   */
+  select?: Prisma.PrescriptionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Prescription
+   */
+  omit?: Prisma.PrescriptionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PrescriptionInclude<ExtArgs> | null
+  where?: Prisma.PrescriptionWhereInput
 }
 
 /**

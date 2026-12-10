@@ -1,0 +1,3782 @@
+{
+ "source": "ndhm.in#6.5.0 (https://nrces.in/ndhm/fhir/r4)",
+ "profiles": {
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/DocumentBundle": {
+   "name": "DocumentBundle",
+   "type": "Bundle",
+   "elements": [
+    {
+     "path": "Bundle.meta",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Bundle.meta.versionId",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Bundle.identifier",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Bundle.identifier.system",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Bundle.identifier.value",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Bundle.identifier.assigner",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Organization"
+     ]
+    },
+    {
+     "path": "Bundle.type",
+     "min": 1,
+     "max": "1",
+     "fixed": "document",
+     "pattern": false
+    },
+    {
+     "path": "Bundle.timestamp",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Bundle.link.relation",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Bundle.link.url",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Bundle.entry.request.method",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Bundle.entry.request.url",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Bundle.entry.response.status",
+     "min": 1,
+     "max": "1"
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/OPConsultRecord": {
+   "name": "OPConsultRecord",
+   "type": "Composition",
+   "elements": [
+    {
+     "path": "Composition.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.type",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.type.coding",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.type.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Composition.type.coding.code",
+     "min": 1,
+     "max": "1",
+     "fixed": "371530004",
+     "pattern": false
+    },
+    {
+     "path": "Composition.type.coding.display",
+     "min": 1,
+     "max": "1",
+     "fixed": "Clinical consultation report",
+     "pattern": false
+    },
+    {
+     "path": "Composition.subject",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Patient"
+     ]
+    },
+    {
+     "path": "Composition.subject.reference",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.encounter",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Encounter"
+     ]
+    },
+    {
+     "path": "Composition.date",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.author",
+     "min": 1,
+     "max": "*",
+     "targets": [
+      "Device",
+      "RelatedPerson",
+      "Patient",
+      "Practitioner",
+      "PractitionerRole",
+      "Organization"
+     ]
+    },
+    {
+     "path": "Composition.author.reference",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.title",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.attester.mode",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.attester.party",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "RelatedPerson",
+      "Patient",
+      "Practitioner",
+      "PractitionerRole",
+      "Organization"
+     ]
+    },
+    {
+     "path": "Composition.custodian",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Organization"
+     ]
+    },
+    {
+     "path": "Composition.relatesTo.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.relatesTo.target[x]",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Composition"
+     ]
+    },
+    {
+     "path": "Composition.section",
+     "min": 1,
+     "max": "*"
+    },
+    {
+     "path": "Composition.section.author",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Practitioner",
+      "PractitionerRole",
+      "Device",
+      "Patient",
+      "RelatedPerson",
+      "Organization"
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "name": "ChiefComplaints",
+     "code": "422843007",
+     "entryTypes": [
+      "Condition"
+     ]
+    },
+    {
+     "name": "PhysicalExamination",
+     "code": "425044008",
+     "entryTypes": [
+      "Observation"
+     ]
+    },
+    {
+     "name": "Allergies",
+     "code": "722446000",
+     "entryTypes": [
+      "AllergyIntolerance"
+     ]
+    },
+    {
+     "name": "MedicalHistory",
+     "code": "371529009",
+     "entryTypes": [
+      "Condition",
+      "Procedure"
+     ]
+    },
+    {
+     "name": "FamilyHistory",
+     "code": "422432008",
+     "entryTypes": [
+      "FamilyMemberHistory"
+     ]
+    },
+    {
+     "name": "InvestigationAdvice",
+     "code": "721963009",
+     "entryTypes": [
+      "ServiceRequest"
+     ]
+    },
+    {
+     "name": "Medications",
+     "code": "721912009",
+     "entryTypes": [
+      "MedicationStatement",
+      "MedicationRequest"
+     ]
+    },
+    {
+     "name": "FollowUp",
+     "code": "390906007",
+     "entryTypes": [
+      "Appointment"
+     ]
+    },
+    {
+     "name": "Procedure",
+     "code": "371525003",
+     "entryTypes": [
+      "Procedure"
+     ]
+    },
+    {
+     "name": "Referral",
+     "code": "306206005",
+     "entryTypes": [
+      "ServiceRequest"
+     ]
+    },
+    {
+     "name": "OtherObservations",
+     "code": "404684003",
+     "entryTypes": [
+      "Observation"
+     ]
+    },
+    {
+     "name": "DocumentReference",
+     "code": "371530004",
+     "entryTypes": [
+      "DocumentReference"
+     ]
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/PrescriptionRecord": {
+   "name": "PrescriptionRecord",
+   "type": "Composition",
+   "elements": [
+    {
+     "path": "Composition.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.type",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.type.coding",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.type.coding.system",
+     "min": 0,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Composition.type.coding.code",
+     "min": 1,
+     "max": "1",
+     "fixed": "440545006",
+     "pattern": false
+    },
+    {
+     "path": "Composition.type.coding.display",
+     "min": 1,
+     "max": "1",
+     "fixed": "Prescription record",
+     "pattern": false
+    },
+    {
+     "path": "Composition.subject",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Patient"
+     ]
+    },
+    {
+     "path": "Composition.subject.reference",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.encounter",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Encounter"
+     ]
+    },
+    {
+     "path": "Composition.date",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.author",
+     "min": 1,
+     "max": "*",
+     "targets": [
+      "Practitioner",
+      "Organization",
+      "PractitionerRole",
+      "Patient",
+      "Device",
+      "RelatedPerson"
+     ]
+    },
+    {
+     "path": "Composition.author.reference",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.title",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.attester.mode",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.attester.party",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "RelatedPerson",
+      "PractitionerRole",
+      "Practitioner",
+      "Patient",
+      "Organization"
+     ]
+    },
+    {
+     "path": "Composition.custodian",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Organization"
+     ]
+    },
+    {
+     "path": "Composition.relatesTo.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.relatesTo.target[x]",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Composition"
+     ]
+    },
+    {
+     "path": "Composition.section",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.section.code.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Composition.section.code.coding.code",
+     "min": 1,
+     "max": "1",
+     "fixed": "440545006",
+     "pattern": false
+    },
+    {
+     "path": "Composition.section.code.coding.display",
+     "min": 1,
+     "max": "1",
+     "fixed": "Prescription record",
+     "pattern": false
+    },
+    {
+     "path": "Composition.section.author",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Device",
+      "RelatedPerson",
+      "Practitioner",
+      "PractitionerRole",
+      "Patient",
+      "Organization"
+     ]
+    },
+    {
+     "path": "Composition.section.entry",
+     "min": 1,
+     "max": "*"
+    }
+   ],
+   "entrySlices": [
+    {
+     "name": "MedicationRequest",
+     "targets": [
+      "MedicationRequest"
+     ],
+     "max": "*",
+     "type": "MedicationRequest"
+    },
+    {
+     "name": "Binary",
+     "targets": [
+      "Binary"
+     ],
+     "max": "1",
+     "type": "Binary"
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/DiagnosticReportRecord": {
+   "name": "DiagnosticReportRecord",
+   "type": "Composition",
+   "elements": [
+    {
+     "path": "Composition.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.type",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.type.coding",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.type.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Composition.type.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.type.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.subject",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Patient"
+     ]
+    },
+    {
+     "path": "Composition.subject.reference",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.encounter",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Encounter"
+     ]
+    },
+    {
+     "path": "Composition.date",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.author",
+     "min": 1,
+     "max": "*",
+     "targets": [
+      "Practitioner",
+      "PractitionerRole",
+      "Organization",
+      "Patient",
+      "Device",
+      "RelatedPerson"
+     ]
+    },
+    {
+     "path": "Composition.author.reference",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.title",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.attester.mode",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.attester.party",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Organization",
+      "Patient",
+      "Practitioner",
+      "PractitionerRole",
+      "RelatedPerson"
+     ]
+    },
+    {
+     "path": "Composition.custodian",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Organization"
+     ]
+    },
+    {
+     "path": "Composition.relatesTo.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.relatesTo.target[x]",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Composition"
+     ]
+    },
+    {
+     "path": "Composition.section",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.section.code.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Composition.section.code.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.section.code.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.section.author",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Device",
+      "RelatedPerson",
+      "Patient",
+      "Practitioner",
+      "PractitionerRole",
+      "Organization"
+     ]
+    },
+    {
+     "path": "Composition.section.entry",
+     "min": 1,
+     "max": "2"
+    }
+   ],
+   "entrySlices": [
+    {
+     "name": "DiagnosticReport",
+     "targets": [
+      "DiagnosticReport"
+     ],
+     "max": "1",
+     "type": "DiagnosticReport"
+    },
+    {
+     "name": "DocumentReference",
+     "targets": [
+      "DocumentReference"
+     ],
+     "max": "1",
+     "type": "DocumentReference"
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/DischargeSummaryRecord": {
+   "name": "DischargeSummaryRecord",
+   "type": "Composition",
+   "elements": [
+    {
+     "path": "Composition.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.type",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.type.coding",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.type.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Composition.type.coding.code",
+     "min": 1,
+     "max": "1",
+     "fixed": "373942005",
+     "pattern": false
+    },
+    {
+     "path": "Composition.type.coding.display",
+     "min": 1,
+     "max": "1",
+     "fixed": "Discharge summary",
+     "pattern": false
+    },
+    {
+     "path": "Composition.subject",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Patient"
+     ]
+    },
+    {
+     "path": "Composition.subject.reference",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.encounter",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Encounter"
+     ]
+    },
+    {
+     "path": "Composition.date",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.author",
+     "min": 1,
+     "max": "*",
+     "targets": [
+      "Device",
+      "RelatedPerson",
+      "Patient",
+      "Practitioner",
+      "PractitionerRole",
+      "Organization"
+     ]
+    },
+    {
+     "path": "Composition.title",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.attester.mode",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.attester.party",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "RelatedPerson",
+      "Practitioner",
+      "PractitionerRole",
+      "Patient",
+      "Organization"
+     ]
+    },
+    {
+     "path": "Composition.custodian",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Organization"
+     ]
+    },
+    {
+     "path": "Composition.relatesTo.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Composition.relatesTo.target[x]",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Composition"
+     ]
+    },
+    {
+     "path": "Composition.section",
+     "min": 1,
+     "max": "*"
+    },
+    {
+     "path": "Composition.section.author",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Practitioner",
+      "PractitionerRole",
+      "Device",
+      "Patient",
+      "RelatedPerson",
+      "Organization"
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "name": "ChiefComplaints",
+     "code": "422843007",
+     "entryTypes": [
+      "Condition"
+     ]
+    },
+    {
+     "name": "PhysicalExamination",
+     "code": "425044008",
+     "entryTypes": [
+      "Observation"
+     ]
+    },
+    {
+     "name": "Allergies",
+     "code": "722446000",
+     "entryTypes": [
+      "AllergyIntolerance"
+     ]
+    },
+    {
+     "name": "MedicalHistory",
+     "code": "1003642006",
+     "entryTypes": [
+      "Procedure",
+      "Condition"
+     ]
+    },
+    {
+     "name": "FamilyHistory",
+     "code": "422432008",
+     "entryTypes": [
+      "FamilyMemberHistory"
+     ]
+    },
+    {
+     "name": "Investigations",
+     "code": "721981007",
+     "entryTypes": [
+      "DiagnosticReport"
+     ]
+    },
+    {
+     "name": "Medications",
+     "code": "1003606003",
+     "entryTypes": [
+      "MedicationRequest"
+     ]
+    },
+    {
+     "name": "Procedures",
+     "code": "1003640003",
+     "entryTypes": [
+      "Procedure"
+     ]
+    },
+    {
+     "name": "CarePlan",
+     "code": "734163000",
+     "entryTypes": [
+      "CarePlan"
+     ]
+    },
+    {
+     "name": "DocumentReference",
+     "code": "373942005",
+     "entryTypes": [
+      "DocumentReference"
+     ]
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/Patient": {
+   "name": "Patient",
+   "type": "Patient",
+   "elements": [
+    {
+     "path": "Patient.identifier",
+     "min": 1,
+     "max": "*"
+    },
+    {
+     "path": "Patient.identifier.type",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Patient.identifier.type.coding.system",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Patient.identifier.type.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Patient.identifier.type.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Patient.identifier.value",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Patient.identifier.assigner",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Organization"
+     ]
+    },
+    {
+     "path": "Patient.name.text",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Patient.telecom.value",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Patient.contact.organization",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Organization"
+     ]
+    },
+    {
+     "path": "Patient.communication.language",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Patient.generalPractitioner",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Organization",
+      "Practitioner",
+      "PractitionerRole"
+     ]
+    },
+    {
+     "path": "Patient.managingOrganization",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Organization"
+     ]
+    },
+    {
+     "path": "Patient.link.other",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "RelatedPerson",
+      "Patient"
+     ]
+    },
+    {
+     "path": "Patient.link.type",
+     "min": 1,
+     "max": "1"
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/Practitioner": {
+   "name": "Practitioner",
+   "type": "Practitioner",
+   "elements": [
+    {
+     "path": "Practitioner.identifier",
+     "min": 1,
+     "max": "*"
+    },
+    {
+     "path": "Practitioner.identifier.type",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Practitioner.identifier.type.coding.system",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Practitioner.identifier.type.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Practitioner.identifier.type.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Practitioner.identifier.value",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Practitioner.identifier.assigner",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Organization"
+     ]
+    },
+    {
+     "path": "Practitioner.name.text",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Practitioner.telecom.value",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Practitioner.photo.contentType",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Practitioner.photo.data",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Practitioner.qualification.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Practitioner.qualification.code.coding.system",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Practitioner.qualification.code.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Practitioner.qualification.code.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Practitioner.qualification.issuer",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Organization"
+     ]
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/Organization": {
+   "name": "Organization",
+   "type": "Organization",
+   "elements": [
+    {
+     "path": "Organization.identifier",
+     "min": 1,
+     "max": "*"
+    },
+    {
+     "path": "Organization.identifier.type",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Organization.identifier.type.coding.system",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Organization.identifier.type.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Organization.identifier.type.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Organization.identifier.system",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Organization.identifier.value",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Organization.identifier.assigner",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Organization"
+     ]
+    },
+    {
+     "path": "Organization.type.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://terminology.hl7.org/CodeSystem/organization-type",
+     "pattern": false
+    },
+    {
+     "path": "Organization.type.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Organization.type.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Organization.name",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Organization.telecom.value",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Organization.partOf",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Organization"
+     ]
+    },
+    {
+     "path": "Organization.endpoint",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Endpoint"
+     ]
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/Encounter": {
+   "name": "Encounter",
+   "type": "Encounter",
+   "elements": [
+    {
+     "path": "Encounter.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.statusHistory.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.statusHistory.period",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.class",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.classHistory.class",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.classHistory.period",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.type.coding.system",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.type.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.type.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.serviceType.coding.system",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.serviceType.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.serviceType.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.priority.coding.system",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.priority.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.priority.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.subject",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Group",
+      "Patient"
+     ]
+    },
+    {
+     "path": "Encounter.episodeOfCare",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "EpisodeOfCare"
+     ]
+    },
+    {
+     "path": "Encounter.basedOn",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "ServiceRequest"
+     ]
+    },
+    {
+     "path": "Encounter.participant.type.coding.system",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.participant.type.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.participant.type.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.participant.individual",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "RelatedPerson",
+      "Practitioner",
+      "PractitionerRole"
+     ]
+    },
+    {
+     "path": "Encounter.appointment",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Appointment"
+     ]
+    },
+    {
+     "path": "Encounter.reasonCode.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Encounter.reasonCode.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.reasonCode.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.reasonReference",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "ImmunizationRecommendation",
+      "Condition",
+      "Procedure",
+      "Observation"
+     ]
+    },
+    {
+     "path": "Encounter.diagnosis.condition",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Condition",
+      "Procedure"
+     ]
+    },
+    {
+     "path": "Encounter.diagnosis.use.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Encounter.diagnosis.use.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.diagnosis.use.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Encounter.account",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Account"
+     ]
+    },
+    {
+     "path": "Encounter.hospitalization.origin",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Location",
+      "Organization"
+     ]
+    },
+    {
+     "path": "Encounter.hospitalization.destination",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Location",
+      "Organization"
+     ]
+    },
+    {
+     "path": "Encounter.location.location",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Location"
+     ]
+    },
+    {
+     "path": "Encounter.serviceProvider",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Organization"
+     ]
+    },
+    {
+     "path": "Encounter.partOf",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Encounter"
+     ]
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/Condition": {
+   "name": "Condition",
+   "type": "Condition",
+   "elements": [
+    {
+     "path": "Condition.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Condition.subject",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Patient"
+     ]
+    },
+    {
+     "path": "Condition.encounter",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Encounter"
+     ]
+    },
+    {
+     "path": "Condition.recorder",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "RelatedPerson",
+      "Practitioner",
+      "PractitionerRole",
+      "Patient"
+     ]
+    },
+    {
+     "path": "Condition.asserter",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "RelatedPerson",
+      "Practitioner",
+      "PractitionerRole",
+      "Patient"
+     ]
+    },
+    {
+     "path": "Condition.stage.assessment",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "ClinicalImpression",
+      "Observation",
+      "DiagnosticReport"
+     ]
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/AllergyIntolerance": {
+   "name": "AllergyIntolerance",
+   "type": "AllergyIntolerance",
+   "elements": [
+    {
+     "path": "AllergyIntolerance.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "AllergyIntolerance.code.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "AllergyIntolerance.code.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "AllergyIntolerance.code.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "AllergyIntolerance.patient",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Patient"
+     ]
+    },
+    {
+     "path": "AllergyIntolerance.encounter",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Encounter"
+     ]
+    },
+    {
+     "path": "AllergyIntolerance.recorder",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Practitioner",
+      "PractitionerRole",
+      "Patient",
+      "RelatedPerson"
+     ]
+    },
+    {
+     "path": "AllergyIntolerance.asserter",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "RelatedPerson",
+      "Patient",
+      "Practitioner",
+      "PractitionerRole"
+     ]
+    },
+    {
+     "path": "AllergyIntolerance.reaction.manifestation",
+     "min": 1,
+     "max": "*"
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/MedicationRequest": {
+   "name": "MedicationRequest",
+   "type": "MedicationRequest",
+   "elements": [
+    {
+     "path": "MedicationRequest.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationRequest.intent",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationRequest.reported[x]",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "RelatedPerson",
+      "Patient",
+      "PractitionerRole",
+      "Practitioner",
+      "Organization"
+     ]
+    },
+    {
+     "path": "MedicationRequest.medication[x]",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationRequest.medication[x].coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "MedicationRequest.medication[x].coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationRequest.medication[x].coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationRequest.subject",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Patient"
+     ]
+    },
+    {
+     "path": "MedicationRequest.encounter",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Encounter"
+     ]
+    },
+    {
+     "path": "MedicationRequest.authoredOn",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationRequest.requester",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "RelatedPerson",
+      "Device",
+      "Practitioner",
+      "PractitionerRole",
+      "Patient",
+      "Organization"
+     ]
+    },
+    {
+     "path": "MedicationRequest.performer",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Device",
+      "RelatedPerson",
+      "CareTeam",
+      "Practitioner",
+      "PractitionerRole",
+      "Organization",
+      "Patient"
+     ]
+    },
+    {
+     "path": "MedicationRequest.recorder",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "PractitionerRole",
+      "Practitioner"
+     ]
+    },
+    {
+     "path": "MedicationRequest.reasonCode.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "MedicationRequest.reasonCode.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationRequest.reasonCode.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationRequest.reasonReference",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Condition",
+      "Observation"
+     ]
+    },
+    {
+     "path": "MedicationRequest.basedOn",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "CarePlan",
+      "MedicationRequest",
+      "ServiceRequest",
+      "ImmunizationRecommendation"
+     ]
+    },
+    {
+     "path": "MedicationRequest.insurance",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Coverage",
+      "ClaimResponse"
+     ]
+    },
+    {
+     "path": "MedicationRequest.dosageInstruction",
+     "min": 1,
+     "max": "*"
+    },
+    {
+     "path": "MedicationRequest.dosageInstruction.additionalInstruction.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "MedicationRequest.dosageInstruction.additionalInstruction.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationRequest.dosageInstruction.additionalInstruction.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationRequest.dosageInstruction.route.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "MedicationRequest.dosageInstruction.route.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationRequest.dosageInstruction.route.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationRequest.dosageInstruction.method.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "MedicationRequest.dosageInstruction.method.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationRequest.dosageInstruction.method.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationRequest.dispenseRequest.performer",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Organization"
+     ]
+    },
+    {
+     "path": "MedicationRequest.substitution.allowed[x]",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationRequest.priorPrescription",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "MedicationRequest"
+     ]
+    },
+    {
+     "path": "MedicationRequest.detectedIssue",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "DetectedIssue"
+     ]
+    },
+    {
+     "path": "MedicationRequest.eventHistory",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Provenance"
+     ]
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/MedicationStatement": {
+   "name": "MedicationStatement",
+   "type": "MedicationStatement",
+   "elements": [
+    {
+     "path": "MedicationStatement.basedOn",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "MedicationRequest",
+      "CarePlan",
+      "ServiceRequest"
+     ]
+    },
+    {
+     "path": "MedicationStatement.partOf",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "MedicationAdministration",
+      "MedicationDispense",
+      "Procedure",
+      "Observation",
+      "MedicationStatement"
+     ]
+    },
+    {
+     "path": "MedicationStatement.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationStatement.medication[x]",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationStatement.medication[x].coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "MedicationStatement.medication[x].coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationStatement.medication[x].coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationStatement.subject",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Group",
+      "Patient"
+     ]
+    },
+    {
+     "path": "MedicationStatement.context",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "EpisodeOfCare",
+      "Encounter"
+     ]
+    },
+    {
+     "path": "MedicationStatement.informationSource",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "RelatedPerson",
+      "Patient",
+      "Practitioner",
+      "PractitionerRole",
+      "Organization"
+     ]
+    },
+    {
+     "path": "MedicationStatement.reasonCode.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "MedicationStatement.reasonCode.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationStatement.reasonCode.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationStatement.reasonReference",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Condition",
+      "Observation",
+      "DiagnosticReport"
+     ]
+    },
+    {
+     "path": "MedicationStatement.dosage.additionalInstruction.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "MedicationStatement.dosage.additionalInstruction.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationStatement.dosage.additionalInstruction.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationStatement.dosage.site.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "MedicationStatement.dosage.site.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationStatement.dosage.site.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationStatement.dosage.route.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "MedicationStatement.dosage.route.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationStatement.dosage.route.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationStatement.dosage.method.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "MedicationStatement.dosage.method.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationStatement.dosage.method.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationStatement.dosage.doseAndRate.type.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "MedicationStatement.dosage.doseAndRate.type.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "MedicationStatement.dosage.doseAndRate.type.coding.display",
+     "min": 1,
+     "max": "1"
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/Observation": {
+   "name": "Observation",
+   "type": "Observation",
+   "elements": [
+    {
+     "path": "Observation.basedOn",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "DeviceRequest",
+      "ImmunizationRecommendation",
+      "NutritionOrder",
+      "ServiceRequest",
+      "MedicationRequest",
+      "CarePlan"
+     ]
+    },
+    {
+     "path": "Observation.partOf",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "MedicationAdministration",
+      "MedicationDispense",
+      "ImagingStudy",
+      "Procedure",
+      "MedicationStatement",
+      "Immunization"
+     ]
+    },
+    {
+     "path": "Observation.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Observation.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Observation.subject",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Patient"
+     ]
+    },
+    {
+     "path": "Observation.encounter",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Encounter"
+     ]
+    },
+    {
+     "path": "Observation.performer",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "CareTeam",
+      "RelatedPerson",
+      "Practitioner",
+      "Organization",
+      "PractitionerRole",
+      "Patient"
+     ]
+    },
+    {
+     "path": "Observation.specimen",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Specimen"
+     ]
+    },
+    {
+     "path": "Observation.device",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Device",
+      "DeviceMetric"
+     ]
+    },
+    {
+     "path": "Observation.hasMember",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "QuestionnaireResponse",
+      "MolecularSequence",
+      "Observation"
+     ]
+    },
+    {
+     "path": "Observation.derivedFrom",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "QuestionnaireResponse",
+      "MolecularSequence",
+      "DocumentReference",
+      "ImagingStudy",
+      "Media",
+      "Observation"
+     ]
+    },
+    {
+     "path": "Observation.component.code",
+     "min": 1,
+     "max": "1"
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/ObservationVitalSigns": {
+   "name": "ObservationVitalSigns",
+   "type": "Observation",
+   "elements": [
+    {
+     "path": "Observation.basedOn",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "DeviceRequest",
+      "NutritionOrder",
+      "ImmunizationRecommendation",
+      "ServiceRequest",
+      "MedicationRequest",
+      "CarePlan"
+     ]
+    },
+    {
+     "path": "Observation.partOf",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "MedicationAdministration",
+      "MedicationDispense",
+      "ImagingStudy",
+      "Procedure",
+      "MedicationStatement",
+      "Immunization"
+     ]
+    },
+    {
+     "path": "Observation.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Observation.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Observation.subject",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Patient"
+     ]
+    },
+    {
+     "path": "Observation.encounter",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Encounter"
+     ]
+    },
+    {
+     "path": "Observation.performer",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "CareTeam",
+      "RelatedPerson",
+      "Practitioner",
+      "Organization",
+      "PractitionerRole",
+      "Patient"
+     ]
+    },
+    {
+     "path": "Observation.specimen",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Specimen"
+     ]
+    },
+    {
+     "path": "Observation.device",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Device",
+      "DeviceMetric"
+     ]
+    },
+    {
+     "path": "Observation.hasMember",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "QuestionnaireResponse",
+      "MolecularSequence",
+      "Observation"
+     ]
+    },
+    {
+     "path": "Observation.derivedFrom",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "QuestionnaireResponse",
+      "MolecularSequence",
+      "DocumentReference",
+      "ImagingStudy",
+      "Media",
+      "Observation"
+     ]
+    },
+    {
+     "path": "Observation.component.code",
+     "min": 1,
+     "max": "1"
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/ObservationBodyMeasurement": {
+   "name": "ObservationBodyMeasurement",
+   "type": "Observation",
+   "elements": [
+    {
+     "path": "Observation.basedOn",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "DeviceRequest",
+      "NutritionOrder",
+      "CarePlan",
+      "ImmunizationRecommendation",
+      "ServiceRequest",
+      "MedicationRequest"
+     ]
+    },
+    {
+     "path": "Observation.partOf",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "MedicationAdministration",
+      "MedicationDispense",
+      "ImagingStudy",
+      "Procedure",
+      "MedicationStatement",
+      "Immunization"
+     ]
+    },
+    {
+     "path": "Observation.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Observation.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Observation.subject",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Patient"
+     ]
+    },
+    {
+     "path": "Observation.encounter",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Encounter"
+     ]
+    },
+    {
+     "path": "Observation.performer",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "CareTeam",
+      "RelatedPerson",
+      "Practitioner",
+      "Organization",
+      "PractitionerRole",
+      "Patient"
+     ]
+    },
+    {
+     "path": "Observation.specimen",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Specimen"
+     ]
+    },
+    {
+     "path": "Observation.device",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Device",
+      "DeviceMetric"
+     ]
+    },
+    {
+     "path": "Observation.hasMember",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "QuestionnaireResponse",
+      "MolecularSequence",
+      "Observation"
+     ]
+    },
+    {
+     "path": "Observation.derivedFrom",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "QuestionnaireResponse",
+      "MolecularSequence",
+      "DocumentReference",
+      "ImagingStudy",
+      "Media",
+      "Observation"
+     ]
+    },
+    {
+     "path": "Observation.component.code",
+     "min": 1,
+     "max": "1"
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/DiagnosticReportLab": {
+   "name": "DiagnosticReportLab",
+   "type": "DiagnosticReport",
+   "elements": [
+    {
+     "path": "DiagnosticReport.basedOn",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "NutritionOrder",
+      "MedicationRequest",
+      "ServiceRequest",
+      "CarePlan",
+      "ImmunizationRecommendation"
+     ]
+    },
+    {
+     "path": "DiagnosticReport.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.category.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "DiagnosticReport.category.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.category.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.code.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://loinc.org",
+     "pattern": false
+    },
+    {
+     "path": "DiagnosticReport.code.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.code.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.subject",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Group",
+      "Device",
+      "Location",
+      "Patient"
+     ]
+    },
+    {
+     "path": "DiagnosticReport.encounter",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Encounter"
+     ]
+    },
+    {
+     "path": "DiagnosticReport.performer",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "CareTeam",
+      "Organization",
+      "Practitioner",
+      "PractitionerRole"
+     ]
+    },
+    {
+     "path": "DiagnosticReport.resultsInterpreter",
+     "min": 1,
+     "max": "*",
+     "targets": [
+      "CareTeam",
+      "Practitioner",
+      "Organization",
+      "PractitionerRole"
+     ]
+    },
+    {
+     "path": "DiagnosticReport.specimen",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Specimen"
+     ]
+    },
+    {
+     "path": "DiagnosticReport.result",
+     "min": 1,
+     "max": "*",
+     "targets": [
+      "Observation"
+     ]
+    },
+    {
+     "path": "DiagnosticReport.imagingStudy",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "ImagingStudy"
+     ]
+    },
+    {
+     "path": "DiagnosticReport.media.link",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Media"
+     ]
+    },
+    {
+     "path": "DiagnosticReport.conclusion",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.conclusionCode.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "DiagnosticReport.conclusionCode.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.conclusionCode.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.presentedForm.contentType",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.presentedForm.data",
+     "min": 1,
+     "max": "1"
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/DiagnosticReportImaging": {
+   "name": "DiagnosticReportImaging",
+   "type": "DiagnosticReport",
+   "elements": [
+    {
+     "path": "DiagnosticReport.basedOn",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "NutritionOrder",
+      "MedicationRequest",
+      "ServiceRequest",
+      "CarePlan",
+      "ImmunizationRecommendation"
+     ]
+    },
+    {
+     "path": "DiagnosticReport.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.category.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "DiagnosticReport.category.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.category.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.code.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://loinc.org",
+     "pattern": false
+    },
+    {
+     "path": "DiagnosticReport.code.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.code.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.subject",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Group",
+      "Device",
+      "Location",
+      "Patient"
+     ]
+    },
+    {
+     "path": "DiagnosticReport.encounter",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Encounter"
+     ]
+    },
+    {
+     "path": "DiagnosticReport.performer",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "CareTeam",
+      "Organization",
+      "Practitioner",
+      "PractitionerRole"
+     ]
+    },
+    {
+     "path": "DiagnosticReport.resultsInterpreter",
+     "min": 1,
+     "max": "*",
+     "targets": [
+      "CareTeam",
+      "Practitioner",
+      "Organization",
+      "PractitionerRole"
+     ]
+    },
+    {
+     "path": "DiagnosticReport.specimen",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Specimen"
+     ]
+    },
+    {
+     "path": "DiagnosticReport.result",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Observation"
+     ]
+    },
+    {
+     "path": "DiagnosticReport.imagingStudy",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "ImagingStudy"
+     ]
+    },
+    {
+     "path": "DiagnosticReport.media",
+     "min": 1,
+     "max": "*"
+    },
+    {
+     "path": "DiagnosticReport.media.link",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Media"
+     ]
+    },
+    {
+     "path": "DiagnosticReport.conclusion",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.conclusionCode.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "DiagnosticReport.conclusionCode.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.conclusionCode.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.presentedForm.contentType",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DiagnosticReport.presentedForm.data",
+     "min": 1,
+     "max": "1"
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/DocumentReference": {
+   "name": "DocumentReference",
+   "type": "DocumentReference",
+   "elements": [
+    {
+     "path": "DocumentReference.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DocumentReference.subject",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Group",
+      "Device",
+      "Patient",
+      "Practitioner"
+     ]
+    },
+    {
+     "path": "DocumentReference.author",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Device",
+      "RelatedPerson",
+      "Practitioner",
+      "PractitionerRole",
+      "Organization",
+      "Patient"
+     ]
+    },
+    {
+     "path": "DocumentReference.authenticator",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Practitioner",
+      "PractitionerRole",
+      "Organization"
+     ]
+    },
+    {
+     "path": "DocumentReference.custodian",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Organization"
+     ]
+    },
+    {
+     "path": "DocumentReference.relatesTo.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DocumentReference.relatesTo.target",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "DocumentReference"
+     ]
+    },
+    {
+     "path": "DocumentReference.content",
+     "min": 1,
+     "max": "*"
+    },
+    {
+     "path": "DocumentReference.content.attachment",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DocumentReference.content.attachment.contentType",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DocumentReference.content.attachment.data",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "DocumentReference.context.encounter",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "EpisodeOfCare",
+      "Encounter"
+     ]
+    },
+    {
+     "path": "DocumentReference.context.sourcePatientInfo",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Patient"
+     ]
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/Media": {
+   "name": "Media",
+   "type": "Media",
+   "elements": [
+    {
+     "path": "Media.basedOn",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "ServiceRequest",
+      "CarePlan"
+     ]
+    },
+    {
+     "path": "Media.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Media.modality.coding.system",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Media.modality.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Media.modality.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Media.subject",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Group",
+      "Device",
+      "Location",
+      "Patient",
+      "Specimen",
+      "Practitioner",
+      "PractitionerRole"
+     ]
+    },
+    {
+     "path": "Media.encounter",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Encounter"
+     ]
+    },
+    {
+     "path": "Media.operator",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "CareTeam",
+      "Device",
+      "RelatedPerson",
+      "Practitioner",
+      "PractitionerRole",
+      "Organization",
+      "Patient"
+     ]
+    },
+    {
+     "path": "Media.device",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Device",
+      "DeviceMetric"
+     ]
+    },
+    {
+     "path": "Media.content",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Media.content.contentType",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Media.content.data",
+     "min": 1,
+     "max": "1"
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/Procedure": {
+   "name": "Procedure",
+   "type": "Procedure",
+   "elements": [
+    {
+     "path": "Procedure.basedOn",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "CarePlan",
+      "ServiceRequest"
+     ]
+    },
+    {
+     "path": "Procedure.partOf",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "MedicationAdministration",
+      "Procedure",
+      "Observation"
+     ]
+    },
+    {
+     "path": "Procedure.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Procedure.statusReason.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Procedure.statusReason.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Procedure.statusReason.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Procedure.category.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Procedure.category.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Procedure.category.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Procedure.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Procedure.code.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Procedure.code.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Procedure.code.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Procedure.subject",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Group",
+      "Patient"
+     ]
+    },
+    {
+     "path": "Procedure.encounter",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Encounter"
+     ]
+    },
+    {
+     "path": "Procedure.recorder",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "RelatedPerson",
+      "Patient",
+      "Practitioner",
+      "PractitionerRole"
+     ]
+    },
+    {
+     "path": "Procedure.asserter",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "RelatedPerson",
+      "Practitioner",
+      "PractitionerRole",
+      "Patient"
+     ]
+    },
+    {
+     "path": "Procedure.performer.function.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Procedure.performer.function.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Procedure.performer.function.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Procedure.performer.actor",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "RelatedPerson",
+      "Device",
+      "Practitioner",
+      "PractitionerRole",
+      "Organization",
+      "Patient"
+     ]
+    },
+    {
+     "path": "Procedure.performer.onBehalfOf",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Organization"
+     ]
+    },
+    {
+     "path": "Procedure.location",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Location"
+     ]
+    },
+    {
+     "path": "Procedure.reasonCode.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Procedure.reasonCode.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Procedure.reasonCode.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Procedure.reasonReference",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Procedure",
+      "Observation",
+      "Condition",
+      "DocumentReference",
+      "DiagnosticReport"
+     ]
+    },
+    {
+     "path": "Procedure.bodySite.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Procedure.bodySite.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Procedure.bodySite.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Procedure.outcome.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Procedure.outcome.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Procedure.outcome.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Procedure.report",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Composition",
+      "DocumentReference",
+      "DiagnosticReport"
+     ]
+    },
+    {
+     "path": "Procedure.complicationDetail",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Condition"
+     ]
+    },
+    {
+     "path": "Procedure.focalDevice.manipulated",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Device"
+     ]
+    },
+    {
+     "path": "Procedure.usedReference",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Device",
+      "Substance",
+      "Medication"
+     ]
+    },
+    {
+     "path": "Procedure.usedCode.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Procedure.usedCode.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Procedure.usedCode.coding.display",
+     "min": 1,
+     "max": "1"
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/FamilyMemberHistory": {
+   "name": "FamilyMemberHistory",
+   "type": "FamilyMemberHistory",
+   "elements": [
+    {
+     "path": "FamilyMemberHistory.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "FamilyMemberHistory.patient",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Patient"
+     ]
+    },
+    {
+     "path": "FamilyMemberHistory.relationship",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "FamilyMemberHistory.relationship.coding.system",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "FamilyMemberHistory.relationship.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "FamilyMemberHistory.relationship.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "FamilyMemberHistory.reasonCode.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "FamilyMemberHistory.reasonCode.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "FamilyMemberHistory.reasonCode.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "FamilyMemberHistory.reasonReference",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "QuestionnaireResponse",
+      "Condition",
+      "Observation",
+      "AllergyIntolerance",
+      "DiagnosticReport",
+      "DocumentReference"
+     ]
+    },
+    {
+     "path": "FamilyMemberHistory.condition",
+     "min": 1,
+     "max": "*"
+    },
+    {
+     "path": "FamilyMemberHistory.condition.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "FamilyMemberHistory.condition.code.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "FamilyMemberHistory.condition.code.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "FamilyMemberHistory.condition.code.coding.display",
+     "min": 1,
+     "max": "1"
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/ServiceRequest": {
+   "name": "ServiceRequest",
+   "type": "ServiceRequest",
+   "elements": [
+    {
+     "path": "ServiceRequest.basedOn",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "CarePlan",
+      "ServiceRequest",
+      "MedicationRequest"
+     ]
+    },
+    {
+     "path": "ServiceRequest.replaces",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "ServiceRequest"
+     ]
+    },
+    {
+     "path": "ServiceRequest.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "ServiceRequest.intent",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "ServiceRequest.code.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "ServiceRequest.code.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "ServiceRequest.code.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "ServiceRequest.subject",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Patient"
+     ]
+    },
+    {
+     "path": "ServiceRequest.encounter",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Encounter"
+     ]
+    },
+    {
+     "path": "ServiceRequest.requester",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Practitioner",
+      "PractitionerRole",
+      "Organization",
+      "Patient"
+     ]
+    },
+    {
+     "path": "ServiceRequest.performer",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "CareTeam",
+      "HealthcareService",
+      "Device",
+      "RelatedPerson",
+      "Practitioner",
+      "PractitionerRole",
+      "Organization",
+      "Patient"
+     ]
+    },
+    {
+     "path": "ServiceRequest.locationReference",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Location"
+     ]
+    },
+    {
+     "path": "ServiceRequest.reasonReference",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "DiagnosticReport",
+      "Condition",
+      "Observation",
+      "DocumentReference"
+     ]
+    },
+    {
+     "path": "ServiceRequest.insurance",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Coverage",
+      "ClaimResponse"
+     ]
+    },
+    {
+     "path": "ServiceRequest.specimen",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Specimen"
+     ]
+    },
+    {
+     "path": "ServiceRequest.relevantHistory",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Provenance"
+     ]
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/CarePlan": {
+   "name": "CarePlan",
+   "type": "CarePlan",
+   "elements": [
+    {
+     "path": "CarePlan.basedOn",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "CarePlan"
+     ]
+    },
+    {
+     "path": "CarePlan.replaces",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "CarePlan"
+     ]
+    },
+    {
+     "path": "CarePlan.partOf",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "CarePlan"
+     ]
+    },
+    {
+     "path": "CarePlan.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "CarePlan.intent",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "CarePlan.category.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "CarePlan.category.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "CarePlan.category.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "CarePlan.subject",
+     "min": 1,
+     "max": "1",
+     "targets": [
+      "Group",
+      "Patient"
+     ]
+    },
+    {
+     "path": "CarePlan.encounter",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Encounter"
+     ]
+    },
+    {
+     "path": "CarePlan.author",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Device",
+      "RelatedPerson",
+      "CareTeam",
+      "Patient",
+      "Practitioner",
+      "PractitionerRole",
+      "Organization"
+     ]
+    },
+    {
+     "path": "CarePlan.author.identifier.assigner",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Organization"
+     ]
+    },
+    {
+     "path": "CarePlan.contributor",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Device",
+      "RelatedPerson",
+      "CareTeam",
+      "Patient",
+      "Practitioner",
+      "PractitionerRole",
+      "Organization"
+     ]
+    },
+    {
+     "path": "CarePlan.careTeam",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "CareTeam"
+     ]
+    },
+    {
+     "path": "CarePlan.addresses",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Condition"
+     ]
+    },
+    {
+     "path": "CarePlan.goal",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Goal"
+     ]
+    },
+    {
+     "path": "CarePlan.activity.reference",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "CommunicationRequest",
+      "DeviceRequest",
+      "NutritionOrder",
+      "Task",
+      "VisionPrescription",
+      "RequestGroup",
+      "ServiceRequest",
+      "MedicationRequest",
+      "Appointment"
+     ]
+    },
+    {
+     "path": "CarePlan.activity.detail.reasonReference",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "DiagnosticReport",
+      "Condition",
+      "Observation",
+      "DocumentReference"
+     ]
+    },
+    {
+     "path": "CarePlan.activity.detail.goal",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Goal"
+     ]
+    },
+    {
+     "path": "CarePlan.activity.detail.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "CarePlan.activity.detail.location",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Location"
+     ]
+    },
+    {
+     "path": "CarePlan.activity.detail.performer",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "RelatedPerson",
+      "CareTeam",
+      "HealthcareService",
+      "Device",
+      "Practitioner",
+      "PractitionerRole",
+      "Organization",
+      "Patient"
+     ]
+    },
+    {
+     "path": "CarePlan.activity.detail.product[x]",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "Substance",
+      "Medication"
+     ]
+    }
+   ]
+  },
+  "https://nrces.in/ndhm/fhir/r4/StructureDefinition/Appointment": {
+   "name": "Appointment",
+   "type": "Appointment",
+   "elements": [
+    {
+     "path": "Appointment.status",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Appointment.serviceCategory.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Appointment.serviceCategory.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Appointment.serviceCategory.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Appointment.serviceType.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Appointment.serviceType.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Appointment.serviceType.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Appointment.specialty.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Appointment.specialty.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Appointment.specialty.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Appointment.appointmentType.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Appointment.appointmentType.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Appointment.appointmentType.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Appointment.reasonCode.coding.system",
+     "min": 1,
+     "max": "1",
+     "fixed": "http://snomed.info/sct",
+     "pattern": false
+    },
+    {
+     "path": "Appointment.reasonCode.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Appointment.reasonCode.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Appointment.reasonReference",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "ImmunizationRecommendation",
+      "Procedure",
+      "Observation",
+      "Condition"
+     ]
+    },
+    {
+     "path": "Appointment.start",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Appointment.slot",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "Slot"
+     ]
+    },
+    {
+     "path": "Appointment.basedOn",
+     "min": 0,
+     "max": "*",
+     "targets": [
+      "ServiceRequest"
+     ]
+    },
+    {
+     "path": "Appointment.participant",
+     "min": 1,
+     "max": "*"
+    },
+    {
+     "path": "Appointment.participant.type.coding.system",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Appointment.participant.type.coding.code",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Appointment.participant.type.coding.display",
+     "min": 1,
+     "max": "1"
+    },
+    {
+     "path": "Appointment.participant.actor",
+     "min": 0,
+     "max": "1",
+     "targets": [
+      "RelatedPerson",
+      "Device",
+      "HealthcareService",
+      "Location",
+      "Patient",
+      "Practitioner",
+      "PractitionerRole"
+     ]
+    },
+    {
+     "path": "Appointment.participant.status",
+     "min": 1,
+     "max": "1"
+    }
+   ]
+  }
+ }
+}

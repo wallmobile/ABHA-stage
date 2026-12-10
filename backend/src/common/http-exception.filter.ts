@@ -1,5 +1,6 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { safeErrorSummary } from './safe-error';
 
 /** Consistent error envelope; never leaks stack traces or internals for 5xx. */
 @Catch()
@@ -28,7 +29,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
         } else if (typeof b.message === 'string') message = b.message;
       }
     } else {
-      this.logger.error(`[${req.correlationId}] ${(exception as Error)?.message ?? 'unknown error'}`);
+      // The message is not logged: it can repeat patient data (see safeErrorSummary).
+      this.logger.error(`[${req.correlationId}] ${safeErrorSummary(exception)}`);
     }
     res.status(status).json({ statusCode: status, message, ...extra, details, correlationId: req.correlationId });
   }

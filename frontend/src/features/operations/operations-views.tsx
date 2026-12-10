@@ -4,8 +4,11 @@ import { useState } from 'react';
 import { StatusBadge, Badge } from '@/components/ui/badge';
 import { Card, PageHeader } from '@/components/ui/card';
 import { DataTable, type Column } from '@/components/ui/data-table';
+import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/form';
+import { Modal } from '@/components/ui/modal';
 import { EmptyState } from '@/components/ui/states';
+import { CATEGORY_LABELS, LabOrderPanel } from '@/features/diagnostics/diagnostics';
 import { formatDateTime, formatMoney } from '@/lib/format';
 import { useFacilityOptions, useList, type FacilityOption } from '@/lib/hooks';
 import type { Invoice, LabOrder, LowStockItem, Prescription } from '@/lib/types';
@@ -44,14 +47,16 @@ const STAGES = [
   ['APPROVED', 'Approved'],
 ] as const;
 
-export function LaboratoryView(scope: Scope) {
+export function LaboratoryView({ meId, canRecord, canApprove, ...scope }: Scope & { meId: string; canRecord: boolean; canApprove: boolean }) {
   const f = useFacility(scope);
   const [status, setStatus] = useState<string>('ORDERED');
   const [page, setPage] = useState(1);
+  const [open, setOpen] = useState<LabOrder | null>(null);
   const list = useList<LabOrder>('lab-orders', { facilityId: f.facilityId, status, page, pageSize: 10 }, !!f.facilityId);
 
   const columns: Column<LabOrder>[] = [
     { key: 'test', header: 'Test', cell: (o) => <span className="font-medium">{o.testName}</span> },
+    { key: 'category', header: 'Type', cell: (o) => CATEGORY_LABELS[o.category ?? 'LABORATORY'] },
     {
       key: 'patient',
       header: 'Patient',
@@ -65,11 +70,17 @@ export function LaboratoryView(scope: Scope) {
     { key: 'priority', header: 'Priority', cell: (o) => <Badge tone={o.priority === 'ROUTINE' ? 'neutral' : 'danger'}>{o.priority}</Badge> },
     { key: 'status', header: 'Status', cell: (o) => <StatusBadge status={o.status} /> },
     { key: 'ordered', header: 'Ordered', cell: (o) => formatDateTime(o.createdAt) },
+    ...(canRecord
+      ? [{ key: 'open', header: '', cell: (o: LabOrder) => <Button size="sm" variant="secondary" onClick={() => setOpen(o)}>Open</Button> }]
+      : []),
   ];
 
   return (
     <div>
-      <PageHeader title="Laboratory" description="Laboratory orders by stage. Result entry and approval happen in the clinical app." />
+      <PageHeader
+        title="Laboratory"
+        description={canRecord ? 'Orders by stage. Open an order to record the sample, enter results, attach report files and approve.' : 'Laboratory and imaging orders by stage.'}
+      />
       <Card>
         <div className="flex flex-wrap gap-3 border-b border-line p-4">
           <FacilitySelect f={f} />
@@ -99,6 +110,9 @@ export function LaboratoryView(scope: Scope) {
           />
         )}
       </Card>
+      <Modal open={!!open} onClose={() => setOpen(null)} title={open ? `${open.testName} · ${open.encounter.patient.fullName}` : ''} wide>
+        {open ? <LabOrderPanel orderId={open.id} meId={meId} canApprove={canApprove} onChanged={() => void list.refetch()} /> : null}
+      </Modal>
     </div>
   );
 }
@@ -123,6 +137,20 @@ export function PharmacyView({ canStock, ...scope }: Scope & { canStock: boolean
     { key: 'items', header: 'Medicines', cell: (r) => r.items.map((i) => i.medicineName).join(', ') || '—' },
     { key: 'status', header: 'Status', cell: (r) => <StatusBadge status={r.status} /> },
     { key: 'created', header: 'Prescribed', cell: (r) => formatDateTime(r.createdAt) },
+    {
+      key: 'print',
+      header: '',
+      cell: (r) => (
+        <a
+          href={`/api/bff/prescriptions/${r.id}/pdf`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm font-medium text-primary underline-offset-2 hover:underline"
+        >
+          {r.version && r.version > 1 ? `Print v${r.version}` : 'Print'}
+        </a>
+      ),
+    },
   ];
 
   return (

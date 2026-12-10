@@ -98,6 +98,11 @@ export type Appointment = Prisma.AppointmentModel
  */
 export type AppointmentHistory = Prisma.AppointmentHistoryModel
 /**
+ * Model Department
+ * A clinical department of a facility (for example General Medicine). Optional on an encounter.
+ */
+export type Department = Prisma.DepartmentModel
+/**
  * Model Encounter
  * 
  */
@@ -137,6 +142,18 @@ export type LabOrder = Prisma.LabOrderModel
  * Versioned. Exactly one non-superseded row per order (partial unique index in the migration).
  */
 export type LabResult = Prisma.LabResultModel
+/**
+ * Model LabResultComponent
+ * One measured parameter of a multi-parameter result (e.g. haemoglobin in a CBC). Belongs to one result version.
+ */
+export type LabResultComponent = Prisma.LabResultComponentModel
+/**
+ * Model Attachment
+ * A stored file: a report or image for a lab order, or a document added during an encounter.
+ * The bytes live encrypted in the file store under storageKey; this row is the only way to find them.
+ * Never deleted: removing one records who, when and why, and hides it.
+ */
+export type Attachment = Prisma.AttachmentModel
 /**
  * Model InventoryItem
  * 
@@ -232,3 +249,79 @@ export type AbdmLog = Prisma.AbdmLogModel
  * Background work. Payloads hold record ids only.
  */
 export type Job = Prisma.JobModel
+/**
+ * Model PractitionerProfile
+ * Professional details of a clinician, as the NRCeS Practitioner profile needs them.
+ */
+export type PractitionerProfile = Prisma.PractitionerProfileModel
+/**
+ * Model MedicalHistoryEntry
+ * Patient-level history: past and current conditions, surgeries, family history and medication history.
+ */
+export type MedicalHistoryEntry = Prisma.MedicalHistoryEntryModel
+/**
+ * Model Allergy
+ * 
+ */
+export type Allergy = Prisma.AllergyModel
+/**
+ * Model ConsultationRecord
+ * Structured findings of one consultation. One live version per encounter (partial unique index).
+ */
+export type ConsultationRecord = Prisma.ConsultationRecordModel
+/**
+ * Model Admission
+ * One inpatient stay. At most one ADMITTED row per patient (partial unique index in the migration).
+ */
+export type Admission = Prisma.AdmissionModel
+/**
+ * Model DischargeSummary
+ * Discharge summary. One DRAFT while admitted; discharge makes it FINAL. A FINAL summary is never edited:
+ * an amendment creates the next version and marks this one superseded.
+ */
+export type DischargeSummary = Prisma.DischargeSummaryModel
+/**
+ * Model FhirDocument
+ * An NRCeS FHIR document bundle generated from a finalised record. The bundle is stored encrypted. Each change of
+ * the source creates a new version; the earlier one is kept and marked superseded (or withdrawn when the source is
+ * no longer final, e.g. a cancelled prescription).
+ */
+export type FhirDocument = Prisma.FhirDocumentModel
+/**
+ * Model CareContext
+ * One visit as ABDM sees it: an outpatient encounter or an admission. Its records are the FHIR documents generated
+ * from that visit. The display name never carries a diagnosis or a result.
+ */
+export type CareContext = Prisma.CareContextModel
+/**
+ * Model HiecmRequest
+ * One outbound M2 call and its callback, matched by REQUEST-ID. Metadata only: no tokens or record content.
+ */
+export type HiecmRequest = Prisma.HiecmRequestModel
+/**
+ * Model LinkToken
+ * ABDM's link token for one patient's ABHA address at one HIP. Reused while valid; stored encrypted.
+ */
+export type LinkToken = Prisma.LinkTokenModel
+/**
+ * Model InboundRequest
+ * A request ABDM sent us (discover, link init, link confirm). The whole body is kept encrypted, because the
+ * payloads are not fully published; header names (never values) are kept to learn their shape.
+ */
+export type InboundRequest = Prisma.InboundRequestModel
+/**
+ * Model LinkSession
+ * A patient linking visits from their PHR app: the OTP we sent and its outcome. The OTP is stored hashed.
+ */
+export type LinkSession = Prisma.LinkSessionModel
+/**
+ * Model Consent
+ * A consent artefact ABDM sent for one of our patients. The whole consentDetail is kept (encrypted), because the
+ * transfer is checked against it. A revoked or expired consent never returns to granted.
+ */
+export type Consent = Prisma.ConsentModel
+/**
+ * Model DataTransfer
+ * One health-information request from an HIU under a consent, and what was sent for it.
+ */
+export type DataTransfer = Prisma.DataTransferModel

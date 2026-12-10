@@ -114,6 +114,7 @@ export interface DashboardSummary {
 export interface LabOrder {
   id: string;
   testName: string;
+  category?: 'LABORATORY' | 'IMAGING' | 'OTHER';
   priority: 'ROUTINE' | 'URGENT' | 'STAT';
   status: string;
   createdAt: string;
@@ -124,6 +125,7 @@ export interface Prescription {
   id: string;
   status: string;
   createdAt: string;
+  version?: number;
   encounter: { patient: { uhid: string; fullName: string } };
   items: { id: string; medicineName: string; remainingQuantity: number }[];
 }

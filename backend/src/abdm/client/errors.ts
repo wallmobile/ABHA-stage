@@ -8,7 +8,7 @@ const STATUS: Record<AbdmFailure, number> = {
 };
 
 export class AbdmException extends HttpException {
-  constructor(readonly kind: AbdmFailure, message: string, readonly abdmCode?: string) {
+  constructor(readonly kind: AbdmFailure, message: string, readonly abdmCode?: string, readonly upstreamStatus?: number) {
     super({ message, code: `ABDM_${kind}` }, STATUS[kind]);
   }
 }
@@ -19,6 +19,11 @@ export class AbdmException extends HttpException {
  * and field errors such as {"loginId":"LoginId is invalid"}.
  */
 export function toAbdmException(status: number, body: unknown): AbdmException {
+  const e = classify(status, body);
+  return new AbdmException(e.kind, e.message, e.abdmCode, status);
+}
+
+function classify(status: number, body: unknown): AbdmException {
   const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   const inner = (b.error && typeof b.error === 'object' ? b.error : b) as Record<string, unknown>;
   const code = typeof inner.code === 'string' ? inner.code.replace(/:\s*$/, '').trim() : undefined;

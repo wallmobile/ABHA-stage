@@ -267,8 +267,8 @@ export class PharmacyController {
   @RequirePermissions(PERMISSIONS.PRESCRIPTION_READ)
   async prescription(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
     const rx = await this.prisma.prescription.findFirst({
-      where: { id, tenantId: tenantOf(user) },
-      include: { items: { include: { dispensed: { select: { quantity: true } } } }, encounter: { select: { patient: { select: { id: true, uhid: true, fullName: true } } } } },
+      where: { id, tenantId: tenantOf(user), status: { not: 'DRAFT' } },
+      include: { items: { include: { dispensed: { select: { quantity: true } } }, orderBy: { position: 'asc' } }, encounter: { select: { patient: { select: { id: true, uhid: true, fullName: true } } } } },
     });
     if (!rx || !canAccessFacility(user, rx.facilityId)) throw new NotFoundException('Prescription not found');
     return this.presentRx(rx);
@@ -315,7 +315,8 @@ export class PharmacyController {
         const rx = await tx.prescription.findUniqueOrThrow({
           where: { id }, include: { items: { include: { dispensed: { select: { quantity: true } } } } },
         });
-        if (rx.status === 'CANCELLED' || rx.status === 'DISPENSED') throw new ConflictException(`Prescription is ${rx.status}`);
+        // Allow-list: a draft (or any future status) is never dispensable.
+        if (rx.status !== 'ACTIVE' && rx.status !== 'PARTIALLY_DISPENSED') throw new ConflictException(`Prescription is ${rx.status}`);
 
         const rec = await tx.dispensingRecord.create({
           data: { tenantId, facilityId: rx.facilityId, prescriptionId: id, dispensedById: user.id, idempotencyKey: key, requestHash },

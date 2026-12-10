@@ -10,9 +10,13 @@ import { API_URL, clearSession, getAccessToken, getRefreshToken, setSession } fr
  */
 const ALLOWED = new RegExp(
   '^(dashboard|reports|tenants|facilities|users|patients|appointments|doctors|audit-logs|encounters|lab-orders|' +
-    'prescriptions|pharmacy|invoices|payments|refunds|health|abdm|auth/me)(/|$)',
+    'prescriptions|pharmacy|invoices|payments|refunds|allergies|history|attachments|departments|admissions|discharge-summaries|fhir-documents|care-contexts|health|abdm|auth/me)(/|$)',
 );
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+/** JSON for everything except file uploads, whose multipart boundary must reach the API unchanged. */
+const bodyType = (raw: string | null) => (raw && /^multipart\/form-data;\s*boundary=/i.test(raw) ? raw : 'application/json');
+/** Headers the API sets on served files that must survive the proxy. */
+const PASS_HEADERS = ['content-disposition', 'x-content-type-options', 'content-security-policy'];
 
 /** Returns a new access token, or the response to send when there is none. */
 async function refresh(clientAddress: string | null): Promise<string | NextResponse> {
@@ -43,13 +47,15 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
     return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
   }
 
-  const body = MUTATING.has(req.method) ? await req.text() : undefined;
+  const raw = MUTATING.has(req.method) ? await req.arrayBuffer() : undefined;
+  const body = raw?.byteLength ? raw : undefined;
+  const contentType = bodyType(req.headers.get('content-type'));
   const call = (token: string) =>
     fetch(`${API_URL}/api/v1/${target}${req.nextUrl.search}`, {
       method: req.method,
       headers: {
         Authorization: `Bearer ${token}`,
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(body ? { 'Content-Type': contentType } : {}),
         ...forwardedFor(clientAddress),
         // Lets the API de-duplicate retried bookings and payments.
         ...(req.headers.get('idempotency-key') ? { 'Idempotency-Key': req.headers.get('idempotency-key')! } : {}),
@@ -69,11 +75,14 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
     upstream = await call(renewed);
   }
 
-  const text = await upstream.text();
-  return new NextResponse(text || null, {
-    status: upstream.status,
-    headers: { 'Content-Type': upstream.headers.get('content-type') ?? 'application/json', 'Cache-Control': 'no-store' },
-  });
+  // Bytes, not text: PDFs and images must pass through unchanged.
+  const bytes = await upstream.arrayBuffer();
+  const headers: Record<string, string> = { 'Content-Type': upstream.headers.get('content-type') ?? 'application/json', 'Cache-Control': 'no-store' };
+  for (const name of PASS_HEADERS) {
+    const value = upstream.headers.get(name);
+    if (value) headers[name] = value;
+  }
+  return new NextResponse(bytes.byteLength ? bytes : null, { status: upstream.status, headers });
 }
 
 export const GET = handle;
