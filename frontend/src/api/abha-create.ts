@@ -24,6 +24,13 @@ export interface ImageResponse {
   base64: string;
 }
 
+export interface FaceStatus {
+  status: 'PENDING' | 'VERIFIED' | 'FAILED' | 'COMPLETE';
+  message: string | null;
+  /** The PID error code of a failed face authentication, when ABDM gives one. */
+  errorCode: string | null;
+}
+
 export interface OtpSent {
   message: string;
   resendsLeft: number;
@@ -46,6 +53,24 @@ export const abhaCreateApi = {
   resendAadhaarOtp: async (sessionId: string, aadhaar: string) => {
     requireAadhaar(aadhaar);
     return apiRequest<AbhaSession>(`abdm/enrol/${sessionId}/resend`, { method: 'POST', body: { aadhaar } });
+  },
+
+  /**
+   * Face authentication route, step 1. ABDM POST /abha/api/v3/enrollment/enrol/auth/init: a transaction shown as a QR code.
+   * The Aadhaar number is checked first (CRT_ABHA_102_FA); no QR code for an invalid one.
+   */
+  startWithFace: async (body: { facilityId: string; aadhaar: string; consent: AbhaConsent }) => {
+    requireAadhaar(body.aadhaar);
+    return apiRequest<AbhaSession>('abdm/enrol/face', { method: 'POST', body });
+  },
+
+  /** Face authentication route, step 2. ABDM POST /abha/api/v3/enrollment/enrol/capturePID: polled every 5 seconds. */
+  faceStatus: (sessionId: string) => apiRequest<FaceStatus>(`abdm/enrol/${sessionId}/face/status`),
+
+  /** Face authentication route, step 3. ABDM POST /abha/api/v3/enrollment/enrol/byAadhaar (face_auth): creates the ABHA. */
+  completeFace: async (sessionId: string, aadhaar: string, mobile: string) => {
+    requireAadhaar(aadhaar);
+    return apiRequest<AbhaSession>(`abdm/enrol/${sessionId}/face/complete`, { method: 'POST', body: { aadhaar, mobile } });
   },
 
   /** 2. ABDM POST /abha/api/v3/enrollment/enrol/byAadhaar: verifies the OTP and creates the ABHA. */

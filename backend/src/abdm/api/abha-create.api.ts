@@ -1,5 +1,6 @@
 /**
- * Every ABDM API used to create an ABHA through Aadhaar OTP (CRT_ABHA_101).
+ * Every ABDM API used to create an ABHA through Aadhaar OTP (CRT_ABHA_101) or Aadhaar face authentication (CRT_ABHA_101_FA).
+ * The face route uses faceInit and faceStatus in place of requestOtp, then the same calls from enrolByAadhaar on.
  *
  * This file is the single list of those endpoints. `AbdmClient` builds its calls from it, so a path is
  * written once, here. Paths are relative to the ABHA base URL (`AbdmSettings.abhaUrl`).
@@ -26,7 +27,21 @@ export const ABHA_CREATE_API = {
     path: `${BASE}/enrollment/request/otp`,
     purpose: 'Send an OTP: to the Aadhaar-linked mobile, or to the communication mobile (scope mobile-verify)',
   },
-  /** 2. Verify the Aadhaar OTP and create the ABHA. 200 with isNew=false when the Aadhaar already holds one. */
+  /** Face route, 1. A transaction for face authentication; the screen shows it as a QR code. */
+  faceInit: {
+    operation: 'enrol.face-init',
+    method: 'POST',
+    path: `${BASE}/enrollment/enrol/auth/init`,
+    purpose: 'Start a face authentication (QR code)',
+  },
+  /** Face route, 2. PENDING, VERIFIED, FAILED or COMPLETE; polled every 5 to 10 seconds. */
+  faceStatus: {
+    operation: 'enrol.face-status',
+    method: 'POST',
+    path: `${BASE}/enrollment/enrol/capturePID`,
+    purpose: 'Track the face authentication (capture PID)',
+  },
+  /** 2. Verify the Aadhaar OTP (or the face authentication) and create the ABHA. 200 with isNew=false when the Aadhaar already holds one. */
   enrolByAadhaar: {
     operation: 'enrol.by-aadhaar',
     method: 'POST',
@@ -80,6 +95,19 @@ export const ABHA_CREATE_FLOW: readonly (keyof typeof ABHA_CREATE_API)[] = [
   'enrolByAadhaar',
   'requestOtp', // only when the communication mobile differs from the Aadhaar-linked one
   'authByAbdm', // likewise
+  'addressSuggestions',
+  'createAddress',
+  'profile',
+  'card',
+];
+
+/** The face authentication route: no Aadhaar OTP, and the communication mobile is always verified by OTP. */
+export const ABHA_CREATE_FACE_FLOW: readonly (keyof typeof ABHA_CREATE_API)[] = [
+  'faceInit',
+  'faceStatus',
+  'enrolByAadhaar',
+  'requestOtp',
+  'authByAbdm',
   'addressSuggestions',
   'createAddress',
   'profile',

@@ -100,20 +100,20 @@ export class AbdmClient {
 
   /** Face authentication: a transaction id the patient's ABHA app is pointed at by a QR code. */
   faceInit(ctx: CallContext) {
-    return this.abha<{ txnId?: string; message?: string }>(ctx, 'enrol.face-init', 'POST', '/abha/api/v3/enrollment/enrol/auth/init', {
+    return this.abha<{ txnId?: string; message?: string }>(ctx, 'enrol.face-init', 'POST', ABHA_CREATE_API.faceInit.path, {
       body: { scope: ['abha-enrol', 'face-auth'] },
     });
   }
 
   /** Where the face authentication stands: PENDING, VERIFIED, FAILED or COMPLETE. Polled every 5 to 10 seconds. */
   faceStatus(ctx: CallContext, txnId: string) {
-    return this.abha<{ status?: string; message?: string }>(ctx, 'enrol.face-status', 'POST', '/abha/api/v3/enrollment/enrol/capturePID', {
+    return this.abha<Record<string, unknown>>(ctx, 'enrol.face-status', 'POST', ABHA_CREATE_API.faceStatus.path, {
       body: { scope: ['abha-enrol', 'face-verify'], txnId },
     });
   }
 
   async enrolByFace(ctx: CallContext, txnId: string, aadhaar: string, mobile: string) {
-    return this.abha<Record<string, any>>(ctx, 'enrol.by-face', 'POST', '/abha/api/v3/enrollment/enrol/byAadhaar', {
+    return this.abha<Record<string, any>>(ctx, 'enrol.by-face', 'POST', ABHA_CREATE_API.enrolByAadhaar.path, {
       body: {
         authData: { authMethods: ['face_auth'], face: { txnId, aadhaar: await this.encrypt(ctx, aadhaar), mobile } },
         consent: { code: 'abha-enrollment', version: '1.4' },

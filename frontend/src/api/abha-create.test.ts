@@ -36,6 +36,24 @@ describe('abhaCreateApi', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('starts, polls and completes a face authentication, and sends nothing for an invalid Aadhaar number', async () => {
+    expect(await sent(() => abhaCreateApi.startWithFace({ facilityId: ID, aadhaar: '123412341234', consent }))).toEqual({
+      path: 'abdm/enrol/face', method: 'POST', body: { facilityId: ID, aadhaar: '123412341234', consent },
+    });
+    fetchMock.mockClear();
+    expect(await sent(() => abhaCreateApi.faceStatus(ID))).toEqual({ path: `abdm/enrol/${ID}/face/status`, method: 'GET', body: undefined });
+    fetchMock.mockClear();
+    expect(await sent(() => abhaCreateApi.completeFace(ID, '123412341234', '9876543210'))).toEqual({
+      path: `abdm/enrol/${ID}/face/complete`, method: 'POST', body: { aadhaar: '123412341234', mobile: '9876543210' },
+    });
+    fetchMock.mockClear();
+    for (const aadhaar of ['', '12345', '12341234123a']) {
+      await expect(abhaCreateApi.startWithFace({ facilityId: ID, aadhaar, consent })).rejects.toMatchObject({ message: 'Aadhaar Number is not valid' });
+      await expect(abhaCreateApi.completeFace(ID, aadhaar, '9876543210')).rejects.toMatchObject({ message: 'Aadhaar Number is not valid' });
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('resends and verifies the Aadhaar OTP on the same session', async () => {
     expect(await sent(() => abhaCreateApi.resendAadhaarOtp(ID, '123412341234'))).toEqual({
       path: `abdm/enrol/${ID}/resend`, method: 'POST', body: { aadhaar: '123412341234' },

@@ -263,12 +263,24 @@ describe('ABDM M1 (e2e, simulated ABDM)', () => {
 
   describe('Creating an ABHA by face authentication', () => {
     const initCalls = () => mock.calls.filter((c) => c.url.endsWith('/enrol/auth/init'));
-    const startFace = (consent: object = CONSENT) => post('/api/v1/abdm/enrol/face', reception, { facilityId: f1, consent });
+    const startFace = (consent: object = CONSENT, aadhaar = '444455556666') => post('/api/v1/abdm/enrol/face', reception, { facilityId: f1, aadhaar, consent });
+
+    it('refuses an invalid or blank Aadhaar number before any QR code (CRT_ABHA_102_FA)', async () => {
+      const before = initCalls().length;
+      for (const bad of ['', '12345', '1234123412345', '12341234123a', '1234-1234-123']) {
+        const r = await startFace(CONSENT, bad);
+        expect(r.status).toBe(400);
+        expect(JSON.stringify(r.body)).toContain('Aadhaar Number is not valid');
+      }
+      expect((await post('/api/v1/abdm/enrol/face', reception, { facilityId: f1, consent: CONSENT })).status).toBe(400);
+      expect(initCalls()).toHaveLength(before);
+    });
 
     it('shows the QR code only after consent, polls the status, and creates the ABHA from the face authentication', async () => {
-      // No QR code, and no call to ABDM, until every declaration and both confirmations are in.
+      // No QR code, and no call to ABDM, until the terms, every declaration and both confirmations are in (CRT_ABHA_103_FA).
       const before = initCalls().length;
       expect((await startFace({ ...CONSENT, beneficiaryConfirmed: false })).status).toBe(400);
+      expect((await startFace({ ...CONSENT, termsAccepted: false })).status).toBe(400);
       expect(initCalls()).toHaveLength(before);
 
       const s = await startFace();
@@ -315,7 +327,12 @@ describe('ABDM M1 (e2e, simulated ABDM)', () => {
         const url = `/api/v1/abdm/enrol/${s.body.id}`;
         await get(`${url}/face/status`, reception);
         const failed = await get(`${url}/face/status`, reception);
-        expect(failed.body).toMatchObject({ status: 'FAILED', message: expect.stringContaining('PID error') });
+        // CRT_ABHA_109_FA: the PID error code and message as ABDM returned them.
+        expect(failed.body).toMatchObject({ status: 'FAILED', message: 'Face authentication failed (PID error 300)', errorCode: '300' });
+        // A new QR code can be generated on the same consent and Aadhaar number.
+        const again = await startFace();
+        expect(again.status).toBe(201);
+        expect(again.body.id).not.toBe(s.body.id);
         const refused = await post(`${url}/face/complete`, reception, { aadhaar: '444455556666', mobile: '9000012345' });
         expect(refused.status).toBeGreaterThanOrEqual(400);
         // The session is closed (failed, or expired when ABDM no longer knows the transaction); nothing was created.

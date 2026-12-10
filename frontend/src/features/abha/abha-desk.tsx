@@ -81,10 +81,7 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
     mutationFn: () =>
       tab === 'create'
         ? createMethod === 'face'
-          ? apiRequest<AbhaSession>('abdm/enrol/face', {
-              method: 'POST',
-              body: { facilityId, consent: { ...consent, beneficiaryName: patientName || undefined } },
-            })
+          ? abhaCreateApi.startWithFace({ facilityId, aadhaar, consent: { ...consent, beneficiaryName: patientName || undefined } })
           : abhaCreateApi.startWithAadhaar({ facilityId, aadhaar, consent: { ...consent, beneficiaryName: patientName || undefined } })
         : by === 'mobile'
           ? apiRequest<AbhaSession>('abdm/find/search', { method: 'POST', body: { facilityId, mobile: identifier } })
@@ -160,7 +157,13 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
     );
   }
   if (session?.method === 'FACE_AUTH' && session.status === 'PENDING') {
-    return <FaceStep session={session} aadhaar={aadhaar} onCreated={onSession} onCancel={reset} />;
+    return (
+      <FaceStep
+        key={session.id} session={session} aadhaar={aadhaar} onCreated={onSession} onCancel={reset}
+        // CRT_ABHA_109_FA: a new QR code on the consent and Aadhaar number already given.
+        onRetry={() => start.mutate()} retrying={start.isPending}
+      />
+    );
   }
   if (session?.accountSelection && session.choices) {
     return (
@@ -269,7 +272,7 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
             <Button variant="secondary" onClick={() => setShowAadhaar((v) => !v)}>{showAadhaar ? 'Hide' : 'Show'}</Button>
           </div>
         </Field>
-        <Button type="submit" loading={start.isPending} disabled={!agreed || !isValidAadhaar(aadhaar)}>{createMethod === 'face' ? 'I agree, show QR code' : 'I agree, send OTP'}</Button>
+        <Button type="submit" loading={start.isPending} disabled={!agreed}>{createMethod === 'face' ? 'I agree, show QR code' : 'I agree, send OTP'}</Button>
       </form>
     );
   }

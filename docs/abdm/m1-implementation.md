@@ -103,6 +103,36 @@ The `abdm-m1` skill from docs.abdm.gov.in (catalogue 2026.09.16, in `.claude/ski
 
 Not covered, by choice: CRT_ABHA_103 (consent in another language; optional) and the optional functionalities 8 to 15 other than update mobile (done), 16 and 17 (government only). The skill's own test run (`abdm_report.py`, the workbook, the sandbox calls) needs NHA's workbook and sandbox credentials and has not been run.
 
+## Create ABHA by Aadhaar OTP, CRT_ABHA_101 to 116, checked again (10 December 2026)
+
+Each case was compared with the code and the tests once more. What changed:
+
+| Case | Change |
+|---|---|
+| 101 | The seven ABDM endpoints of this journey are listed once, in `backend/src/abdm/api/abha-create.api.ts`; `AbdmClient` takes its paths from there. The browser calls for it are in `frontend/src/api/abha-create.ts` (`abhaCreateApi`), used by the ABHA desk. |
+| 102 | ABDM's "Terms and Conditions" text is shown word for word, with its own "I agree" (`termsAccepted`), before the five declarations and two confirmations. The API refuses enrolment (OTP and face) without it, and stores it in the session's consent record with who confirmed and when. |
+| 104 | One Aadhaar rule per side (`backend/src/abdm/aadhaar.ts`, `frontend/src/lib/aadhaar.ts`). "Aadhaar Number is not valid" shows while typing (short, long, letters, symbols); the send button stays disabled; `abhaCreateApi` refuses before any request. The number is masked; once valid the screen shows `XXXX XXXX 1234`. |
+| 107 | `ABDM-1204` is always read as a wrong OTP, so the transaction is kept for a retry, whatever the message says. |
+| 112 | The five rules are printed beside the field in the case's words, each green or red (`frontend/src/features/abha/address-rules.ts`). A suggestion returned with its `@suffix` is taken without it. No suggestions is said on screen. "Proceed with the existing ABHA address" names that address. |
+| 114 | "View ABHA card" shows the card as ABDM returned it (image or PDF), with a download of that same copy. |
+| 116 | One matching rule for every registration path (`backend/src/patients/matching.ts`): two of name, date of birth and mobile agree, and a known gender does not differ. UNDISCLOSED narrows nothing. Mobiles compare on their last 10 digits, so the registration duplicate check now also catches `+91` and bare forms of one number. Used by the ABHA result, patient registration and Scan and Register. |
+
+Still open: CRT_ABHA_103 needs the facility's approved translation (not machine translated). CRT_ABHA_115 is optional for a private entity. The consent text is the private entity version ("government" removed); a government hospital must show the unmodified text. A profile with a birth year only matches on name and mobile. The "already exists" wording for CRT_ABHA_112 and every case above still need a run against the ABDM sandbox.
+
+## Create ABHA by face authentication, CRT_ABHA_101_FA to 117_FA (10 December 2026)
+
+Optional group. The route existed; checked against the skill's screen requirements, these changed:
+
+| Case | Change |
+|---|---|
+| 101_FA | Face init and capturePID are listed with the other creation endpoints in `backend/src/abdm/api/abha-create.api.ts` (`ABHA_CREATE_FACE_FLOW`); the browser calls are `abhaCreateApi.startWithFace`, `faceStatus`, `completeFace`. |
+| 102_FA | `POST enrol/face` now takes the Aadhaar number and refuses an invalid or blank one with "Aadhaar Number is not valid" before the init call, so no QR code is made. The number is not sent to init and not stored. The screen's button is no longer disabled for an invalid number, so a blank field shows the message on click. |
+| 103_FA | The terms and conditions (`termsAccepted`) are required here too, as in the OTP route. |
+| 105_FA to 107_FA | The QR code is shown with numbered steps: ABHA app logged out, the scanner icon at the top left of the landing page, and the Play Store or App Store when the ABHA Face RD app is missing. |
+| 109_FA | A failed face authentication shows the PID error code and the message as ABDM returned them (`errorCode` on `GET enrol/:id/face/status`). ABDM's published example has no code field, so it is read from `pidErrorCode`, `errorCode`, `code` or `error.code`, else from the message (to confirm in the sandbox). "Generate a new QR code" starts a new transaction on the same consent and Aadhaar number. The same button appears when the status call itself fails (for example `ABDM-1017`, transaction expired) and when ABDM refuses the creation after a complete face authentication. |
+
+Unchanged and already met: 108_FA (moves on only at `COMPLETE`), 110_FA to 112_FA (the communication mobile is always verified by OTP in this route, with the same resend rules), 113_FA to 117_FA (the address step, profile, card view and download, and returning patient matching are shared with the OTP route). 104_FA needs an approved translation, as CRT_ABHA_103. 106_FA and 107_FA happen in the ABHA app; they need a person, a phone and the sandbox.
+
 ## Added from NHA's M1 sequence diagrams (10 December 2026)
 
 | Flow | What was added | Basis |

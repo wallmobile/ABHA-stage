@@ -27,6 +27,19 @@ function assertConsent(consent: ConsentInput) {
   }
 }
 
+/**
+ * The PID error code of a failed face authentication. ABDM's published example shows only status and message, so the
+ * code is taken from whichever field carries it (to confirm in the sandbox), or else from the message itself.
+ */
+function pidErrorCode(res: Record<string, unknown>): string | null {
+  const nested = res.error && typeof res.error === 'object' ? (res.error as Record<string, unknown>).code : undefined;
+  for (const v of [res.pidErrorCode, res.errorCode, res.code, nested]) {
+    if ((typeof v === 'string' && v.trim()) || typeof v === 'number') return String(v).trim();
+  }
+  const inMessage = typeof res.message === 'string' ? /\b(?:PID\s*)?error(?:\s*code)?\s*[:#-]?\s*([A-Z]*-?\d+)/i.exec(res.message) : null;
+  return inMessage?.[1] ?? null;
+}
+
 const RESEND_AFTER_MS = 60_000;
 const MAX_RESENDS = 2;
 const RESEND_BLOCK_MS = 30 * 60_000;
@@ -165,7 +178,9 @@ export class AbhaService {
     if (s.method !== 'FACE_AUTH') throw new NotFoundException('ABHA session not found');
     const res = await this.client.faceStatus(this.ctx(user, s.facilityId, meta), s.txnId!);
     const status = String(res.status ?? '').toUpperCase();
-    return { status: ['PENDING', 'VERIFIED', 'FAILED', 'COMPLETE'].includes(status) ? status : 'PENDING', message: res.message ?? null };
+    const known = ['PENDING', 'VERIFIED', 'FAILED', 'COMPLETE'].includes(status) ? status : 'PENDING';
+    // CRT_ABHA_109_FA: the PID error code and message are shown as ABDM returned them.
+    return { status: known, message: typeof res.message === 'string' ? res.message : null, errorCode: known === 'FAILED' ? pidErrorCode(res) : null };
   }
 
   /** The face was authenticated: create the ABHA. The Aadhaar number comes from the screen again, as for a resend, and is not kept. */

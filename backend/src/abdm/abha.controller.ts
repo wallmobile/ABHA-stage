@@ -33,6 +33,11 @@ class EnrolStartDto {
 
 class FaceStartDto {
   @IsUUID() facilityId: string;
+  /**
+   * CRT_ABHA_102_FA: checked before any QR code is generated. The face init call does not take it and it is not kept;
+   * the screen sends it again with the communication mobile to create the ABHA.
+   */
+  @Matches(AADHAAR_PATTERN, { message: AADHAAR_INVALID_MESSAGE }) aadhaar: string;
   @ValidateNested() @Type(() => ConsentDto) consent: ConsentDto;
 }
 
