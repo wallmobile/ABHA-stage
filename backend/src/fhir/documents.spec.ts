@@ -1,7 +1,8 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { checkDocument } from './conformance';
 import {
-  buildDiagnosticReport, buildDischargeSummary, buildOpConsult, buildPrescription, uuidFrom,
-  type Bundle, type DiagnosticReportIn, type DocumentContext, type OpConsultIn,
+  buildDiagnosticReport, buildDischargeSummary, buildOpConsult, buildPrescription, uuidFrom, withNarrative,
+  type Bundle, type DiagnosticReportIn, type Resource, type DocumentContext, type OpConsultIn,
 } from './documents';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -27,7 +28,7 @@ const opConsult = (): OpConsultIn => ({
   encounter: { id: id(20), startedAt: at, completedAt: new Date(at.getTime() + 900_000), department: 'General Medicine', doctor },
   complaints: [{ complaint: 'Fever', duration: '3 days' }, { complaint: 'Cough' }],
   symptoms: 'Body ache', examination: 'Throat congested', observations: null, treatmentPlan: 'Rest\nFluids',
-  vitals: [{ id: id(21), recordedAt: at, systolic: 120, diastolic: 80, pulse: 88, spo2: 98, temperatureC: 38.2, weightKg: 60, heightCm: 160 }],
+  vitals: [{ id: id(21), recordedAt: at, recordedBy: labTech, systolic: 120, diastolic: 80, pulse: 88, spo2: 98, temperatureC: 38.2, weightKg: 60, heightCm: 160 }],
   diagnoses: [
     { id: id(22), description: 'Viral fever', code: 'B34.9', codingSystem: 'ICD10', type: 'PRIMARY', createdAt: at },
     { id: id(23), description: 'Acute pharyngitis', code: null, codingSystem: null, type: 'SECONDARY', createdAt: at },
@@ -165,6 +166,89 @@ describe('FHIR documents', () => {
   it('writes XHTML narrative with the text escaped', () => {
     const b = buildPrescription({ ...ctx, rx: { id: id(40), version: 1, status: 'ACTIVE', issuedAt: at, advice: 'Avoid <script> & "cold" drinks' }, doctor, items: [med] });
     const div = (b.entry[0]!.resource as any).section[0].text.div as string;
-    expect(div).toBe('<div xmlns="http://www.w3.org/1999/xhtml"><p>Advice: Avoid &lt;script&gt; &amp; &quot;cold&quot; drinks</p></div>');
+    expect(div).toBe('<div xmlns="http://www.w3.org/1999/xhtml" lang="en-IN" xml:lang="en-IN"><p>Advice: Avoid &lt;script&gt; &amp; &quot;cold&quot; drinks</p></div>');
+  });
+
+  // Rules the official HL7 validator reported as warnings; they must not come back in any document type.
+  describe('rules from the official validator', () => {
+    const all = (): Record<string, Bundle> => ({
+      opConsult: buildOpConsult(opConsult()),
+      prescription: buildPrescription({ ...ctx, rx: { id: id(40), version: 1, status: 'ACTIVE', issuedAt: at, advice: 'Fluids' }, doctor, items: [med, { ...med, id: id(41), medicineName: 'Cetirizine' }] }),
+      lab: buildDiagnosticReport(lab()),
+      imaging: buildDiagnosticReport(lab({ components: [], value: 'Normal study', conclusion: 'Normal study' }, 'IMAGING', [{ id: id(60), title: 'Chest X-ray', contentType: 'image/png', createdAt: at, data: Buffer.from('png') }])),
+      discharge: buildDischargeSummary({
+        ...ctx,
+        admission: { id: id(50), admittedAt: at, dischargedAt: new Date(at.getTime() + 86_400_000), reason: 'Pneumonia', department: 'Medicine', ward: null, bed: null },
+        summary: {
+          id: id(51), version: 1, presentingComplaints: 'Fever', finalDiagnosis: 'Pneumonia', hospitalCourse: 'Improved', procedures: null, investigations: null,
+          conditionAtDischarge: 'IMPROVED', disposition: 'ROUTINE', advice: null, followUpDate: null, followUpInstructions: null, medications: [med], amendmentReason: null,
+        },
+        author: doctor, allergies: [allergy], history,
+      }),
+    });
+
+    it('gives every resource a readable narrative (dom-6)', () => {
+      for (const [name, b] of Object.entries(all())) {
+        for (const e of b.entry) {
+          const text = (e.resource as { text?: { status?: string; div?: string } }).text;
+          expect({ name, type: e.resource.resourceType, ok: !!text && text.status === 'generated' && /<p>.+<\/p>/.test(text.div ?? '') }).toEqual({ name, type: e.resource.resourceType, ok: true });
+        }
+      }
+    });
+
+    it('narrative says what the resource says and nothing it does not hold', () => {
+      const b = all().opConsult;
+      const div = (type: string) => (resources(b, type)[0]!.text.div as string);
+      expect(div('Patient')).toContain('Asha Verma');
+      expect(div('Condition')).toMatch(/Viral fever|Fever/);
+      expect(div('MedicationRequest')).toContain('Paracetamol 500 mg');
+      expect(JSON.stringify(b)).not.toMatch(/undefined|\[object Object\]|NaN/);
+    });
+
+    it('keeps a narrative a resource already has, and escapes what it adds', () => {
+      const b = all().prescription;
+      const comp = b.entry[0]!.resource as any;
+      expect(comp.section[0].text.div).toContain('Advice: Fluids');
+      const injected = withNarrative<Resource>({ resourceType: 'Condition', id: id(99), code: { text: '<b>x</b> & y' } });
+      expect(injected.text).toBeDefined();
+      expect((injected.text as { div: string }).div).toContain('&lt;b&gt;x&lt;/b&gt; &amp; y');
+      expect(withNarrative(injected)).toBe(injected);
+    });
+
+    it('names a performer on every observation (vital signs, examination, symptoms, lab values)', () => {
+      for (const [name, b] of Object.entries(all())) {
+        const observations = resources(b, 'Observation');
+        expect(name === 'opConsult' ? observations.length : 1).toBeGreaterThan(0);
+        for (const o of observations) expect({ name, id: o.id, performer: Array.isArray(o.performer) && o.performer.length > 0 }).toEqual({ name, id: o.id, performer: true });
+      }
+    });
+
+    // `npm run fhir:validate` sets FHIR_DUMP_DIR and runs the official validator on these files; otherwise this does nothing.
+    (process.env.FHIR_DUMP_DIR ? it : it.skip)('writes the documents for the official validator', () => {
+      mkdirSync(process.env.FHIR_DUMP_DIR!, { recursive: true });
+      for (const [name, b] of Object.entries(all())) writeFileSync(`${process.env.FHIR_DUMP_DIR}/unit-${name}.json`, JSON.stringify(b, null, 2));
+    });
+
+    it('leaves no resource unreachable from the Composition (R4 3.3.1)', () => {
+      const reachable = (b: Bundle) => {
+        const byUrl = new Map(b.entry.map((e) => [e.fullUrl, e.resource]));
+        const seen = new Set<string>([b.entry[0]!.fullUrl]);
+        const walk = (v: unknown): void => {
+          if (Array.isArray(v)) return v.forEach(walk);
+          if (v && typeof v === 'object') {
+            const o = v as Record<string, unknown>;
+            if (typeof o.reference === 'string' && byUrl.has(o.reference) && !seen.has(o.reference)) { seen.add(o.reference); walk(byUrl.get(o.reference)); }
+            Object.values(o).forEach(walk);
+          }
+        };
+        walk(b.entry[0]!.resource);
+        return b.entry.filter((e) => !seen.has(e.fullUrl)).map((e) => `${e.resource.resourceType}/${e.resource.id}`);
+      };
+      for (const [name, b] of Object.entries(all())) expect({ name, unreachable: reachable(b) }).toEqual({ name, unreachable: [] });
+    });
+
+    it('still passes the structural pre-check with the narrative added', () => {
+      for (const b of Object.values(all())) expect(errors(b)).toEqual([]);
+    });
   });
 });

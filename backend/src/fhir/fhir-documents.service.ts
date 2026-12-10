@@ -273,6 +273,8 @@ export class FhirDocumentsService implements OnModuleInit {
     if (!e) throw new NotFinal('Encounter not found');
     if (e.status !== 'COMPLETED' || !e.completedAt) throw new NotFinal('The encounter is not completed');
     const c = e.consultation[0];
+    const recorders = new Map<string, PractitionerIn>();
+    for (const v of e.vitals) if (!recorders.has(v.recordedById)) recorders.set(v.recordedById, await this.practitioner(v.recordedById));
     const orderedBy = new Map<string, PractitionerIn>();
     for (const o of e.labOrders) if (!orderedBy.has(o.orderedById)) orderedBy.set(o.orderedById, await this.practitioner(o.orderedById));
     const input = {
@@ -281,7 +283,7 @@ export class FhirDocumentsService implements OnModuleInit {
       encounter: { id: e.id, startedAt: e.startedAt, completedAt: e.completedAt, department: e.department?.name ?? null, doctor: await this.practitioner(e.doctorId) },
       complaints: ((c?.chiefComplaints as { complaint: string; duration?: string }[] | null) ?? []).map((x) => ({ complaint: x.complaint, duration: x.duration ?? null })),
       symptoms: c?.symptoms ?? null, examination: c?.examination ?? null, observations: c?.observations ?? null, treatmentPlan: c?.treatmentPlan ?? null,
-      vitals: e.vitals.map((v) => ({ id: v.id, recordedAt: v.recordedAt, systolic: v.systolic, diastolic: v.diastolic, pulse: v.pulse, respiratoryRate: v.respiratoryRate, spo2: v.spo2, temperatureC: v.temperatureC, weightKg: v.weightKg, heightCm: v.heightCm })),
+      vitals: e.vitals.map((v) => ({ id: v.id, recordedAt: v.recordedAt, recordedBy: recorders.get(v.recordedById)!, systolic: v.systolic, diastolic: v.diastolic, pulse: v.pulse, respiratoryRate: v.respiratoryRate, spo2: v.spo2, temperatureC: v.temperatureC, weightKg: v.weightKg, heightCm: v.heightCm })),
       diagnoses: e.diagnoses.map((d) => ({ id: d.id, description: d.description, code: d.code, codingSystem: d.codingSystem, type: d.type, createdAt: d.createdAt })),
       investigations: e.labOrders.map((o) => ({ id: o.id, testName: o.testName, priority: o.priority, status: o.status, createdAt: o.createdAt, orderedBy: orderedBy.get(o.orderedById)! })),
       prescriptions: e.prescriptions.filter((rx) => rx.issuedAt).map((rx) => ({ id: rx.id, issuedAt: rx.issuedAt!, status: rx.status, items: rx.items.map(medicationOf) })),

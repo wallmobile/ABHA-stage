@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint \"src/**/*.ts\"",
     "test": "node scripts/prepare-test-db.mjs && jest --runInBand --forceExit",
+    "fhir:validate": "node scripts/validate-fhir.mjs",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "db:dev": "node scripts/dev-db.mjs",

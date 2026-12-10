@@ -41,6 +41,8 @@ export interface DiagnosisIn { id: string; description: string; code: string | n
 export interface VitalIn {
   id: string; recordedAt: Date; systolic?: number | null; diastolic?: number | null; pulse?: number | null; respiratoryRate?: number | null;
   spo2?: number | null; temperatureC?: number | null; weightKg?: number | null; heightCm?: number | null;
+  /** Whoever took the reading (a nurse or the doctor): the performer of its observations. */
+  recordedBy: PractitionerIn;
 }
 export interface MedicationIn {
   id: string; medicineName: string; dose: string; frequency: string; durationDays?: number | null; quantity?: number | null;
@@ -97,8 +99,52 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 /** Generated XHTML narrative; each line of text becomes a paragraph. */
 export const narrative = (text: string) => ({
   status: 'generated',
-  div: `<div xmlns="http://www.w3.org/1999/xhtml">${text.split(/\r?\n/).filter((l) => l.trim()).map((l) => `<p>${esc(l)}</p>`).join('')}</div>`,
+  div: `<div xmlns="http://www.w3.org/1999/xhtml" lang="en-IN" xml:lang="en-IN">${text.split(/\r?\n/).filter((l) => l.trim()).map((l) => `<p>${esc(l)}</p>`).join('')}</div>`,
 });
+
+// ---- narrative -----------------------------------------------------------------------------------
+// FHIR asks every resource to carry a human-readable text (dom-6), so that a reader without the structured
+// data still sees what the resource says. It is built from the resource's own fields, never from anything else.
+const shown = (v: unknown): string | null => {
+  if (v == null || v === '') return null;
+  if (typeof v === 'string' || typeof v === 'number') return String(v);
+  if (Array.isArray(v)) return v.map(shown).filter(Boolean).join('; ') || null;
+  const o = v as Record<string, unknown>;
+  if (typeof o.text === 'string' && o.text) return o.text;
+  const coding = (o.coding as { display?: string; code?: string }[] | undefined)?.[0];
+  if (coding) return coding.display ?? coding.code ?? null;
+  if (o.family || o.given) return [...((o.given as string[]) ?? []), o.family].filter(Boolean).join(' ');
+  if (o.value != null && (o.unit || o.code)) return `${o.value} ${o.unit ?? o.code}`;
+  if (o.value != null && typeof o.value !== 'object') return String(o.value);
+  if (o.start || o.end) return [o.start, o.end].filter(Boolean).join(' to ');
+  if (typeof o.display === 'string') return o.display;
+  return null;
+};
+const NARRATIVE_FIELDS: [string, string][] = [
+  ['name', 'Name'], ['title', 'Title'], ['code', 'What'], ['medicationCodeableConcept', 'Medicine'], ['type', 'Type'], ['class', 'Class'],
+  ['gender', 'Gender'], ['birthDate', 'Born'], ['qualification', 'Qualification'], ['description', 'Description'],
+  ['clinicalStatus', 'Status'], ['severity', 'Severity'], ['criticality', 'Criticality'], ['reaction', 'Reaction'],
+  ['valueQuantity', 'Value'], ['valueString', 'Value'], ['interpretation', 'Interpretation'], ['conclusion', 'Conclusion'],
+  ['dosageInstruction', 'Directions'], ['reasonCode', 'Reason'], ['status', 'Status'],
+  ['effectiveDateTime', 'When'], ['authoredOn', 'When'], ['recordedDate', 'Recorded'], ['onsetDateTime', 'Since'], ['onsetString', 'Since'],
+  ['period', 'Period'], ['start', 'Starts'], ['date', 'Date'],
+];
+/** A short generated narrative for a resource that has none. Safe to call twice: an existing narrative is kept. */
+export function withNarrative<T extends Resource>(r: T): T {
+  if (r.text) return r;
+  const lines = [r.resourceType.replace(/([a-z])([A-Z])/g, '$1 $2')];
+  const seen = new Set<string>();
+  for (const [field, label] of NARRATIVE_FIELDS) {
+    const value = r[field] === undefined ? null : field === 'dosageInstruction' ? shown((r[field] as { text?: string }[]).map((d) => d.text)) : shown(r[field]);
+    if (value && !seen.has(`${label}:${value}`)) {
+      seen.add(`${label}:${value}`);
+      lines.push(`${label}: ${value}`);
+    }
+  }
+  const components = (r.component as { code?: unknown; valueQuantity?: unknown }[] | undefined)?.map((c) => `${shown(c.code) ?? ''} ${shown(c.valueQuantity) ?? ''}`.trim()).filter(Boolean);
+  if (components?.length) lines.push(`Components: ${components.join('; ')}`);
+  return { ...r, text: narrative(lines.join('\n')) };
+}
 const sys = (base: string, name: string) => (base.startsWith('urn:') ? `${base}:${name}` : `${base.replace(/\/$/, '')}/${name}`);
 const text = (t: string) => ({ text: t });
 // Copies the coding: the constants in ./codes are shared and a bundle must never alias them.
@@ -285,7 +331,7 @@ class DocumentWriter {
   }
 
   bundle(composition: Resource): Bundle {
-    const all = [{ fullUrl: `urn:uuid:${composition.id}`, resource: composition }, ...this.entries];
+    const all = [{ fullUrl: `urn:uuid:${composition.id}`, resource: composition }, ...this.entries].map((e) => ({ ...e, resource: withNarrative(e.resource) }));
     const id = uuidFrom(this.key, 'bundle', String(this.ctx.version));
     return {
       resourceType: 'Bundle', id,
@@ -311,7 +357,7 @@ const nonEmpty = <T extends { entry?: unknown[]; text?: unknown }>(s: T[]) => s.
 function vitalObservations(w: DocumentWriter, v: VitalIn, encounter: { reference: string }) {
   const base = (key: string, code: Coding) => ({
     resourceType: 'Observation', id: uuidFrom(v.id, key), meta: { profile: [profile('ObservationVitalSigns')] }, status: 'final',
-    category: [coded(VITAL_SIGNS_CATEGORY)], code: coded(code), subject: w.patient(), encounter, effectiveDateTime: instant(v.recordedAt),
+    category: [coded(VITAL_SIGNS_CATEGORY)], code: coded(code), subject: w.patient(), encounter, effectiveDateTime: instant(v.recordedAt), performer: [w.practitioner(v.recordedBy)],
   });
   const qty = (value: number, unit: string, code: string) => ({ value, unit, system: UCUM, code });
   const out: { reference: string }[] = [];
@@ -346,16 +392,17 @@ function vitalObservations(w: DocumentWriter, v: VitalIn, encounter: { reference
   return out;
 }
 
-const textObservation = (w: DocumentWriter, owner: string, key: string, label: string, value: string, when: Date, encounter?: { reference: string }) =>
+const textObservation = (w: DocumentWriter, owner: string, key: string, label: string, value: string, when: Date, performer: { reference: string }, encounter?: { reference: string }) =>
   w.add({
     resourceType: 'Observation', id: uuidFrom(owner, key), meta: { profile: [profile('Observation')] }, status: 'final',
-    code: text(label), subject: w.patient(), ...(encounter ? { encounter } : {}), effectiveDateTime: instant(when), valueString: value,
+    code: text(label), subject: w.patient(), ...(encounter ? { encounter } : {}), effectiveDateTime: instant(when), performer: [performer], valueString: value,
   });
 
-const historyEntries = (w: DocumentWriter, history: HistoryIn[]) => ({
+/** Past medication is left out where the profile has no section for it (the discharge summary): an entry no section points to is invalid. */
+const historyEntries = (w: DocumentWriter, history: HistoryIn[], withMedication = true) => ({
   medical: history.filter((h) => h.kind === 'CONDITION' || h.kind === 'SURGERY').map((h) => w.history(h)),
   family: history.filter((h) => h.kind === 'FAMILY').map((h) => w.history(h)),
-  medication: history.filter((h) => h.kind === 'MEDICATION').map((h) => w.history(h)),
+  medication: withMedication ? history.filter((h) => h.kind === 'MEDICATION').map((h) => w.history(h)) : [],
 });
 
 // ---- documents ---------------------------------------------------------------------------------
@@ -389,11 +436,11 @@ export function buildOpConsult(d: OpConsultIn): Bundle {
   }));
   const exam = [
     ...d.vitals.flatMap((v) => vitalObservations(w, v, encRef)),
-    ...(d.examination ? [textObservation(w, encounterId, 'examination', 'Physical examination', d.examination, e.completedAt, encRef)] : []),
+    ...(d.examination ? [textObservation(w, encounterId, 'examination', 'Physical examination', d.examination, e.completedAt, doctor, encRef)] : []),
   ];
   const other = [
-    ...(d.symptoms ? [textObservation(w, encounterId, 'symptoms', 'Symptoms', d.symptoms, e.completedAt, encRef)] : []),
-    ...(d.observations ? [textObservation(w, encounterId, 'observations', 'Clinical observations', d.observations, e.completedAt, encRef)] : []),
+    ...(d.symptoms ? [textObservation(w, encounterId, 'symptoms', 'Symptoms', d.symptoms, e.completedAt, doctor, encRef)] : []),
+    ...(d.observations ? [textObservation(w, encounterId, 'observations', 'Clinical observations', d.observations, e.completedAt, doctor, encRef)] : []),
   ];
   const hist = historyEntries(w, d.history);
   const orders = d.investigations.map((o) => w.add({
@@ -409,8 +456,9 @@ export function buildOpConsult(d: OpConsultIn): Bundle {
   const followUp = d.followUp.date
     ? [w.add({
         resourceType: 'Appointment', id: uuidFrom(encounterId, 'follow-up'), meta: { profile: [profile('Appointment')] },
-        // The doctor gives a review date, not a time slot: this is a proposed visit, not a booking.
-        status: 'proposed', description: d.followUp.instructions ?? 'Follow-up visit', start: `${d.followUp.date}T00:00:00+05:30`,
+        // The doctor gives a review date, not a time slot: this is a proposed visit (any time that day), not a booking.
+        // The NRCeS profile needs a start and FHIR (app-2) wants an end whenever there is a start.
+        status: 'proposed', description: d.followUp.instructions ?? 'Follow-up visit', start: `${d.followUp.date}T00:00:00+05:30`, end: `${d.followUp.date}T23:59:59+05:30`,
         participant: [{ actor: patient, status: 'needs-action' }, { actor: doctor, status: 'needs-action' }],
       })]
     : [];
@@ -536,7 +584,7 @@ export function buildDischargeSummary(d: DischargeSummaryIn): Bundle {
         code: text(s.presentingComplaints), subject: patient, encounter: encRef,
       })]
     : [];
-  const hist = historyEntries(w, d.history);
+  const hist = historyEntries(w, d.history, false);
   const meds = s.medications.map((m) => w.medication(m, s.id, a.dischargedAt, d.author, 'active', encRef));
   const planText = [s.advice ? `Advice: ${s.advice}` : null, s.followUpDate ? `Review on ${s.followUpDate}` : null, s.followUpInstructions].filter(Boolean).join('\n');
   const plan = planText

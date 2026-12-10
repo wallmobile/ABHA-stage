@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { ABDM_MOCK, type MockAbdm } from '../src/abdm/client/mock-transport';
 import { FieldCrypto } from '../src/abdm/crypto';
 import { DataFlowService } from '../src/abdm/hip/data-flow.service';
@@ -106,7 +107,7 @@ describe('M2 step 13: the whole journey, end to end (simulator)', () => {
     await call('post', `/api/v1/encounters/${ashaEnc}/vitals`, tok.nurse, { pulse: 78, systolic: 120, diastolic: 80, temperatureC: 37.1 }).expect(201);
     await call('put', `/api/v1/encounters/${ashaEnc}/consultation`, tok.doc, { chiefComplaints: [{ complaint: 'Tiredness', duration: '2 weeks' }], examination: 'No goitre', treatmentPlan: 'Adjust dose' }).expect(200);
     await call('post', `/api/v1/encounters/${ashaEnc}/diagnoses`, tok.doc, { description: 'Hypothyroidism', type: 'PRIMARY' }).expect(201);
-    await call('post', `/api/v1/encounters/${ashaEnc}/prescriptions`, tok.doc, { items: [{ medicineName: 'Levothyroxine 50 mcg', dose: '1 tablet', frequency: 'OD', durationDays: 30, quantity: 30 }] }).expect(201);
+    await call('post', `/api/v1/encounters/${ashaEnc}/prescriptions`, tok.doc, { items: [{ medicineName: 'Levothyroxine 50 mcg', dose: '1 tablet', frequency: 'OD', durationDays: 30, quantity: 30, route: 'ORAL', timing: 'EMPTY_STOMACH' }, { medicineName: 'Calcium carbonate 500 mg', dose: '1 tablet', frequency: 'BD', durationDays: 30, quantity: 60, route: 'ORAL', timing: 'AFTER_FOOD', instructions: 'Four hours apart from the thyroid tablet' }] }).expect(201);
     order = (await call('post', '/api/v1/lab-orders', tok.doc, { encounterId: ashaEnc, tests: [{ testName: 'TSH' }] }).expect(201)).body.items[0].id;
     await call('post', `/api/v1/encounters/${ashaEnc}/complete`, tok.doc, { departmentId: dept }).expect(200);
     await idle();
@@ -287,5 +288,16 @@ describe('M2 step 13: the whole journey, end to end (simulator)', () => {
     const actions = new Set(rows.map((r) => r.action));
     for (const a of ['consent.received', 'transfer.requested', 'transfer.transferred']) expect(actions.has(a)).toBe(true);
     expect(JSON.stringify(rows)).not.toMatch(/Levothyroxine|Hypothyroidism|Penicillin/);
+  });
+
+  // `npm run fhir:validate` sets FHIR_DUMP_DIR; the official validator then runs on what the whole journey produced.
+  (process.env.FHIR_DUMP_DIR ? it : it.skip)('14. writes every document of the journey for the official validator', async () => {
+    mkdirSync(process.env.FHIR_DUMP_DIR!, { recursive: true });
+    const rows = await ctx.prisma.fhirDocument.findMany({ where: { supersededAt: null }, select: { id: true, sourceType: true } });
+    expect(rows.length).toBeGreaterThan(2);
+    for (const r of rows) {
+      const b = (await call('get', `/api/v1/fhir-documents/${r.id}`, tok.doc).expect(200)).body.bundle;
+      writeFileSync(`${process.env.FHIR_DUMP_DIR}/journey-${r.sourceType}-${r.id.slice(0, 8)}.json`, JSON.stringify(b, null, 2));
+    }
   });
 });

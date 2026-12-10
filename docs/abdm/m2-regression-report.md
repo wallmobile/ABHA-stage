@@ -7,7 +7,7 @@ Scope: M2 only (HIP: ABHA, care contexts, linking, consent, data transfer, monit
 
 | Area | Before M2 | After step 13 | Result |
 |---|---|---|---|
-| Backend (Jest, 40 suites, e2e + unit) | 153 | 338 | all pass |
+| Backend (Jest, 40 suites, e2e + unit) | 153 | 344 (+2 skipped dump tests used by `fhir:validate`) | all pass |
 | Web (Vitest) | 18 | 25 | all pass |
 | Mobile (Jest) | 64 | 79 | all pass (two added for the date-of-birth fix below) |
 | Backend build, web type check and build, mobile type check, Android bundle | pass | pass | all succeed |
@@ -24,7 +24,7 @@ Scope: M2 only (HIP: ABHA, care contexts, linking, consent, data transfer, monit
 | 4 | Diagnostic reports and attachments (encrypted files on disk) | e2e, browser |
 | 5 | OPD consultation completion (web and mobile) | e2e, mobile jest, browser |
 | 6 | Admission and discharge summary (versions, PDF) | e2e, browser |
-| 7 | FHIR documents and validation (official validator NOT run) | unit, e2e, browser |
+| 7 | FHIR documents and validation (official validator: 0 errors on 11 documents, terminology not checked) | unit, e2e, browser |
 | 8 | Care contexts | e2e, browser |
 | 9 | HIP-initiated linking and SMS | e2e, browser (simulator) |
 | 10 | Discovery and user-initiated linking | e2e, browser (simulator) |
@@ -49,6 +49,8 @@ Found and fixed: the mobile app showed a date of birth as a raw timestamp (`1991
 
 **QR Scan and Share re-checked** (`scan-check.mjs`, real screens): the counter QR on screen is read back pixel by pixel and is exactly the published link (`.../share-profile?hip-id=...&counter-id=...`); a disabled counter refuses shares; callbacks without bearer token, for an unknown facility or counter are refused; a repeated REQUEST-ID adds no second row; a new patient is registered and gets a token, the acknowledgement reaches ABDM; the same person at another counter gets a new token and the same record; a look-alike waits for a staff choice, a patient is never given a second ABHA number (refusal shown), and "same patient" attaches the address as not verified. All pass. Added: a test that a Scan and Share patient's visits wait for a verified address and then link; a clear message when the counter QR address is not configured (production has no default); settings tests. No flow was broken; the full regression (backend 338, web 25, browser checks) passes.
 
+**FHIR defects found by the official validator and fixed:** missing narrative on every resource, observations without performer, follow-up Appointment with a start but no end, discharge summary carrying an entry its profile has no section for. Five unit tests now guard these (narrative, performer, reachability, pre-check, escaping) and `npm run fhir:validate` runs the real validator. The browser check for step 8 had a timing flake (it read the summary before the second record existed); it now waits for both counts and passes 3 of 3.
+
 ## 4. Mutation proofs (fix reverted, test fails, fix restored)
 
 Done for the critical rules: consent re-check before every page, revoke mid-transfer, push-URL allow-list, OTP limits, error redaction, response headers, production env guard.
@@ -63,7 +65,7 @@ Full list in `m2-security-review.md`. Seven findings fixed (error text leaking d
 - Callback authenticity cannot be verified (NHA publishes no signing key). We check bearer token, request id, timestamp, facility id and that the response matches a request we sent.
 - Consent signature is shown as "not verified".
 - Encryption matches the Fidelius README test vector; not cross-checked with the Java tool (execution was not permitted).
-- FHIR documents not checked with the official validator (step 7).
+- FHIR: the official HL7 validator passes 11 documents (all five types, richer content) with 0 errors and 0 warnings except terminology ones that need a terminology server. Terminology (UCUM, BCP-47) is not validated. `npm run fhir:validate` repeats the check.
 - No SMS provider: OTP sending is simulated.
 - npm audit: 43 advisories (12 high, 0 critical), mostly tooling. A blanket `npm audit fix` was rejected because it changed 225 packages.
 - No pen-test, no load test, no row-level security, no key rotation, no retention/erasure policy.
