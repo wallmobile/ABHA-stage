@@ -8,6 +8,7 @@ import { Field, Input, Select } from '@/components/ui/form';
 import { EmptyState } from '@/components/ui/states';
 import { ApiError, apiRequest } from '@/lib/client-api';
 import { abhaCreateApi } from '@/api/abha-create';
+import { AADHAAR_INVALID_MESSAGE, aadhaarError, isValidAadhaar, maskAadhaar } from '@/lib/aadhaar';
 import type { FacilityOption } from '@/lib/hooks';
 import { AbhaResult } from './abha-result';
 import { ConsentForm, EMPTY_CONSENT, type ConsentState } from './consent';
@@ -238,13 +239,13 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
 
   if (tab === 'create') {
     const agreed = Object.values(consent).every(Boolean);
-    const aadhaarError = aadhaar && !/^\d{12}$/.test(aadhaar) && aadhaar.length >= 12 ? 'Aadhaar Number is not valid' : undefined;
+    const aadhaarInvalid = aadhaarError(aadhaar);
     return (
       <form
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!/^\d{12}$/.test(aadhaar)) return setError('Aadhaar Number is not valid');
+          if (!isValidAadhaar(aadhaar)) return setError(AADHAAR_INVALID_MESSAGE);
           start.mutate();
         }}
       >
@@ -259,7 +260,7 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
           <Input id="benName" value={patientName} onChange={(e) => setPatientName(e.target.value)} />
         </Field>
         <ConsentForm value={consent} onChange={setConsent} workerName={workerName} beneficiaryName={patientName} />
-        <Field label="Aadhaar number" htmlFor="aadhaar" error={error ?? aadhaarError} hint="Sent encrypted to ABDM. It is not stored.">
+        <Field label="Aadhaar number" htmlFor="aadhaar" error={aadhaarInvalid ?? error ?? undefined} hint={isValidAadhaar(aadhaar) ? `Entered: ${maskAadhaar(aadhaar)}. Sent encrypted to ABDM. It is not stored.` : 'Sent encrypted to ABDM. It is not stored.'}>
           <div className="flex gap-2">
             <Input
               id="aadhaar" type={showAadhaar ? 'text' : 'password'} inputMode="numeric" autoComplete="off" value={aadhaar}
@@ -268,7 +269,7 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
             <Button variant="secondary" onClick={() => setShowAadhaar((v) => !v)}>{showAadhaar ? 'Hide' : 'Show'}</Button>
           </div>
         </Field>
-        <Button type="submit" loading={start.isPending} disabled={!agreed || !aadhaar}>{createMethod === 'face' ? 'I agree, show QR code' : 'I agree, send OTP'}</Button>
+        <Button type="submit" loading={start.isPending} disabled={!agreed || !isValidAadhaar(aadhaar)}>{createMethod === 'face' ? 'I agree, show QR code' : 'I agree, send OTP'}</Button>
       </form>
     );
   }
@@ -280,7 +281,7 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
       onSubmit={(e) => {
         e.preventDefault();
         if (by === 'address' && !addressMethods) search.mutate();
-        else if (by === 'aadhaar' && !/^\d{12}$/.test(aadhaar)) setError('Aadhaar Number is not valid');
+        else if (by === 'aadhaar' && !isValidAadhaar(aadhaar)) setError(AADHAAR_INVALID_MESSAGE);
         else if ((by === 'mobile' || by === 'mobileLogin') && !/^[6-9]\d{9}$/.test(identifier)) setError('Please enter a valid mobile number.');
         else start.mutate();
       }}
@@ -307,7 +308,7 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
         </Select>
       </Field>
       {by === 'aadhaar' ? (
-        <Field label="Aadhaar number" htmlFor="loginAadhaar" error={error ?? undefined} hint="Sent encrypted to ABDM. It is not stored.">
+        <Field label="Aadhaar number" htmlFor="loginAadhaar" error={aadhaarError(aadhaar) ?? error ?? undefined} hint="Sent encrypted to ABDM. It is not stored.">
           <div className="flex gap-2">
             <Input id="loginAadhaar" type={showAadhaar ? 'text' : 'password'} inputMode="numeric" autoComplete="off" value={aadhaar} onChange={(e) => setAadhaar(e.target.value)} />
             <Button variant="secondary" onClick={() => setShowAadhaar((v) => !v)}>{showAadhaar ? 'Hide' : 'Show'}</Button>

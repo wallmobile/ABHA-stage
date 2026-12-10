@@ -66,6 +66,7 @@ describe('ABDM rules', () => {
   it('maps ABDM errors without ever returning 401 to our own clients', () => {
     const cases: [number, unknown, string][] = [
       [422, { code: 'ABDM-1204', message: 'UIDAI Error code : 400 : Invalid Aadhaar OTP value.' }, 'OTP_INVALID'],
+      [422, { code: 'ABDM-1204', message: 'UIDAI Error code : 400 : Invalid value.' }, 'OTP_INVALID'],
       [400, { code: 'ABDM-1017: ', message: 'Invalid Transaction Id' }, 'TXN_EXPIRED'],
       [404, { code: 'ABDM-1114', message: 'User not found.' }, 'NOT_FOUND'],
       [429, {}, 'RATE_LIMITED'],

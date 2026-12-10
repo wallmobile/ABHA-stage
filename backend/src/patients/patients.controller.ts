@@ -11,6 +11,7 @@ import { PERMISSIONS } from '../common/permissions';
 import { pageArgs } from '../common/tenant-scope';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePatientDto, PatientSearchQuery, UpdatePatientDto } from './patients.dto';
+import { patientMatchWhere } from './matching';
 import { mintUhid, normalizeName as normalize } from './uhid';
 
 const maskPhone = (p: string) => (p.length <= 4 ? p : `${'*'.repeat(p.length - 4)}${p.slice(-4)}`);
@@ -44,11 +45,7 @@ export class PatientsController {
         where: {
           tenantId,
           deletedAt: null,
-          OR: [
-            { fullNameNormalized: nameKey, dateOfBirth: dob },
-            { fullNameNormalized: nameKey, phone },
-            { phone, dateOfBirth: dob },
-          ],
+          OR: patientMatchWhere({ fullName: dto.fullName, dateOfBirth: dob, phone, gender: dto.gender }),
         },
         select: listSelect,
         take: 5,

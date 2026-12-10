@@ -5,15 +5,17 @@ import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, MaxLengt
 import { AuditService } from '../audit/audit.service';
 import { CurrentUser, Meta, RequirePermissions, type AuthUser, type RequestMeta } from '../common/auth.types';
 import { PERMISSIONS } from '../common/permissions';
+import { AADHAAR_INVALID_MESSAGE, AADHAAR_PATTERN } from './aadhaar';
 import { AbhaService } from './abha.service';
 import type { LoginMethod } from './client/abdm-client';
 
-const AADHAAR = /^\d{12}$/;
 const OTP = /^\d{6}$/;
 const MOBILE = /^[6-9]\d{9}$/;
 const METHODS = ['ABHA_OTP', 'AADHAAR_OTP', 'ADDRESS_MOBILE_OTP', 'ADDRESS_AADHAAR_OTP', 'AADHAAR_NUMBER_OTP', 'MOBILE_NUMBER_OTP'];
 
 class ConsentDto {
+  /** CRT_ABHA_102: the ABDM terms and conditions were shown in full and agreed to. */
+  @IsBoolean() termsAccepted: boolean;
   @IsBoolean() aadhaarSharing: boolean;
   @IsBoolean() recordLinking: boolean;
   @IsBoolean() recordSharing: boolean;
@@ -25,7 +27,7 @@ class ConsentDto {
 
 class EnrolStartDto {
   @IsUUID() facilityId: string;
-  @Matches(AADHAAR, { message: 'Aadhaar Number is not valid' }) aadhaar: string;
+  @Matches(AADHAAR_PATTERN, { message: AADHAAR_INVALID_MESSAGE }) aadhaar: string;
   @ValidateNested() @Type(() => ConsentDto) consent: ConsentDto;
 }
 
@@ -35,12 +37,12 @@ class FaceStartDto {
 }
 
 class FaceCompleteDto {
-  @Matches(AADHAAR, { message: 'Aadhaar Number is not valid' }) aadhaar: string;
+  @Matches(AADHAAR_PATTERN, { message: AADHAAR_INVALID_MESSAGE }) aadhaar: string;
   @Matches(MOBILE, { message: 'mobile must be a 10-digit Indian mobile number' }) mobile: string;
 }
 
 class EnrolResendDto {
-  @Matches(AADHAAR, { message: 'Aadhaar Number is not valid' }) aadhaar: string;
+  @Matches(AADHAAR_PATTERN, { message: AADHAAR_INVALID_MESSAGE }) aadhaar: string;
 }
 
 class EnrolVerifyDto {
@@ -65,12 +67,12 @@ class VerifyStartDto {
   @IsIn(METHODS) method: LoginMethod;
   @IsOptional() @IsString() @MaxLength(20) abhaNumber?: string;
   @IsOptional() @IsString() @MaxLength(60) abhaAddress?: string;
-  @IsOptional() @Matches(AADHAAR, { message: 'Aadhaar Number is not valid' }) aadhaar?: string;
+  @IsOptional() @Matches(AADHAAR_PATTERN, { message: AADHAAR_INVALID_MESSAGE }) aadhaar?: string;
   @IsOptional() @Matches(MOBILE, { message: 'Please enter a valid mobile number.' }) mobile?: string;
 }
 
 class VerifyResendDto {
-  @IsOptional() @Matches(AADHAAR, { message: 'Aadhaar Number is not valid' }) aadhaar?: string;
+  @IsOptional() @Matches(AADHAAR_PATTERN, { message: AADHAAR_INVALID_MESSAGE }) aadhaar?: string;
 }
 
 class MobileSearchDto {

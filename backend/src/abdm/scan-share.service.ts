@@ -9,6 +9,7 @@ import { localParts } from '../common/local-time';
 import { pageArgs, type PageQuery } from '../common/tenant-scope';
 import type { Prisma, ScanShareRequest } from '../generated/prisma/client';
 import { JobsService } from '../jobs/jobs.service';
+import { patientMatchWhere } from '../patients/matching';
 import { mintUhid, normalizeName } from '../patients/uhid';
 import { PrismaService } from '../prisma/prisma.service';
 import { AbhaService } from './abha.service';
@@ -282,13 +283,7 @@ export class ScanShareService implements OnModuleInit {
   }
 
   private candidates(db: Prisma.TransactionClient | PrismaService, tenantId: string, p: SharedProfile) {
-    const name = normalizeName(p.fullName);
-    const dob = p.dateOfBirth ? new Date(`${p.dateOfBirth}T00:00:00Z`) : null;
-    const phone = p.phone?.slice(-10);
-    const or: Prisma.PatientWhereInput[] = [];
-    if (dob) or.push({ fullNameNormalized: name, dateOfBirth: dob });
-    if (phone) or.push({ fullNameNormalized: name, phone: { endsWith: phone } });
-    if (phone && dob) or.push({ dateOfBirth: dob, phone: { endsWith: phone } });
+    const or = patientMatchWhere({ fullName: p.fullName, dateOfBirth: p.dateOfBirth, phone: p.phone, gender: p.gender });
     return or.length ? db.patient.findMany({ where: { tenantId, deletedAt: null, OR: or }, select, take: 5 }) : Promise.resolve([]);
   }
 

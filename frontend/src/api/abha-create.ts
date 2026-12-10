@@ -4,10 +4,12 @@
  * These go to our own backend through the same-origin BFF proxy, never to ABDM directly. The ABDM
  * endpoint each one ends up calling is noted on it; the full list is backend/src/abdm/api/abha-create.api.ts.
  */
-import { apiRequest } from '@/lib/client-api';
+import { AADHAAR_INVALID_MESSAGE, isValidAadhaar } from '@/lib/aadhaar';
+import { ApiError, apiRequest } from '@/lib/client-api';
 import type { AbhaSession } from '@/features/abha/types';
 
 export interface AbhaConsent {
+  termsAccepted: boolean;
   aadhaarSharing: boolean;
   recordLinking: boolean;
   recordSharing: boolean;
@@ -28,14 +30,23 @@ export interface OtpSent {
   resendAvailableAt: string;
 }
 
+/** CRT_ABHA_104: an invalid Aadhaar number never leaves the browser, whoever calls. */
+function requireAadhaar(aadhaar: string) {
+  if (!isValidAadhaar(aadhaar)) throw new ApiError(400, AADHAAR_INVALID_MESSAGE, [AADHAAR_INVALID_MESSAGE]);
+}
+
 export const abhaCreateApi = {
   /** 1. ABDM POST /abha/api/v3/enrollment/request/otp (scope abha-enrol): sends the Aadhaar OTP. */
-  startWithAadhaar: (body: { facilityId: string; aadhaar: string; consent: AbhaConsent }) =>
-    apiRequest<AbhaSession>('abdm/enrol/otp', { method: 'POST', body }),
+  startWithAadhaar: async (body: { facilityId: string; aadhaar: string; consent: AbhaConsent }) => {
+    requireAadhaar(body.aadhaar);
+    return apiRequest<AbhaSession>('abdm/enrol/otp', { method: 'POST', body });
+  },
 
   /** 1. again: resend the Aadhaar OTP on the same transaction. */
-  resendAadhaarOtp: (sessionId: string, aadhaar: string) =>
-    apiRequest<AbhaSession>(`abdm/enrol/${sessionId}/resend`, { method: 'POST', body: { aadhaar } }),
+  resendAadhaarOtp: async (sessionId: string, aadhaar: string) => {
+    requireAadhaar(aadhaar);
+    return apiRequest<AbhaSession>(`abdm/enrol/${sessionId}/resend`, { method: 'POST', body: { aadhaar } });
+  },
 
   /** 2. ABDM POST /abha/api/v3/enrollment/enrol/byAadhaar: verifies the OTP and creates the ABHA. */
   verifyAadhaarOtp: (sessionId: string, otp: string, mobile: string) =>

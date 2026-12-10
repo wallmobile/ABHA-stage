@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { abhaCreateApi, type AbhaConsent } from './abha-create';
 
 const consent: AbhaConsent = {
-  aadhaarSharing: true, recordLinking: true, recordSharing: true, anonymisedUse: true,
+  termsAccepted: true, aadhaarSharing: true, recordLinking: true, recordSharing: true, anonymisedUse: true,
   workerConfirmed: true, beneficiaryConfirmed: true,
 };
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -26,6 +26,14 @@ describe('abhaCreateApi', () => {
   it('starts with the Aadhaar number and consent', async () => {
     const r = await sent(() => abhaCreateApi.startWithAadhaar({ facilityId: ID, aadhaar: '123412341234', consent }));
     expect(r).toEqual({ path: 'abdm/enrol/otp', method: 'POST', body: { facilityId: ID, aadhaar: '123412341234', consent } });
+  });
+
+  it('sends nothing for an invalid Aadhaar number', async () => {
+    for (const aadhaar of ['12345', '1234123412345', '12341234123a', '1234-1234-123']) {
+      await expect(abhaCreateApi.startWithAadhaar({ facilityId: ID, aadhaar, consent })).rejects.toMatchObject({ message: 'Aadhaar Number is not valid' });
+      await expect(abhaCreateApi.resendAadhaarOtp(ID, aadhaar)).rejects.toMatchObject({ message: 'Aadhaar Number is not valid' });
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('resends and verifies the Aadhaar OTP on the same session', async () => {

@@ -5,16 +5,28 @@ import { CLOCK, type Clock } from '../common/clock';
 import { requireFacility } from '../common/facility-scope';
 import { isUnique, notFound, tenantOf } from '../common/http';
 import type { AbhaSession, Prisma } from '../generated/prisma/client';
+import { patientMatchWhere } from '../patients/matching';
 import { normalizeName } from '../patients/uhid';
 import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AbdmClient, isAddressMethod, type CallContext, type LoginMethod } from './client/abdm-client';
+import { AADHAAR_INVALID_MESSAGE, isValidAadhaar } from './aadhaar';
 import { AbdmException } from './client/errors';
 import { FieldCrypto } from './crypto';
 import { addressProblem, formatAbhaNumber, matchAadhaarMobile, profileHoldsMobile, toProfile, type AbhaProfile } from './profile';
 import { AbdmSettings } from './settings';
 
 // OTP rules from the M1 screen requirements.
+/** CRT_ABHA_102: the terms, every declaration and both confirmations, before the Aadhaar number is sent. */
+const REQUIRED_CONSENT: (keyof ConsentInput)[] = [
+  'termsAccepted', 'aadhaarSharing', 'recordLinking', 'recordSharing', 'anonymisedUse', 'workerConfirmed', 'beneficiaryConfirmed',
+];
+function assertConsent(consent: ConsentInput) {
+  if (REQUIRED_CONSENT.some((k) => consent[k] !== true)) {
+    throw new BadRequestException('The terms and conditions, every declaration and both confirmations must be accepted before an ABHA can be created');
+  }
+}
+
 const RESEND_AFTER_MS = 60_000;
 const MAX_RESENDS = 2;
 const RESEND_BLOCK_MS = 30 * 60_000;
@@ -24,6 +36,7 @@ const MAX_ATTEMPTS = 5;
 const LINK_WINDOW_MS = 30 * 60_000;
 
 export interface ConsentInput {
+  termsAccepted: boolean;
   aadhaarSharing: boolean;
   recordLinking: boolean;
   recordSharing: boolean;
@@ -83,10 +96,7 @@ export class AbhaService {
   async startEnrolment(user: AuthUser, meta: RequestMeta, facilityId: string, aadhaar: string, consent: ConsentInput) {
     this.settings.assertEnabled();
     const facility = await requireFacility(this.prisma, user, facilityId);
-    const required: (keyof ConsentInput)[] = ['aadhaarSharing', 'recordLinking', 'recordSharing', 'anonymisedUse', 'workerConfirmed', 'beneficiaryConfirmed'];
-    if (required.some((k) => consent[k] !== true)) {
-      throw new BadRequestException('Every declaration and both confirmations must be accepted before an ABHA can be created');
-    }
+    assertConsent(consent);
     const sent = await this.client.enrolRequestOtp(this.ctx(user, facility.id, meta), aadhaar);
     // The Aadhaar number is used for this one call only: it is not stored, logged or audited.
     const session = await this.createSession(user, facility.id, 'ENROL', 'AADHAAR_OTP', sent, undefined, {
@@ -139,10 +149,7 @@ export class AbhaService {
   async startFaceEnrolment(user: AuthUser, meta: RequestMeta, facilityId: string, consent: ConsentInput) {
     this.settings.assertEnabled();
     const facility = await requireFacility(this.prisma, user, facilityId);
-    const required: (keyof ConsentInput)[] = ['aadhaarSharing', 'recordLinking', 'recordSharing', 'anonymisedUse', 'workerConfirmed', 'beneficiaryConfirmed'];
-    if (required.some((k) => consent[k] !== true)) {
-      throw new BadRequestException('Every declaration and both confirmations must be accepted before an ABHA can be created');
-    }
+    assertConsent(consent);
     const sent = await this.client.faceInit(this.ctx(user, facility.id, meta));
     const session = await this.createSession(user, facility.id, 'ENROL', 'FACE_AUTH', sent, undefined, {
       code: 'abha-enrollment', version: '1.4', language: 'en', ...consent,
@@ -661,7 +668,7 @@ export class AbhaService {
       return input.mobile;
     }
     if (method === 'AADHAAR_NUMBER_OTP') {
-      if (!input.aadhaar || !/^\d{12}$/.test(input.aadhaar)) throw new BadRequestException('Aadhaar Number is not valid');
+      if (!isValidAadhaar(input.aadhaar)) throw new BadRequestException(AADHAAR_INVALID_MESSAGE);
       return input.aadhaar;
     }
     if (isAddressMethod(method)) {
@@ -859,13 +866,7 @@ export class AbhaService {
       const existingPatient = found ? { ...found, dateOfBirth: found.dateOfBirth.toISOString().slice(0, 10) } : null;
       return { existingPatient, candidates: [] };
     }
-    const name = p.fullName ? normalizeName(p.fullName) : null;
-    const dob = p.dateOfBirth ? new Date(`${p.dateOfBirth}T00:00:00Z`) : null;
-    const phone = p.mobile ? p.mobile.slice(-10) : null;
-    const or: Prisma.PatientWhereInput[] = [];
-    if (name && dob) or.push({ fullNameNormalized: name, dateOfBirth: dob });
-    if (name && phone) or.push({ fullNameNormalized: name, phone: { endsWith: phone } });
-    if (dob && phone) or.push({ dateOfBirth: dob, phone: { endsWith: phone } });
+    const or = patientMatchWhere({ fullName: p.fullName, dateOfBirth: p.dateOfBirth, phone: p.mobile, gender: p.gender });
     const candidates = or.length ? await this.prisma.patient.findMany({ where: { tenantId, deletedAt: null, OR: or }, select, take: 5 }) : [];
     return { existingPatient: null, candidates };
   }

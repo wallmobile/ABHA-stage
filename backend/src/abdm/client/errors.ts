@@ -37,6 +37,7 @@ function classify(status: number, body: unknown): AbdmException {
   if (status >= 500) return new AbdmException('UNAVAILABLE', 'ABDM service is unavailable. Please try again later.', code);
   if (code === 'ABDM-1017' || /transaction/i.test(message)) return new AbdmException('TXN_EXPIRED', message, code);
   if (status === 404 || code === 'ABDM-1114' || code === 'ABDM-1211') return new AbdmException('NOT_FOUND', message, code);
-  if (/otp/i.test(message) || field?.[0] === 'otpValue') return new AbdmException('OTP_INVALID', message, code);
+  // ABDM-1204 is the published code for a wrong Aadhaar OTP: the person retries on the same transaction (CRT_ABHA_107).
+  if (code === 'ABDM-1204' || /otp/i.test(message) || field?.[0] === 'otpValue') return new AbdmException('OTP_INVALID', message, code);
   return new AbdmException('REJECTED', message, code);
 }

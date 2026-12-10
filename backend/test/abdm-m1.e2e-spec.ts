@@ -18,7 +18,7 @@ const transport: AbdmFetch = (url, init) => {
 };
 
 const CONSENT = {
-  aadhaarSharing: true, recordLinking: true, recordSharing: true, anonymisedUse: true, workerConfirmed: true, beneficiaryConfirmed: true,
+  termsAccepted: true, aadhaarSharing: true, recordLinking: true, recordSharing: true, anonymisedUse: true, workerConfirmed: true, beneficiaryConfirmed: true,
 };
 const HIP = 'IN2910000001';
 
@@ -105,8 +105,16 @@ describe('ABDM M1 (e2e, simulated ABDM)', () => {
 
     it('refuses an invalid Aadhaar number or missing consent without calling ABDM', async () => {
       const before = mock.calls.length;
-      expect((await start('12345')).status).toBe(400);
+      for (const bad of ['12345', '1234123412345', '12341234123a', 'abcdefghijkl', '1234-1234-123', '1234 1234 1234']) {
+        const r = await start(bad);
+        expect(r.status).toBe(400);
+        expect(JSON.stringify(r.body)).toContain('Aadhaar Number is not valid');
+      }
       expect((await start('111122223333', { ...CONSENT, recordSharing: false })).status).toBe(400);
+      // CRT_ABHA_102: the terms and conditions must be agreed too, not only the declarations.
+      expect((await start('111122223333', { ...CONSENT, termsAccepted: false })).status).toBe(400);
+      const { termsAccepted: _omit, ...withoutTerms } = CONSENT;
+      expect((await start('111122223333', withoutTerms)).status).toBe(400);
       expect(mock.calls.length).toBe(before);
     });
 
@@ -120,6 +128,11 @@ describe('ABDM M1 (e2e, simulated ABDM)', () => {
 
       const call = mock.calls.filter((c) => c.url.endsWith('/enrol/byAadhaar')).at(-1)!;
       expect(call.body.consent).toEqual({ code: 'abha-enrollment', version: '1.4' });
+      // CRT_ABHA_102: the agreement is recorded against the session, with who confirmed it and when.
+      const stored = await ctx.prisma.abhaSession.findUniqueOrThrow({ where: { id: s.body.id } });
+      expect(stored.consent).toMatchObject({ code: 'abha-enrollment', version: '1.4', termsAccepted: true, aadhaarSharing: true, workerConfirmed: true, beneficiaryConfirmed: true });
+      expect((stored.consent as { agreedAt?: string }).agreedAt).toEqual(expect.any(String));
+      expect((stored.consent as { confirmedByUserId?: string }).confirmedByUserId).toEqual(expect.any(String));
       expect(mock.decrypt(call.body.authData.otp.otpValue)).toBe(MOCK_OTP);
       expect(call.headers).toMatchObject({ Authorization: 'Bearer mock-gateway-token' });
       expect(call.headers['REQUEST-ID']).toBeDefined();
@@ -440,6 +453,17 @@ describe('ABDM M1 (e2e, simulated ABDM)', () => {
       expect(found.body.methods).toEqual(['ADDRESS_MOBILE_OTP', 'ADDRESS_AADHAAR_OTP']);
       const none = await post('/api/v1/abdm/address/search', reception, { facilityId: f1, abhaAddress: 'nouser@sbx' });
       expect(none.status).toBe(404);
+    });
+
+    it('offers an existing record only when the gender does not differ (CRT_ABHA_116)', async () => {
+      // Same name, date of birth and mobile as the ABHA profile (Asha, F, 1991-07-05, 9000012345), but recorded as male.
+      const other = await register({ fullName: 'Asha Simulated Rao', phone: '+919000012345', gender: 'MALE' });
+      expect(other.status).toBe(201);
+      const session = (await verify()).body;
+      const ids = session.candidates.map((c: { id: string }) => c.id);
+      // A critical field differs, so it is not the same beneficiary. The next test shows a female record is offered.
+      expect(ids).not.toContain(other.body.id);
+      expect(session.existingPatient).toBeNull();
     });
 
     it('links a verified ABHA to an existing patient, keeping identifiers separate', async () => {

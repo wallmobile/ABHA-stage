@@ -10,10 +10,13 @@ import { ConfirmDialog } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 import { ApiError, apiRequest, type Paged } from '@/lib/client-api';
 import { abhaCreateApi } from '@/api/abha-create';
+import { abhaAddressRules, addressLocalPart } from './address-rules';
 import { LinkedMobileOffer, MobileUpdateOffer } from './mobile-update';
 import type { AbhaProfile, AbhaSession, PatientRef } from './types';
 
-function download(card: { contentType: string; base64: string }) {
+type CardImage = { contentType: string; base64: string };
+
+function download(card: CardImage) {
   const bytes = Uint8Array.from(atob(card.base64), (c) => c.charCodeAt(0));
   const url = URL.createObjectURL(new Blob([bytes], { type: card.contentType }));
   const ext = card.contentType.includes('png') ? 'png' : card.contentType.includes('pdf') ? 'pdf' : card.contentType.includes('jpeg') ? 'jpg' : 'txt';
@@ -75,42 +78,49 @@ function AddressStep({ session, onUpdated }: { session: AbhaSession; onUpdated: 
     },
   });
 
-  const total = value.length + suffix.length + 1;
-  const rules: [string, boolean][] = [
-    [`8 to 18 characters including @${suffix}`, total >= 8 && total <= 18],
-    ['Letters and digits, with a dot or underscore', /^[a-z0-9._]+$/i.test(value)],
-    ['At most one dot and one underscore', value.split('.').length <= 2 && value.split('_').length <= 2],
-    ['Dot or underscore not first or last', !!value && !/^[._]|[._]$/.test(value)],
-  ];
+  const rules = abhaAddressRules(value, suffix);
+  const current = session.profile?.abhaAddress ?? null;
 
   if (!open) {
     return <Button variant="secondary" loading={load.isPending} onClick={() => load.mutate()}>Choose an ABHA address</Button>;
   }
   return (
     <div className="space-y-3 rounded-lg border border-line p-4">
-      <div className="flex flex-wrap gap-2">
-        {suggestions.map((s) => (
-          <Button key={s} size="sm" variant="secondary" onClick={() => setValue(s)}>{s}</Button>
-        ))}
+      {suggestions.length ? (
+        <div className="space-y-1">
+          <p className="text-xs text-muted">Suggested by ABDM, pick one or enter your own:</p>
+          <div className="flex flex-wrap gap-2">
+            {suggestions.map((s) => (
+              <Button key={s} size="sm" variant="secondary" onClick={() => { setTaken(false); setValue(addressLocalPart(s)); }}>{s}</Button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <p className="text-xs text-muted">ABDM returned no suggestions. Enter an ABHA address of your own.</p>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={`ABHA address (without @${suffix})`} htmlFor="newAddress">
+          <Input
+            id="newAddress" value={value} aria-describedby="addressRules"
+            onChange={(e) => { setTaken(false); setValue(e.target.value.trim().toLowerCase()); }}
+          />
+        </Field>
+        <ul id="addressRules" aria-label="ABHA address rules" className="space-y-0.5 text-xs">
+          {rules.map(({ text, ok }) => (
+            <li key={text} className={ok ? 'text-success' : 'text-danger'}>{ok ? '✓' : '✗'} {text}</li>
+          ))}
+        </ul>
       </div>
-      <Field label={`ABHA address (without @${suffix})`} htmlFor="newAddress">
-        <Input id="newAddress" value={value} onChange={(e) => { setTaken(false); setValue(e.target.value.trim().toLowerCase()); }} />
-      </Field>
-      <ul className="text-xs">
-        {rules.map(([text, ok]) => (
-          <li key={text} className={ok ? 'text-success' : 'text-danger'}>{ok ? '✓' : '✗'} {text}</li>
-        ))}
-      </ul>
-      <Button loading={create.isPending} disabled={!rules.every(([, ok]) => ok)} onClick={() => create.mutate()}>Create address</Button>
+      <Button loading={create.isPending} disabled={!rules.every((r) => r.ok)} onClick={() => create.mutate()}>Create address</Button>
       {taken ? (
         <div role="alert" className="space-y-2 rounded-lg border border-warning bg-warning-soft p-3 text-sm">
           <p className="font-medium">ABHA address already exists.</p>
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm" variant="secondary"
-              onClick={() => { setTaken(false); setOpen(false); toast.success('Continuing with the existing ABHA address'); }}
+              onClick={() => { setTaken(false); setOpen(false); toast.success(current ? `Continuing with ${current}` : 'Continuing with the existing ABHA address'); }}
             >
-              Proceed with the existing ABHA address
+              {current ? `Proceed with the existing ABHA address (${current})` : 'Proceed with the existing ABHA address'}
             </Button>
             <Button size="sm" variant="secondary" onClick={() => { setTaken(false); setValue(''); }}>Create a new ABHA address</Button>
           </div>
@@ -441,9 +451,11 @@ export function AbhaResult({ session, facilityId, presetPatientId, canRegister, 
   onRestart: () => void;
 }) {
   const toast = useToast();
+  // CRT_ABHA_114: the card is shown as ABDM returned it, and downloaded from that same copy.
+  const [cardImage, setCardImage] = useState<CardImage | null>(null);
   const card = useMutation({
     mutationFn: () => abhaCreateApi.card(session.id),
-    onSuccess: download,
+    onSuccess: setCardImage,
     onError: (e: Error) => toast.error(e.message),
   });
   // The QR code is shown as ABDM returns it, never redrawn here.
@@ -465,7 +477,7 @@ export function AbhaResult({ session, facilityId, presetPatientId, canRegister, 
       <ProfileDetails s={session} />
       <div className="flex flex-wrap gap-2">
         {!session.mobileVerificationRequired && session.profile?.kycVerified !== false ? (
-          <Button variant="secondary" loading={card.isPending} onClick={() => card.mutate()}>Download ABHA card</Button>
+          <Button variant="secondary" loading={card.isPending} onClick={() => card.mutate()}>View ABHA card</Button>
         ) : null}
         {!session.mobileVerificationRequired && session.profile?.kycVerified === false ? (
           <p role="status" className="text-sm text-muted">This ABHA is not KYC verified, so its card cannot be downloaded. The card needs KYC verified details.</p>
@@ -475,6 +487,22 @@ export function AbhaResult({ session, facilityId, presetPatientId, canRegister, 
         ) : null}
         <Button variant="ghost" onClick={onRestart}>Start another</Button>
       </div>
+      {cardImage ? (
+        <div className="space-y-2 rounded-lg border border-line p-3">
+          {cardImage.contentType.startsWith('image/') ? (
+            // eslint-disable-next-line @next/next/no-img-element -- the card image ABDM returned, as a data URL
+            <img src={`data:${cardImage.contentType};base64,${cardImage.base64}`} alt="ABHA card" className="max-w-full rounded border border-line" />
+          ) : cardImage.contentType.includes('pdf') ? (
+            <object data={`data:application/pdf;base64,${cardImage.base64}`} type="application/pdf" aria-label="ABHA card" className="h-96 w-full" />
+          ) : (
+            <p className="text-sm text-muted">ABDM returned the card as {cardImage.contentType}, which cannot be shown here. Download it to open it.</p>
+          )}
+          <div className="flex gap-2">
+            <Button size="sm" onClick={() => download(cardImage)}>Download ABHA card</Button>
+            <Button size="sm" variant="ghost" onClick={() => setCardImage(null)}>Hide</Button>
+          </div>
+        </div>
+      ) : null}
       {qr ? (
         <div className="flex items-start gap-3 rounded-lg border border-line p-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- the image ABDM returned, as a data URL */}

@@ -112,6 +112,18 @@ describe('Phase 3: patients, scheduling and OPD (e2e)', () => {
       await post('/api/v1/patients', tok['rec1@gamma.test'], { ...base, confirmDuplicate: true }).expect(201);
     });
 
+    it('does not take a record of another gender for the same patient (CRT_ABHA_116)', async () => {
+      const phone = nextPhone();
+      const base = { fullName: 'Kiran Desai', dateOfBirth: '1985-03-03', gender: 'FEMALE', phone };
+      await post('/api/v1/patients', tok['rec1@gamma.test'], base).expect(201);
+      // A critical field differs: a new UHID, with no duplicate warning.
+      await post('/api/v1/patients', tok['rec1@gamma.test'], { ...base, gender: 'MALE' }).expect(201);
+      // An undisclosed gender narrows nothing, so both records are offered.
+      const warn = await post('/api/v1/patients', tok['rec1@gamma.test'], { ...base, gender: 'UNDISCLOSED' });
+      expect(warn.status).toBe(409);
+      expect(warn.body.candidates).toHaveLength(2);
+    });
+
     it('validates input', async () => {
       const t = tok['rec1@gamma.test'];
       const ok = { fullName: 'Valid Name', dateOfBirth: '1990-01-01', gender: 'MALE', phone: nextPhone() };
