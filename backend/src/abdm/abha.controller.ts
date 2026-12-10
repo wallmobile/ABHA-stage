@@ -11,7 +11,7 @@ import type { LoginMethod } from './client/abdm-client';
 const AADHAAR = /^\d{12}$/;
 const OTP = /^\d{6}$/;
 const MOBILE = /^[6-9]\d{9}$/;
-const METHODS = ['ABHA_OTP', 'AADHAAR_OTP', 'ADDRESS_MOBILE_OTP', 'ADDRESS_AADHAAR_OTP', 'AADHAAR_NUMBER_OTP'];
+const METHODS = ['ABHA_OTP', 'AADHAAR_OTP', 'ADDRESS_MOBILE_OTP', 'ADDRESS_AADHAAR_OTP', 'AADHAAR_NUMBER_OTP', 'MOBILE_NUMBER_OTP'];
 
 class ConsentDto {
   @IsBoolean() aadhaarSharing: boolean;
@@ -27,6 +27,16 @@ class EnrolStartDto {
   @IsUUID() facilityId: string;
   @Matches(AADHAAR, { message: 'Aadhaar Number is not valid' }) aadhaar: string;
   @ValidateNested() @Type(() => ConsentDto) consent: ConsentDto;
+}
+
+class FaceStartDto {
+  @IsUUID() facilityId: string;
+  @ValidateNested() @Type(() => ConsentDto) consent: ConsentDto;
+}
+
+class FaceCompleteDto {
+  @Matches(AADHAAR, { message: 'Aadhaar Number is not valid' }) aadhaar: string;
+  @Matches(MOBILE, { message: 'mobile must be a 10-digit Indian mobile number' }) mobile: string;
 }
 
 class EnrolResendDto {
@@ -56,6 +66,7 @@ class VerifyStartDto {
   @IsOptional() @IsString() @MaxLength(20) abhaNumber?: string;
   @IsOptional() @IsString() @MaxLength(60) abhaAddress?: string;
   @IsOptional() @Matches(AADHAAR, { message: 'Aadhaar Number is not valid' }) aadhaar?: string;
+  @IsOptional() @Matches(MOBILE, { message: 'Please enter a valid mobile number.' }) mobile?: string;
 }
 
 class VerifyResendDto {
@@ -94,6 +105,25 @@ export class AbhaController {
   @RequirePermissions(PERMISSIONS.ABHA_MANAGE)
   start(@Body() dto: EnrolStartDto, @CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {
     return this.abha.startEnrolment(user, meta, dto.facilityId, dto.aadhaar, dto.consent);
+  }
+
+  @Post('enrol/face')
+  @RequirePermissions(PERMISSIONS.ABHA_MANAGE)
+  startFace(@Body() dto: FaceStartDto, @CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {
+    return this.abha.startFaceEnrolment(user, meta, dto.facilityId, dto.consent);
+  }
+
+  @Get('enrol/:id/face/status')
+  @RequirePermissions(PERMISSIONS.ABHA_MANAGE)
+  faceStatus(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {
+    return this.abha.faceStatus(user, meta, id);
+  }
+
+  @Post('enrol/:id/face/complete')
+  @HttpCode(200)
+  @RequirePermissions(PERMISSIONS.ABHA_MANAGE)
+  completeFace(@Param('id', ParseUUIDPipe) id: string, @Body() dto: FaceCompleteDto, @CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {
+    return this.abha.completeFaceEnrolment(user, meta, id, dto.aadhaar, dto.mobile);
   }
 
   @Post('enrol/:id/resend')
@@ -177,6 +207,14 @@ export class AbhaController {
     return this.abha.confirmVerification(user, meta, id, dto.otp);
   }
 
+  /** After a mobile number login: the person picks which of the ABHAs on that mobile to open. */
+  @Post('verify/:id/select')
+  @HttpCode(200)
+  @RequirePermissions(PERMISSIONS.ABHA_MANAGE)
+  selectAccount(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ChooseDto, @CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {
+    return this.abha.selectAccount(user, meta, id, dto.index);
+  }
+
   @Get('sessions/:id')
   @RequirePermissions(PERMISSIONS.ABHA_MANAGE)
   session(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
@@ -201,6 +239,12 @@ export class AbhaController {
   @RequirePermissions(PERMISSIONS.ABHA_MANAGE)
   card(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {
     return this.abha.card(user, meta, id);
+  }
+
+  @Get('sessions/:id/qr')
+  @RequirePermissions(PERMISSIONS.ABHA_MANAGE)
+  qr(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {
+    return this.abha.qr(user, meta, id);
   }
 
   @Post('patients/:patientId/link')

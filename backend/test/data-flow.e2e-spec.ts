@@ -78,14 +78,14 @@ describe('M2 step 11: consent and encrypted data transfer (e2e, simulator)', () 
   });
   const grant = async (artefactId: string, refs: string[], over: Record<string, unknown> = {}) => {
     const { requestId, res } = fromAbdm('consent/request/hip/notify', consentNotice(artefactId, refs, over));
-    await res.expect(202);
+    await res.expect(200);
     await flow.idle();
     return answerTo(requestId)!;
   };
   const revoke = async (artefactId: string) => {
     // A revocation carries the consent id and no consent detail.
     const { requestId, res } = fromAbdm('consent/request/hip/notify', { notification: { status: 'REVOKED', consentId: artefactId, grantAcknowledgement: false } });
-    await res.expect(202);
+    await res.expect(200);
     await flow.idle();
     return answerTo(requestId)!;
   };
@@ -100,7 +100,7 @@ describe('M2 step 11: consent and encrypted data transfer (e2e, simulator)', () 
         ...over,
       },
     });
-    await res.expect(202);
+    await res.expect(200);
     await flow.idle();
     return { transactionId, requestId, answer: answerTo(requestId)! };
   };
@@ -287,7 +287,7 @@ describe('M2 step 11: consent and encrypted data transfer (e2e, simulator)', () 
     // The same transaction cannot be requested twice.
     const ok = await dataRequest(artefactId);
     const again = fromAbdm('hip/health-information/request', { transactionId: ok.transactionId, hiRequest: { consent: { id: artefactId }, dateRange: { from: '2030-05-01T00:00:00.000Z', to: '2030-05-31T23:59:59.000Z' }, dataPushUrl: PUSH, keyMaterial: goodKey } });
-    await again.res.expect(202);
+    await again.res.expect(200);
     await flow.idle();
     expect(answerTo(again.requestId)!.body.error.code).toBe('HIP-BAD-REQUEST');
     expect(pushes().filter((x) => x.body.transactionId === ok.transactionId)).toHaveLength(2);
@@ -303,7 +303,7 @@ describe('M2 step 11: consent and encrypted data transfer (e2e, simulator)', () 
     // The patient revokes in the PHR app right after the first page is accepted.
     mock.setTransferHook(async () => {
       // Sent while the transfer job is running, so it must not wait for the queue to go idle.
-      if (++pages === 1) await fromAbdm('consent/request/hip/notify', { notification: { status: 'REVOKED', consentId: artefactId, grantAcknowledgement: false } }).res.expect(202);
+      if (++pages === 1) await fromAbdm('consent/request/hip/notify', { notification: { status: 'REVOKED', consentId: artefactId, grantAcknowledgement: false } }).res.expect(200);
     });
     const req = await dataRequest(artefactId);
     expect(pushes().filter((x) => x.body.transactionId === req.transactionId)).toHaveLength(1);
@@ -340,8 +340,8 @@ describe('M2 step 11: consent and encrypted data transfer (e2e, simulator)', () 
     const requestId = randomUUID();
     const send = () => ctx.http().post('/api/v3/consent/request/hip/notify')
       .set('Authorization', 'Bearer hiecm').set('REQUEST-ID', requestId).set('X-HIP-ID', HIP).set('TIMESTAMP', ctx.clock.current.toISOString()).send(body);
-    await send().expect(202);
-    await send().expect(202);
+    await send().expect(200);
+    await send().expect(200);
     await flow.idle();
     expect(mock.calls.filter((x) => x.body?.response?.requestId === requestId)).toHaveLength(1);
     const stored = await ctx.prisma.inboundRequest.findUniqueOrThrow({ where: { requestId } });

@@ -43,6 +43,10 @@ export interface AbhaSession {
   /** Accounts found for a mobile number; set only while one is being chosen or verified. */
   choices: { index: number; abhaNumberMasked: string; name: string; gender: string | null; kycVerified: boolean }[] | null;
   chosenIndex: number | null;
+  /** A mobile number login whose OTP was right: the person now picks which ABHA to open. */
+  accountSelection?: boolean;
+  /** Face authentication creation: what the QR code on the screen carries. */
+  faceAuthQrUrl?: string | null;
   candidates: PatientRef[];
 }
 

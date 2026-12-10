@@ -18,4 +18,11 @@ describe('AbdmSettings: counter QR address', () => {
   it('takes the configured address in every mode', () => {
     expect(settings({ ABDM_MODE: 'production', ABDM_PHR_SHARE_URL: 'https://phr.example.test/share' }).phrShareUrl).toBe('https://phr.example.test/share');
   });
+
+  it('points the face authentication QR code at the patient health record app of the mode', () => {
+    expect(settings({ ABDM_MODE: 'mock' }).phrUrl).toBe('https://phrsbx.abdm.gov.in');
+    expect(settings({ ABDM_MODE: 'sandbox' }).phrUrl).toBe('https://phrsbx.abdm.gov.in');
+    expect(settings({ ABDM_MODE: 'production' }).phrUrl).toBe('https://phr.abdm.gov.in');
+    expect(settings({ ABDM_MODE: 'production', ABDM_PHR_URL: 'https://phr.example.test/' }).phrUrl).toBe('https://phr.example.test');
+  });
 });

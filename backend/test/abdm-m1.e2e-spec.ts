@@ -241,9 +241,171 @@ describe('ABDM M1 (e2e, simulated ABDM)', () => {
       expect((await get(`/api/v1/abdm/enrol/${s.body.id}/address-suggestions`, reception)).body.suggestions).toHaveLength(3);
       expect((await post(`/api/v1/abdm/enrol/${s.body.id}/address`, reception, { abhaAddress: '.bad' })).status).toBe(400);
       const taken = await post(`/api/v1/abdm/enrol/${s.body.id}/address`, reception, { abhaAddress: 'taken.name' });
-      expect(taken.status).toBe(422);
+      expect(taken.status).toBe(409);
+      expect(taken.body).toMatchObject({ code: 'ABHA_ADDRESS_EXISTS', message: 'ABHA address already exists.' });
       const ok = await post(`/api/v1/abdm/enrol/${s.body.id}/address`, reception, { abhaAddress: 'asha.new91' });
       expect(ok.body.profile.abhaAddress).toBe('asha.new91@sbx');
+    });
+  });
+
+  describe('Creating an ABHA by face authentication', () => {
+    const initCalls = () => mock.calls.filter((c) => c.url.endsWith('/enrol/auth/init'));
+    const startFace = (consent: object = CONSENT) => post('/api/v1/abdm/enrol/face', reception, { facilityId: f1, consent });
+
+    it('shows the QR code only after consent, polls the status, and creates the ABHA from the face authentication', async () => {
+      // No QR code, and no call to ABDM, until every declaration and both confirmations are in.
+      const before = initCalls().length;
+      expect((await startFace({ ...CONSENT, beneficiaryConfirmed: false })).status).toBe(400);
+      expect(initCalls()).toHaveLength(before);
+
+      const s = await startFace();
+      expect(s.status).toBe(201);
+      expect(s.body).toMatchObject({ method: 'FACE_AUTH', purpose: 'ENROL', status: 'PENDING' });
+      expect(initCalls().at(-1)!.body).toEqual({ scope: ['abha-enrol', 'face-auth'] });
+      // The QR code carries the patient health record app address and the transaction id, as published.
+      expect(s.body.faceAuthQrUrl).toBe(`https://phrsbx.abdm.gov.in/face-auth?txnId=${s.body.transactionReference}`);
+
+      const url = `/api/v1/abdm/enrol/${s.body.id}`;
+      expect((await get(`${url}/face/status`, reception)).body.status).toBe('PENDING');
+      const done = await get(`${url}/face/status`, reception);
+      expect(done.body.status).toBe('COMPLETE');
+      const poll = mock.calls.filter((c) => c.url.endsWith('/enrol/capturePID')).at(-1)!;
+      expect(poll.body).toEqual({ scope: ['abha-enrol', 'face-verify'], txnId: s.body.transactionReference });
+
+      expect((await post(`${url}/face/complete`, reception, { aadhaar: '12345', mobile: '9000012345' })).status).toBe(400);
+      const created = await post(`${url}/face/complete`, reception, { aadhaar: '444455556666', mobile: '9000012345' });
+      expect(created.status).toBe(200);
+      expect(created.body).toMatchObject({ status: 'VERIFIED', isNew: true });
+      expect(created.body.profile.abhaNumber).toBe('91-4444-5555-6666');
+      const call = mock.calls.filter((c) => c.url.endsWith('/enrol/byAadhaar')).at(-1)!;
+      expect(call.body.authData).toMatchObject({ authMethods: ['face_auth'], face: { txnId: s.body.transactionReference, mobile: '9000012345' } });
+      expect(mock.decrypt(call.body.authData.face.aadhaar)).toBe('444455556666');
+      expect(call.body.consent).toEqual({ code: 'abha-enrollment', version: '1.4' });
+      // The communication mobile is always verified by OTP in this route, even when it could be the Aadhaar-linked one.
+      expect(created.body).toMatchObject({ mobileVerificationRequired: true, pendingMobile: '9000012345' });
+      expect(created.body.faceAuthQrUrl).toBeNull();
+
+      const otp = await post(`${url}/mobile/otp`, reception, { mobile: '9000012345' });
+      expect(otp.status).toBeLessThan(300);
+      const verified = await post(`${url}/mobile/verify`, reception, { otp: MOCK_OTP, mobile: '9000012345' });
+      expect(verified.status).toBe(200);
+      expect((await get(`/api/v1/abdm/sessions/${s.body.id}`, reception)).body.mobileVerificationRequired).toBe(false);
+      // The Aadhaar number is not kept anywhere.
+      const dump = JSON.stringify(await ctx.prisma.abhaSession.findUniqueOrThrow({ where: { id: s.body.id } })) + JSON.stringify(await ctx.prisma.auditLog.findMany({ where: { resourceId: s.body.id } }));
+      expect(dump).not.toContain('444455556666');
+    });
+
+    it('stops at a failed face authentication and does not create an ABHA', async () => {
+      mock.setFaceOutcome('FAILED');
+      try {
+        const s = await startFace();
+        const url = `/api/v1/abdm/enrol/${s.body.id}`;
+        await get(`${url}/face/status`, reception);
+        const failed = await get(`${url}/face/status`, reception);
+        expect(failed.body).toMatchObject({ status: 'FAILED', message: expect.stringContaining('PID error') });
+        const refused = await post(`${url}/face/complete`, reception, { aadhaar: '444455556666', mobile: '9000012345' });
+        expect(refused.status).toBeGreaterThanOrEqual(400);
+        // The session is closed (failed, or expired when ABDM no longer knows the transaction); nothing was created.
+        expect(['FAILED', 'EXPIRED']).toContain((await get(`/api/v1/abdm/sessions/${s.body.id}`, reception)).body.status);
+        expect(await ctx.prisma.patientAbha.count({ where: { abhaNumberHash: { not: null }, sessionId: s.body.id } })).toBe(0);
+      } finally {
+        mock.setFaceOutcome('COMPLETE');
+      }
+    });
+
+    it('is reachable only for a face authentication session and only by its own staff', async () => {
+      const otpSession = await post('/api/v1/abdm/enrol/otp', reception, { facilityId: f1, aadhaar: '111122223333', consent: CONSENT });
+      expect((await get(`/api/v1/abdm/enrol/${otpSession.body.id}/face/status`, reception)).status).toBe(404);
+      const s = await startFace();
+      expect((await get(`/api/v1/abdm/enrol/${s.body.id}/face/status`, otherReception)).status).toBeGreaterThanOrEqual(400);
+    });
+  });
+
+  describe('ABHA QR code', () => {
+    it('shows the QR image as ABDM returns it, with the user token, and not after an ABHA address login', async () => {
+      const ok = await verify();
+      const qr = await get(`/api/v1/abdm/sessions/${ok.body.id}/qr`, reception);
+      expect(qr.status).toBe(200);
+      expect(qr.body).toMatchObject({ contentType: 'image/png', base64: expect.any(String) });
+      const call = mock.calls.filter((c) => c.url.endsWith('/profile/account/qrCode')).at(-1)!;
+      expect(call.method).toBe('GET');
+      expect(call.headers['X-token']).toMatch(/^Bearer mock-user-/);
+      expect(await ctx.prisma.auditLog.count({ where: { action: 'abha.qr.view', resourceId: ok.body.id } })).toBe(1);
+
+      const viaAddress = await verify('ADDRESS_MOBILE_OTP', { abhaAddress: 'asha.rao@sbx' });
+      expect((await get(`/api/v1/abdm/sessions/${viaAddress.body.id}/qr`, reception)).status).toBe(400);
+      // Another hospital's staff or an unverified session cannot ask for it.
+      const pending = await post('/api/v1/abdm/verify/otp', reception, { facilityId: f1, method: 'ABHA_OTP', abhaNumber: MOCK_ABHA });
+      expect((await get(`/api/v1/abdm/sessions/${pending.body.id}/qr`, reception)).status).toBeGreaterThanOrEqual(400);
+    });
+  });
+
+  describe('Login by mobile number and the transfer token', () => {
+    const calls = (suffix: string) => mock.calls.filter((c) => c.url.endsWith(suffix));
+
+    it('asks for the OTP first, then which ABHA, and exchanges the transfer token for that one', async () => {
+      const exchanges = calls('/login/verify/user').length;
+      const start = await post('/api/v1/abdm/verify/otp', reception, { facilityId: f1, method: 'MOBILE_NUMBER_OTP', mobile: '9000012345' });
+      expect(start.status).toBe(201);
+      const sent = calls('/profile/login/request/otp').at(-1)!;
+      expect(sent.body).toMatchObject({ scope: ['abha-login', 'mobile-verify'], loginHint: 'mobile', otpSystem: 'abdm' });
+      expect(mock.decrypt(sent.body.loginId)).toBe('9000012345');
+
+      const verified = await post(`/api/v1/abdm/verify/${start.body.id}/confirm`, reception, { otp: MOCK_OTP });
+      // The OTP is right but nothing is verified yet: the person must pick an ABHA, and no number is shown in full.
+      expect(verified.body).toMatchObject({ status: 'PENDING', accountSelection: true, profile: null });
+      expect(verified.body.choices).toHaveLength(2);
+      expect(JSON.stringify(verified.body)).not.toContain(MOCK_ABHA);
+      expect(JSON.stringify(verified.body)).not.toContain('mock-transfer-');
+      expect(calls('/login/verify/user')).toHaveLength(exchanges); // nothing is exchanged before a choice
+
+      const picked = await post(`/api/v1/abdm/verify/${start.body.id}/select`, reception, { index: 1 });
+      expect(picked.status).toBe(200);
+      expect(picked.body).toMatchObject({ status: 'VERIFIED', method: 'MOBILE_NUMBER_OTP', accountSelection: false });
+      const exchange = calls('/login/verify/user').at(-1)!;
+      expect(exchange.headers['T-token']).toMatch(/^Bearer mock-transfer-/);
+      expect(exchange.body).toEqual({ ABHANumber: '91-1111-2222-4444', txnId: expect.any(String) });
+      expect(exchange.headers.ABHANumber).toBe('91-1111-2222-4444');
+      // Nothing about the other ABHAs on this mobile, nor the transfer token, is kept.
+      const row = await ctx.prisma.abhaSession.findUniqueOrThrow({ where: { id: start.body.id } });
+      expect(row.identifierEnc).toBeNull();
+      expect(JSON.stringify(row)).not.toContain('mock-transfer-');
+    });
+
+    it('refuses a bad mobile, a mobile with no ABHA, a choice outside the list, an early choice and a resend after the OTP', async () => {
+      expect((await post('/api/v1/abdm/verify/otp', reception, { facilityId: f1, method: 'MOBILE_NUMBER_OTP', mobile: '12345' })).status).toBe(400);
+      expect((await post('/api/v1/abdm/verify/otp', reception, { facilityId: f1, method: 'MOBILE_NUMBER_OTP' })).status).toBe(400);
+      const none = await post('/api/v1/abdm/verify/otp', reception, { facilityId: f1, method: 'MOBILE_NUMBER_OTP', mobile: '9000000000' });
+      const noneVerified = await post(`/api/v1/abdm/verify/${none.body.id}/confirm`, reception, { otp: MOCK_OTP });
+      expect(noneVerified.status).toBe(404);
+
+      const s = await post('/api/v1/abdm/verify/otp', reception, { facilityId: f1, method: 'MOBILE_NUMBER_OTP', mobile: '9000012345' });
+      expect((await post(`/api/v1/abdm/verify/${s.body.id}/select`, reception, { index: 0 })).status).toBe(400); // before the OTP
+      await post(`/api/v1/abdm/verify/${s.body.id}/confirm`, reception, { otp: MOCK_OTP });
+      expect((await post(`/api/v1/abdm/verify/${s.body.id}/select`, reception, { index: 7 })).status).toBe(400);
+      expect((await post(`/api/v1/abdm/verify/${s.body.id}/resend`, reception, {})).status).toBe(400);
+      expect((await post(`/api/v1/abdm/verify/${s.body.id}/select`, reception, { index: 0 })).body.status).toBe('VERIFIED');
+    });
+
+    it('exchanges the transfer token of an ABHA number login by mobile OTP, and keeps a token that was already final', async () => {
+      // No refreshToken in the verification: a transfer token, exchanged for the ABHA that was asked about.
+      const before = calls('/login/verify/user').length;
+      const normal = await verify('ABHA_OTP', { abhaNumber: MOCK_ABHA });
+      expect(normal.body.status).toBe('VERIFIED');
+      expect(calls('/login/verify/user')).toHaveLength(before + 1);
+      expect(calls('/login/verify/user').at(-1)!.body.ABHANumber).toBe(MOCK_ABHA);
+      // The profile was fetched with the exchanged user token, which only the exchange could have issued.
+      expect(normal.body.profile).toMatchObject({ abhaNumber: MOCK_ABHA });
+
+      // A token that is already final and carries no refresh token: ABDM refuses the exchange, the login still succeeds.
+      const final = await verify('ABHA_OTP', { abhaNumber: '91-2222-3333-5151' });
+      expect(final.body.status).toBe('VERIFIED');
+      expect(calls('/login/verify/user').at(-1)!.body.ABHANumber).toBe('91-2222-3333-5151');
+
+      // The Aadhaar OTP routes return a refresh token: no exchange is made.
+      const count = calls('/login/verify/user').length;
+      expect((await verify('AADHAAR_OTP', { abhaNumber: MOCK_ABHA })).body.status).toBe('VERIFIED');
+      expect(calls('/login/verify/user')).toHaveLength(count);
     });
   });
 

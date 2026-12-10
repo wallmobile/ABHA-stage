@@ -23,7 +23,9 @@ export interface CallContext {
 export type LoginMethod =
   | 'ABHA_OTP' | 'AADHAAR_OTP' | 'ADDRESS_MOBILE_OTP' | 'ADDRESS_AADHAAR_OTP'
   /** Login by the Aadhaar number itself, and by an ABHA picked from a mobile-number search. */
-  | 'AADHAAR_NUMBER_OTP' | 'MOBILE_SEARCH_OTP';
+  | 'AADHAAR_NUMBER_OTP' | 'MOBILE_SEARCH_OTP'
+  /** Login by the mobile number itself: the OTP comes first, then the person picks one of the ABHAs on it. */
+  | 'MOBILE_NUMBER_OTP';
 export const isAddressMethod = (m: string) => m.startsWith('ADDRESS_');
 
 const loginShape = (m: LoginMethod) => {
@@ -31,6 +33,10 @@ const loginShape = (m: LoginMethod) => {
   if (m === 'AADHAAR_NUMBER_OTP') {
     const scope = ['abha-login', 'aadhaar-verify'];
     return { base: profile, scope, verifyScope: scope, loginHint: 'aadhaar', otpSystem: 'aadhaar' };
+  }
+  if (m === 'MOBILE_NUMBER_OTP') {
+    const scope = ['abha-login', 'mobile-verify'];
+    return { base: profile, scope, verifyScope: scope, loginHint: 'mobile', otpSystem: 'abdm' };
   }
   if (m === 'MOBILE_SEARCH_OTP') {
     const scope = ['abha-login', 'search-abha', 'mobile-verify'];
@@ -86,6 +92,29 @@ export class AbdmClient {
     return this.abha<Record<string, any>>(ctx, 'enrol.by-aadhaar', 'POST', '/abha/api/v3/enrollment/enrol/byAadhaar', {
       body: {
         authData: { authMethods: ['otp'], otp: { txnId, otpValue: await this.encrypt(ctx, otp), mobile } },
+        consent: { code: 'abha-enrollment', version: '1.4' },
+      },
+    });
+  }
+
+  /** Face authentication: a transaction id the patient's ABHA app is pointed at by a QR code. */
+  faceInit(ctx: CallContext) {
+    return this.abha<{ txnId?: string; message?: string }>(ctx, 'enrol.face-init', 'POST', '/abha/api/v3/enrollment/enrol/auth/init', {
+      body: { scope: ['abha-enrol', 'face-auth'] },
+    });
+  }
+
+  /** Where the face authentication stands: PENDING, VERIFIED, FAILED or COMPLETE. Polled every 5 to 10 seconds. */
+  faceStatus(ctx: CallContext, txnId: string) {
+    return this.abha<{ status?: string; message?: string }>(ctx, 'enrol.face-status', 'POST', '/abha/api/v3/enrollment/enrol/capturePID', {
+      body: { scope: ['abha-enrol', 'face-verify'], txnId },
+    });
+  }
+
+  async enrolByFace(ctx: CallContext, txnId: string, aadhaar: string, mobile: string) {
+    return this.abha<Record<string, any>>(ctx, 'enrol.by-face', 'POST', '/abha/api/v3/enrollment/enrol/byAadhaar', {
+      body: {
+        authData: { authMethods: ['face_auth'], face: { txnId, aadhaar: await this.encrypt(ctx, aadhaar), mobile } },
         consent: { code: 'abha-enrollment', version: '1.4' },
       },
     });
@@ -148,6 +177,17 @@ export class AbdmClient {
     });
   }
 
+  /**
+   * Exchanges the short-lived T-token a mobile OTP verification returns for the user's X-token, for the ABHA that was chosen.
+   * The published page lists the ABHA number and the transaction id both as headers and in its example body: both are sent.
+   */
+  loginVerifyUser(ctx: CallContext, transferToken: string, abhaNumber: string, txnId: string) {
+    return this.abha<Record<string, any>>(ctx, 'login.verify-user', 'POST', '/abha/api/v3/profile/login/verify/user', {
+      headers: { 'T-token': `Bearer ${transferToken}`, ABHANumber: abhaNumber, txnId },
+      body: { ABHANumber: abhaNumber, txnId },
+    });
+  }
+
   // ---- profile and card ----------------------------------------------------------------------
 
   profile(ctx: CallContext, method: string, userToken: string) {
@@ -158,6 +198,13 @@ export class AbdmClient {
   card(ctx: CallContext, method: string, userToken: string) {
     const path = isAddressMethod(method) ? '/abha/api/v3/phr/web/login/profile/abha/phr-card' : '/abha/api/v3/profile/account/abha-card';
     return this.abha<{ contentType: string; base64: string }>(ctx, 'card.get', 'GET', path, {
+      headers: { 'X-token': `Bearer ${userToken}` }, binary: true,
+    });
+  }
+
+  /** The ABHA QR code image (profile management). Published for the ABHA number and enrolment tokens only. */
+  qrCode(ctx: CallContext, userToken: string) {
+    return this.abha<{ contentType: string; base64: string }>(ctx, 'qr.get', 'GET', '/abha/api/v3/profile/account/qrCode', {
       headers: { 'X-token': `Bearer ${userToken}` }, binary: true,
     });
   }

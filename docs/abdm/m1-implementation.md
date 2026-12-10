@@ -93,3 +93,25 @@ The consent screen uses the private-entity wording (the word "government" remove
 - No retention or purge job for sessions, shared profiles or logs. No key rotation procedure.
 - Web portal only; the mobile app has no ABHA screens.
 - Screens have not been visually or accessibility tested in a browser.
+
+## Check against NHA's M1 skill (10 December 2026)
+
+The `abdm-m1` skill from docs.abdm.gov.in (catalogue 2026.09.16, in `.claude/skills/abdm-m1/`) lists, for a private entity, the mandatory cases CRT_ABHA_101 to 116 (113/114 or 115), VRFY_ABHA_101/201, 102/202, 301 to 308, 401 to 405, TAGGING_UNIQUEPATIENTID_UNIQUEABHANUMBER and SHARE_PATIENT_PROFILE_701/702, with 120 screen requirements. Each was compared with the code, the tests and the browser checks. Two gaps were found and fixed:
+
+- **CRT_ABHA_112:** an ABHA address already in use now gives the message "ABHA address already exists." with two choices, "Proceed with the existing ABHA address" and "Create a new ABHA address" (before: a plain error message). ABDM publishes no code for this refusal, so it is recognised by its wording (to confirm in the sandbox). The API answers 409 `ABHA_ADDRESS_EXISTS`.
+- **CRT_ABHA_114 and VRFY_ABHA_101/201:** an ABHA that is not KYC verified no longer gets a "Download ABHA card" button; the screen says the card needs KYC verified details.
+
+Not covered, by choice: CRT_ABHA_103 (consent in another language; optional) and the optional functionalities 8 to 15 other than update mobile (done), 16 and 17 (government only). The skill's own test run (`abdm_report.py`, the workbook, the sandbox calls) needs NHA's workbook and sandbox credentials and has not been run.
+
+## Added from NHA's M1 sequence diagrams (10 December 2026)
+
+| Flow | What was added | Basis |
+|---|---|---|
+| Login by mobile number | `MOBILE_NUMBER_OTP`: OTP to the mobile (`login/request/otp`, scope `abha-login, mobile-verify`, hint `mobile`), `login/verify` returns a short-lived T-token and the ABHAs on the mobile, the person picks one (`POST verify/:id/select`), and `login/verify/user` exchanges the T-token for that ABHA's X-token. Other people's details are not kept. | M1 page "Login via mobile number" |
+| T-token exchange for the other mobile routes | A verification without a `refreshToken` carries a transfer token and is exchanged for the chosen ABHA. If ABDM refuses the exchange as not needed, the token is used as it is. Aadhaar routes are not exchanged. | NHA M1 skill, foundations: read the token, not the account count |
+| ABHA QR code | `GET profile/account/qrCode`, shown as returned (not for an ABHA address login). | M1 profile page |
+| Creation by face authentication | `enrol/auth/init` (scope `abha-enrol, face-auth`), QR code `https://<PHR>/face-auth?txnId=<txnId>` (sandbox phrsbx.abdm.gov.in, production phr.abdm.gov.in; `ABDM_PHR_URL` overrides), poll `capturePID` (scope `abha-enrol, face-verify`) every 5 seconds for PENDING, VERIFIED, FAILED, COMPLETE, then `byAadhaar` with `face_auth`. The communication mobile is always verified by OTP. The Aadhaar number is held by the screen and sent only at the last call. | M1 face authentication pages and the NHA skill |
+
+To confirm in the sandbox: the body of `verify/user` (the page lists the ABHA number and transaction id both as headers and in its example body: both are sent); what a FAILED status carries (the PID error code and message are not published for the status call); whether the `byAadhaar` face call needs a `BENEFIT_NAME` header; and whether the QR code needs more than the transaction id.
+
+Not built: creation by fingerprint or iris (needs a registered device and its local service), demographic authentication and child ABHA (government only, by NHA approval), driving licence creation.

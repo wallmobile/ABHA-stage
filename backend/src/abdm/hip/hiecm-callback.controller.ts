@@ -26,13 +26,14 @@ export class HiecmCallbackController {
   }
 
   // ---- consent and data requests ----
+  // ABDM's pages for these callbacks say the HIP answers 200 OK (the answer to the request itself is sent later, to the gateway).
 
-  @Public() @Throttle({ default: { limit: 600, ttl: 60_000 } }) @Post('consent/request/hip/notify') @HttpCode(202)
+  @Public() @Throttle({ default: { limit: 600, ttl: 60_000 } }) @Post('consent/request/hip/notify') @HttpCode(200)
   consentNotify(@Body() body: Record<string, unknown>, @Headers() h: Record<string, string | undefined>, @Req() req: { correlationId?: string }) {
     return this.flow('consent/request/hip/notify', body, h, req.correlationId);
   }
 
-  @Public() @Throttle({ default: { limit: 600, ttl: 60_000 } }) @Post('hip/health-information/request') @HttpCode(202)
+  @Public() @Throttle({ default: { limit: 600, ttl: 60_000 } }) @Post('hip/health-information/request') @HttpCode(200)
   healthInformationRequest(@Body() body: Record<string, unknown>, @Headers() h: Record<string, string | undefined>, @Req() req: { correlationId?: string }) {
     return this.flow('hip/health-information/request', body, h, req.correlationId);
   }
@@ -66,7 +67,7 @@ export class HiecmCallbackController {
     return this.linking.receive(route, { authorization: h.authorization, requestId: h['request-id'], hipId: h['x-hip-id'], timestamp: h.timestamp, correlationId }, body).then(() => ({}));
   }
 
-  @Public() @Throttle({ default: { limit: 600, ttl: 60_000 } }) @Post('hip/token/on-generate-token') @HttpCode(202)
+  @Public() @Throttle({ default: { limit: 600, ttl: 60_000 } }) @Post('hip/token/on-generate-token') @HttpCode(200)
   onToken(@Body() body: Record<string, unknown>, @Headers() h: Record<string, string | undefined>, @Req() req: { correlationId?: string }) {
     return this.handle('hip/token/on-generate-token', body, h, req.correlationId);
   }

@@ -45,6 +45,15 @@ interface SearchState {
   chosen?: number;
 }
 
+/** Kept encrypted on a mobile number login after the OTP: the short-lived token and the ABHAs the person may pick from. */
+interface TransferState {
+  kind: 'TRANSFER';
+  tToken: string;
+  tTxnId: string;
+  accounts: { index: number; abhaNumberMasked: string; name: string; gender: string | null; kycVerified: boolean; raw: Record<string, any> }[];
+}
+const maskAbhaNumber = (n: string) => (n.replace(/\D/g, '').length >= 4 ? `xx-xxxx-xxxx-${n.replace(/\D/g, '').slice(-4)}` : 'xx-xxxx-xxxx-xxxx');
+
 @Injectable()
 export class AbhaService {
   constructor(
@@ -99,6 +108,12 @@ export class AbhaService {
     const s = await this.pending(user, id, 'ENROL');
     const ctx = this.ctx(user, s.facilityId, meta);
     const res = await this.attempt(user, meta, s, () => this.client.enrolByAadhaar(ctx, s.txnId!, otp, mobile));
+    return this.finishEnrolment(user, meta, s, ctx, res, mobile, false);
+  }
+
+  /** What follows ABDM's answer to the creation call, whichever way the person was authenticated. */
+  private async finishEnrolment(user: AuthUser, meta: RequestMeta, s: AbhaSession, ctx: CallContext, res: Record<string, any>, mobile: string, alwaysVerifyMobile: boolean) {
+    const id = s.id;
     const token: string | undefined = res.tokens?.token;
     const enrolled = toProfile(res.ABHAProfile ?? {});
     if (!token || !enrolled.abhaNumber) throw await this.fail(user, meta, s, new AbdmException('REJECTED', res.message ?? 'ABDM did not return an ABHA number'));
@@ -110,11 +125,49 @@ export class AbhaService {
     });
     // s.message is still the Aadhaar OTP message at this point.
     const mobileMatch = matchAadhaarMobile(mobile, [res.ABHAProfile?.mobile, account.mobile], s.message);
-    if (mobileMatch === 'none') {
+    // Face authentication gives no Aadhaar-linked mobile to compare with: the communication mobile is always verified by OTP.
+    if (alwaysVerifyMobile || mobileMatch === 'none') {
       done = await this.prisma.abhaSession.update({ where: { id }, data: { mobileRequired: true, mobileEnc: this.crypto.encrypt(mobile) } });
     }
     await this.record(user, meta, 'abha.enrol.complete', id, { isNew: res.isNew !== false, mobileMatch });
     return this.view(done);
+  }
+
+  // ---- creation by face authentication ---------------------------------------------------------
+
+  /** Consent first, then a transaction for the face authentication: the screen shows its QR code. */
+  async startFaceEnrolment(user: AuthUser, meta: RequestMeta, facilityId: string, consent: ConsentInput) {
+    this.settings.assertEnabled();
+    const facility = await requireFacility(this.prisma, user, facilityId);
+    const required: (keyof ConsentInput)[] = ['aadhaarSharing', 'recordLinking', 'recordSharing', 'anonymisedUse', 'workerConfirmed', 'beneficiaryConfirmed'];
+    if (required.some((k) => consent[k] !== true)) {
+      throw new BadRequestException('Every declaration and both confirmations must be accepted before an ABHA can be created');
+    }
+    const sent = await this.client.faceInit(this.ctx(user, facility.id, meta));
+    const session = await this.createSession(user, facility.id, 'ENROL', 'FACE_AUTH', sent, undefined, {
+      code: 'abha-enrollment', version: '1.4', language: 'en', ...consent,
+      confirmedByUserId: user.id, confirmedByName: user.fullName, agreedAt: this.now().toISOString(),
+    });
+    await this.record(user, meta, 'abha.enrol.face-qr', session.id, { consentVersion: '1.4' });
+    return this.view(session);
+  }
+
+  /** Asks ABDM how the face authentication stands. Called by the screen every few seconds until it is COMPLETE or FAILED. */
+  async faceStatus(user: AuthUser, meta: RequestMeta, id: string) {
+    const s = await this.pending(user, id, 'ENROL');
+    if (s.method !== 'FACE_AUTH') throw new NotFoundException('ABHA session not found');
+    const res = await this.client.faceStatus(this.ctx(user, s.facilityId, meta), s.txnId!);
+    const status = String(res.status ?? '').toUpperCase();
+    return { status: ['PENDING', 'VERIFIED', 'FAILED', 'COMPLETE'].includes(status) ? status : 'PENDING', message: res.message ?? null };
+  }
+
+  /** The face was authenticated: create the ABHA. The Aadhaar number comes from the screen again, as for a resend, and is not kept. */
+  async completeFaceEnrolment(user: AuthUser, meta: RequestMeta, id: string, aadhaar: string, mobile: string) {
+    const s = await this.pending(user, id, 'ENROL');
+    if (s.method !== 'FACE_AUTH') throw new NotFoundException('ABHA session not found');
+    const ctx = this.ctx(user, s.facilityId, meta);
+    const res = await this.attempt(user, meta, s, () => this.client.enrolByFace(ctx, s.txnId!, aadhaar, mobile));
+    return this.finishEnrolment(user, meta, s, ctx, res, mobile, true);
   }
 
   /**
@@ -235,7 +288,17 @@ export class AbhaService {
     const s = await this.completed(user, id, 'ENROL');
     const problem = addressProblem(localPart, this.settings.addressSuffix);
     if (problem) throw new BadRequestException(problem);
-    const res = await this.client.createAddress(this.ctx(user, s.facilityId, meta), s.txnId!, localPart);
+    let res: Awaited<ReturnType<AbdmClient['createAddress']>>;
+    try {
+      res = await this.client.createAddress(this.ctx(user, s.facilityId, meta), s.txnId!, localPart);
+    } catch (e) {
+      // CRT_ABHA_112: an address in use gets one clear message and two choices on the screen. ABDM publishes no code for it, so the
+      // refusal is recognised by what it says (to confirm in the sandbox).
+      if (e instanceof AbdmException && e.kind === 'REJECTED' && /already|taken|exist|in use|not available/i.test(e.message)) {
+        throw conflict('ABHA_ADDRESS_EXISTS', 'ABHA address already exists.');
+      }
+      throw e;
+    }
     const abhaAddress = res.preferredAbhaAddress;
     if (!abhaAddress) throw new AbdmException('REJECTED', 'ABDM did not confirm the ABHA address');
     const full = abhaAddress.includes('@') ? abhaAddress : `${abhaAddress}@${this.settings.addressSuffix}`;
@@ -319,7 +382,7 @@ export class AbhaService {
 
   async startVerification(
     user: AuthUser, meta: RequestMeta,
-    input: { facilityId: string; method: LoginMethod; abhaNumber?: string; abhaAddress?: string; aadhaar?: string },
+    input: { facilityId: string; method: LoginMethod; abhaNumber?: string; abhaAddress?: string; aadhaar?: string; mobile?: string },
   ) {
     this.settings.assertEnabled();
     const facility = await requireFacility(this.prisma, user, input.facilityId);
@@ -335,6 +398,7 @@ export class AbhaService {
   async resendVerificationOtp(user: AuthUser, meta: RequestMeta, id: string, aadhaar?: string) {
     const s = await this.pending(user, id, 'VERIFY');
     const method = s.method as LoginMethod;
+    if (this.transferState(s)) throw new BadRequestException('The OTP was already verified; choose the ABHA to open');
     let identifier: string;
     let searchTxnId: string | undefined;
     if (method === 'AADHAAR_NUMBER_OTP') identifier = this.identifierFor(method, { aadhaar });
@@ -358,18 +422,97 @@ export class AbhaService {
     }
     const res = await this.attempt(user, meta, s, () => this.client.loginVerify(ctx, method, s.txnId!, otp));
 
+    // A mobile number login returns a short-lived token and every ABHA on the mobile: the person picks one next.
+    if (method === 'MOBILE_NUMBER_OTP') return this.afterMobileOtp(user, meta, s, res);
+
     // Verified only on ABDM's explicit success, with a user token and the account we asked about.
     const accounts: Record<string, any>[] = (isAddressMethod(method) ? res.users : res.accounts) ?? [];
     const account = this.askedAccount(s, accounts);
-    const token: string | undefined = res.tokens?.token ?? res.token;
+    let token: string = res.tokens?.token ?? res.token;
+    let expiresIn: number | undefined = res.tokens?.expiresIn ?? res.expiresIn;
     if (String(res.authResult ?? '').toLowerCase() !== 'success' || !token || !account) {
       throw await this.fail(user, meta, s, new AbdmException('REJECTED', res.message ?? 'Verification failed'));
     }
+    // A verification that carries a refreshToken already returned the final user token. One without it is a short-lived transfer
+    // token that must be exchanged for the chosen ABHA. If ABDM refuses the exchange as not needed, the token was already final.
+    if (!isAddressMethod(method) && method !== 'AADHAAR_NUMBER_OTP' && !(res.tokens?.refreshToken ?? res.refreshToken) && account.ABHANumber) {
+      try {
+        const ex = await this.client.loginVerifyUser(ctx, token, String(account.ABHANumber), String(res.txnId ?? s.txnId));
+        token = ex.token ?? ex.tokens?.token ?? token;
+        expiresIn = ex.expiresIn ?? ex.tokens?.expiresIn ?? expiresIn;
+      } catch (e) {
+        if (!(e instanceof AbdmException && /t-?token/i.test(e.message))) throw e;
+      }
+    }
 
     const profile = await this.fullProfile(ctx, method, token, toProfile(account));
-    const done = await this.succeed(s, { profile, token, expiresIn: res.tokens?.expiresIn ?? res.expiresIn, txnId: res.txnId ?? s.txnId, message: res.message });
+    const done = await this.succeed(s, { profile, token, expiresIn, txnId: res.txnId ?? s.txnId, message: res.message });
     await this.record(user, meta, 'abha.verify.complete', id, { method });
     return this.view(done);
+  }
+
+  /** The OTP of a mobile number login was right: keep the transfer token and the ABHAs, and ask which one to open. */
+  private async afterMobileOtp(user: AuthUser, meta: RequestMeta, s: AbhaSession, res: Record<string, any>) {
+    const list: Record<string, any>[] = Array.isArray(res.accounts) ? res.accounts : [];
+    const tToken: string | undefined = res.token ?? res.tokens?.token;
+    if (String(res.authResult ?? '').toLowerCase() !== 'success' || !tToken || !list.length) {
+      throw await this.fail(user, meta, s, new AbdmException('REJECTED', res.message ?? 'Verification failed'));
+    }
+    const state: TransferState = {
+      kind: 'TRANSFER', tToken, tTxnId: String(res.txnId ?? s.txnId),
+      accounts: list.map((a, index) => {
+        const { profilePhoto: _photo, ...raw } = a;
+        return {
+          index, abhaNumberMasked: maskAbhaNumber(String(a.ABHANumber ?? a.abhaNumber ?? '')), name: String(a.name ?? ''),
+          gender: typeof a.gender === 'string' ? a.gender : null,
+          kycVerified: String(a.kycVerified) === 'true' || /^verified$/i.test(String(a.verifiedStatus ?? '')), raw,
+        };
+      }),
+    };
+    const now = this.now();
+    // The transfer token is short lived (the published example is 300 seconds).
+    const updated = await this.prisma.abhaSession.update({
+      where: { id: s.id },
+      data: { identifierEnc: this.crypto.encrypt(JSON.stringify(state)), message: res.message, expiresAt: new Date(now.getTime() + Math.min(Number(res.expiresIn) || 300, 600) * 1000) },
+    });
+    await this.record(user, meta, 'abha.verify.otp-verified', s.id, { method: 'MOBILE_NUMBER_OTP', accounts: list.length });
+    return this.view(updated);
+  }
+
+  /** Opens the chosen ABHA of a mobile number login: exchanges the transfer token for that ABHA's user token. */
+  async selectAccount(user: AuthUser, meta: RequestMeta, id: string, index: number) {
+    const s = await this.pending(user, id, 'VERIFY');
+    if (s.method !== 'MOBILE_NUMBER_OTP') throw new NotFoundException('ABHA session not found');
+    const state = this.transferState(s);
+    if (!state) throw new BadRequestException('Verify the OTP first');
+    const account = state.accounts.find((a) => a.index === index);
+    if (!account) throw new BadRequestException('Choose one of the listed ABHA profiles');
+    const ctx = this.ctx(user, s.facilityId, meta);
+    const abhaNumber = String(account.raw.ABHANumber ?? account.raw.abhaNumber ?? '');
+    let ex: Record<string, any>;
+    try {
+      ex = await this.client.loginVerifyUser(ctx, state.tToken, abhaNumber, state.tTxnId);
+    } catch (e) {
+      if (e instanceof AbdmException && (e.kind === 'REJECTED' || e.kind === 'NOT_FOUND')) {
+        await this.fail(user, meta, s, e);
+        if (/t-?token/i.test(e.message)) throw new AbdmException('TXN_EXPIRED', 'The verification expired; verify the OTP again', e.abdmCode);
+      }
+      throw e;
+    }
+    const token: string | undefined = ex.token ?? ex.tokens?.token;
+    if (!token) throw await this.fail(user, meta, s, new AbdmException('REJECTED', 'ABDM did not issue a user token'));
+    const profile = await this.fullProfile(ctx, s.method, token, toProfile(account.raw));
+    const done = await this.succeed(s, { profile, token, expiresIn: ex.expiresIn ?? ex.tokens?.expiresIn, txnId: state.tTxnId, message: s.message ?? undefined });
+    // The other ABHAs on this mobile belong to other people: nothing of them is kept.
+    await this.prisma.abhaSession.update({ where: { id: s.id }, data: { identifierEnc: null } });
+    await this.record(user, meta, 'abha.verify.complete', id, { method: s.method });
+    return this.view(done);
+  }
+
+  private transferState(s: AbhaSession): TransferState | null {
+    if (s.method !== 'MOBILE_NUMBER_OTP' || !s.identifierEnc) return null;
+    const raw = this.crypto.decrypt(s.identifierEnc);
+    return raw.startsWith('{"kind":"TRANSFER"') ? (JSON.parse(raw) as TransferState) : null;
   }
 
   // ---- session views -------------------------------------------------------------------------
@@ -386,6 +529,18 @@ export class AbhaService {
     const card = await this.client.card(this.ctx(user, s.facilityId, meta), s.method, this.crypto.decrypt(s.userTokenEnc));
     await this.record(user, meta, 'abha.card.download', id);
     return card;
+  }
+
+  /** The ABHA QR code, as ABDM returns it. Not published for an ABHA address login. */
+  async qr(user: AuthUser, meta: RequestMeta, id: string) {
+    const s = await this.completed(user, id);
+    if (isAddressMethod(s.method)) throw new BadRequestException('The QR code is not available after an ABHA address login. Verify the ABHA by its number first.');
+    if (!s.userTokenEnc || !s.tokenExpiresAt || s.tokenExpiresAt <= this.now()) {
+      throw new AbdmException('TXN_EXPIRED', 'The ABHA session has expired; verify the ABHA again to show the QR code');
+    }
+    const qr = await this.client.qrCode(this.ctx(user, s.facilityId, meta), this.crypto.decrypt(s.userTokenEnc));
+    await this.record(user, meta, 'abha.qr.view', id);
+    return qr;
   }
 
   // ---- linking -------------------------------------------------------------------------------
@@ -500,7 +655,11 @@ export class AbhaService {
     return accounts.find((a) => String(a[field] ?? '').toLowerCase() === identifier);
   }
 
-  private identifierFor(method: LoginMethod, input: { abhaNumber?: string; abhaAddress?: string; aadhaar?: string }): string {
+  private identifierFor(method: LoginMethod, input: { abhaNumber?: string; abhaAddress?: string; aadhaar?: string; mobile?: string }): string {
+    if (method === 'MOBILE_NUMBER_OTP') {
+      if (!input.mobile || !/^[6-9]\d{9}$/.test(input.mobile)) throw new BadRequestException('Please enter a valid mobile number.');
+      return input.mobile;
+    }
     if (method === 'AADHAAR_NUMBER_OTP') {
       if (!input.aadhaar || !/^\d{12}$/.test(input.aadhaar)) throw new BadRequestException('Aadhaar Number is not valid');
       return input.aadhaar;
@@ -663,6 +822,8 @@ export class AbhaService {
       mobileVerificationRequired: s.mobileRequired,
       pendingMobile: s.mobileRequired && s.mobileEnc ? this.crypto.decrypt(s.mobileEnc) : null,
       canUpdateMobile: this.canUpdateMobile(s),
+      // The address the face authentication QR code carries: the patient health record app, with the transaction id.
+      faceAuthQrUrl: s.method === 'FACE_AUTH' && s.status === 'PENDING' && s.txnId ? `${this.settings.phrUrl}/face-auth?txnId=${encodeURIComponent(s.txnId)}` : null,
       profile,
       ...this.searchView(s),
       ...(profile ? await this.matches(s.tenantId, profile) : { existingPatient: null, candidates: [] }),
@@ -670,9 +831,13 @@ export class AbhaService {
   }
 
   private searchView(s: AbhaSession) {
-    if (s.method !== 'MOBILE_SEARCH_OTP' || s.status !== 'PENDING') return { choices: null, chosenIndex: null };
+    const transfer = s.status === 'PENDING' ? this.transferState(s) : null;
+    if (transfer) {
+      return { choices: transfer.accounts.map(({ raw: _raw, ...a }) => a), chosenIndex: null, accountSelection: true };
+    }
+    if (s.method !== 'MOBILE_SEARCH_OTP' || s.status !== 'PENDING') return { choices: null, chosenIndex: null, accountSelection: false };
     const state = this.crypto.decryptJson<SearchState>(s.identifierEnc!);
-    return { choices: state.accounts, chosenIndex: state.chosen ?? null };
+    return { choices: state.accounts, chosenIndex: state.chosen ?? null, accountSelection: false };
   }
 
   /** Who in this hospital already holds the ABHA, or looks like the same person. */

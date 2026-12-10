@@ -217,7 +217,7 @@ describe('M2 step 13: the whole journey, end to end (simulator)', () => {
         },
       },
     });
-    await res.expect(202);
+    await res.expect(200);
     await idle();
     expect(answerTo(requestId)!.body).toMatchObject({ acknowledgement: { status: 'OK', consentId: artefactId } });
     const stored = await ctx.prisma.consent.findUniqueOrThrow({ where: { artefactId } });
@@ -234,7 +234,7 @@ describe('M2 step 13: the whole journey, end to end (simulator)', () => {
         keyMaterial: { cryptoAlg: 'ECDH', curve: 'Curve25519', dhPublicKey: { expiry: '2030-05-16T00:00:00.000Z', parameters: 'Ephemeral public key', keyValue: spki(hiuKeys.publicKey) }, nonce: hiuKeys.nonce },
       },
     });
-    await res.expect(202);
+    await res.expect(200);
     await idle();
     expect(answerTo(requestId)!.body).toMatchObject({ hiRequest: { transactionId, sessionStatus: 'ACKNOWLEDGED' } });
     const sent = mock.calls.filter((x) => x.url === PUSH && x.body.transactionId === transactionId);
@@ -252,7 +252,7 @@ describe('M2 step 13: the whole journey, end to end (simulator)', () => {
 
   it('10. the patient revokes: a second request is refused and nothing more is sent', async () => {
     const revoke = fromAbdm('consent/request/hip/notify', { notification: { status: 'REVOKED', consentId: artefactId, grantAcknowledgement: false } });
-    await revoke.res.expect(202);
+    await revoke.res.expect(200);
     await idle();
     const before = mock.calls.filter((x) => x.url === PUSH).length;
     const again = fromAbdm('hip/health-information/request', {
@@ -262,7 +262,7 @@ describe('M2 step 13: the whole journey, end to end (simulator)', () => {
         keyMaterial: { cryptoAlg: 'ECDH', curve: 'Curve25519', dhPublicKey: { expiry: '2030-05-16T00:00:00.000Z', parameters: 'Ephemeral public key', keyValue: spki(hiuKeys.publicKey) }, nonce: hiuKeys.nonce },
       },
     });
-    await again.res.expect(202);
+    await again.res.expect(200);
     await idle();
     expect(answerTo(again.requestId)!.body.error.code).toBe('HIP-CONSENT-REVOKED');
     expect(mock.calls.filter((x) => x.url === PUSH).length).toBe(before);

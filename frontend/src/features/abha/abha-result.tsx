@@ -50,6 +50,8 @@ function AddressStep({ session, onUpdated }: { session: AbhaSession; onUpdated: 
   const [value, setValue] = useState('');
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [suffix, setSuffix] = useState('sbx');
+  // CRT_ABHA_112: an address already in use gets one message and two choices.
+  const [taken, setTaken] = useState(false);
   const load = useMutation({
     mutationFn: () => apiRequest<{ suffix: string; suggestions: string[] }>(`abdm/enrol/${session.id}/address-suggestions`),
     onSuccess: (r) => {
@@ -66,7 +68,10 @@ function AddressStep({ session, onUpdated }: { session: AbhaSession; onUpdated: 
       setOpen(false);
       onUpdated(s);
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error & { code?: string }) => {
+      if (e.code === 'ABHA_ADDRESS_EXISTS') setTaken(true);
+      else toast.error(e.message);
+    },
   });
 
   const total = value.length + suffix.length + 1;
@@ -88,7 +93,7 @@ function AddressStep({ session, onUpdated }: { session: AbhaSession; onUpdated: 
         ))}
       </div>
       <Field label={`ABHA address (without @${suffix})`} htmlFor="newAddress">
-        <Input id="newAddress" value={value} onChange={(e) => setValue(e.target.value.trim().toLowerCase())} />
+        <Input id="newAddress" value={value} onChange={(e) => { setTaken(false); setValue(e.target.value.trim().toLowerCase()); }} />
       </Field>
       <ul className="text-xs">
         {rules.map(([text, ok]) => (
@@ -96,6 +101,20 @@ function AddressStep({ session, onUpdated }: { session: AbhaSession; onUpdated: 
         ))}
       </ul>
       <Button loading={create.isPending} disabled={!rules.every(([, ok]) => ok)} onClick={() => create.mutate()}>Create address</Button>
+      {taken ? (
+        <div role="alert" className="space-y-2 rounded-lg border border-warning bg-warning-soft p-3 text-sm">
+          <p className="font-medium">ABHA address already exists.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm" variant="secondary"
+              onClick={() => { setTaken(false); setOpen(false); toast.success('Continuing with the existing ABHA address'); }}
+            >
+              Proceed with the existing ABHA address
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => { setTaken(false); setValue(''); }}>Create a new ABHA address</Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -428,6 +447,14 @@ export function AbhaResult({ session, facilityId, presetPatientId, canRegister, 
     onSuccess: download,
     onError: (e: Error) => toast.error(e.message),
   });
+  // The QR code is shown as ABDM returns it, never redrawn here.
+  const [qr, setQr] = useState<string | null>(null);
+  const showQr = useMutation({
+    mutationFn: () => apiRequest<{ contentType: string; base64: string }>(`abdm/sessions/${session.id}/qr`),
+    onSuccess: (r) => (r.contentType.startsWith('image/') ? setQr(`data:${r.contentType};base64,${r.base64}`) : toast.error('ABDM did not return an image')),
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const byAddress = session.method.startsWith('ADDRESS_');
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -438,11 +465,24 @@ export function AbhaResult({ session, facilityId, presetPatientId, canRegister, 
       </div>
       <ProfileDetails s={session} />
       <div className="flex flex-wrap gap-2">
-        {!session.mobileVerificationRequired ? (
+        {!session.mobileVerificationRequired && session.profile?.kycVerified !== false ? (
           <Button variant="secondary" loading={card.isPending} onClick={() => card.mutate()}>Download ABHA card</Button>
+        ) : null}
+        {!session.mobileVerificationRequired && session.profile?.kycVerified === false ? (
+          <p role="status" className="text-sm text-muted">This ABHA is not KYC verified, so its card cannot be downloaded. The card needs KYC verified details.</p>
+        ) : null}
+        {!session.mobileVerificationRequired && !byAddress ? (
+          <Button variant="secondary" loading={showQr.isPending} onClick={() => showQr.mutate()}>Show ABHA QR code</Button>
         ) : null}
         <Button variant="ghost" onClick={onRestart}>Start another</Button>
       </div>
+      {qr ? (
+        <div className="flex items-start gap-3 rounded-lg border border-line p-3">
+          {/* eslint-disable-next-line @next/next/no-img-element -- the image ABDM returned, as a data URL */}
+          <img src={qr} alt="ABHA QR code" className="h-40 w-40 object-contain" />
+          <Button size="sm" variant="ghost" onClick={() => setQr(null)}>Hide</Button>
+        </div>
+      ) : null}
       {session.purpose === 'ENROL' ? <MobileStep session={session} onUpdated={onUpdated} /> : null}
       {!session.mobileVerificationRequired ? (
         <>

@@ -5,10 +5,10 @@ import type { Env } from '../config/env';
 export type AbdmMode = 'mock' | 'sandbox' | 'production';
 
 // Hosts as published at docs.abdm.gov.in. NHA's pages give no production ABHA host, so it must be configured.
-const DEFAULTS: Record<AbdmMode, { gateway: string; abha?: string; cmId: string; suffix: string; phrShare?: string }> = {
-  mock: { gateway: 'https://mock.invalid', abha: 'https://mock.invalid', cmId: 'sbx', suffix: 'sbx', phrShare: 'https://phrsbx.abdm.gov.in/share-profile' },
-  sandbox: { gateway: 'https://dev.abdm.gov.in', abha: 'https://abhasbx.abdm.gov.in', cmId: 'sbx', suffix: 'sbx', phrShare: 'https://phrsbx.abdm.gov.in/share-profile' },
-  production: { gateway: 'https://apis.abdm.gov.in', cmId: 'abdm', suffix: 'abdm' },
+const DEFAULTS: Record<AbdmMode, { gateway: string; abha?: string; cmId: string; suffix: string; phrShare?: string; phr: string }> = {
+  mock: { gateway: 'https://mock.invalid', abha: 'https://mock.invalid', cmId: 'sbx', suffix: 'sbx', phrShare: 'https://phrsbx.abdm.gov.in/share-profile', phr: 'https://phrsbx.abdm.gov.in' },
+  sandbox: { gateway: 'https://dev.abdm.gov.in', abha: 'https://abhasbx.abdm.gov.in', cmId: 'sbx', suffix: 'sbx', phrShare: 'https://phrsbx.abdm.gov.in/share-profile', phr: 'https://phrsbx.abdm.gov.in' },
+  production: { gateway: 'https://apis.abdm.gov.in', cmId: 'abdm', suffix: 'abdm', phr: 'https://phr.abdm.gov.in' },
 };
 
 @Injectable()
@@ -19,6 +19,8 @@ export class AbdmSettings {
   readonly cmId: string;
   readonly addressSuffix: string;
   readonly phrShareUrl?: string;
+  /** Address of the patient health record app (sandbox https://phrsbx.abdm.gov.in, production https://phr.abdm.gov.in). */
+  readonly phrUrl: string;
   readonly clientId: string;
   readonly clientSecret: string;
   readonly dataKey?: Buffer;
@@ -37,6 +39,7 @@ export class AbdmSettings {
     this.cmId = get('ABDM_CM_ID') ?? d.cmId;
     this.addressSuffix = d.suffix;
     this.phrShareUrl = get('ABDM_PHR_SHARE_URL') ?? d.phrShare;
+    this.phrUrl = (get('ABDM_PHR_URL') ?? d.phr).replace(/\/$/, '');
     this.clientId = get('ABDM_CLIENT_ID') ?? 'mock-client';
     this.clientSecret = get('ABDM_CLIENT_SECRET') ?? 'mock-secret';
     const key = get('ABDM_DATA_KEY');

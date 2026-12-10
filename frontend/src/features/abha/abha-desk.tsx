@@ -10,6 +10,7 @@ import { ApiError, apiRequest } from '@/lib/client-api';
 import type { FacilityOption } from '@/lib/hooks';
 import { AbhaResult } from './abha-result';
 import { ConsentForm, EMPTY_CONSENT, type ConsentState } from './consent';
+import { FaceStep } from './face-step';
 import { OtpStep } from './otp-step';
 import type { AbhaSession } from './types';
 
@@ -22,7 +23,7 @@ const METHOD_LABELS: Record<string, string> = {
   ADDRESS_AADHAAR_OTP: 'OTP to Aadhaar-linked mobile',
 };
 
-type By = 'number' | 'address' | 'aadhaar' | 'mobile';
+type By = 'number' | 'address' | 'aadhaar' | 'mobile' | 'mobileLogin';
 
 function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initialAadhaar = '', onCreate }: {
   tab: Tab;
@@ -43,6 +44,7 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
   const [patientName, setPatientName] = useState('');
   const [mobile, setMobile] = useState('');
   const [by, setBy] = useState<By>('number');
+  const [createMethod, setCreateMethod] = useState<'otp' | 'face'>('otp');
   const [notFound, setNotFound] = useState(false);
   const [choice, setChoice] = useState<number | null>(null);
   const [identifier, setIdentifier] = useState('');
@@ -76,12 +78,19 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
   const start = useMutation({
     mutationFn: () =>
       tab === 'create'
-        ? apiRequest<AbhaSession>('abdm/enrol/otp', {
-            method: 'POST',
-            body: { facilityId, aadhaar, consent: { ...consent, beneficiaryName: patientName || undefined } },
-          })
+        ? createMethod === 'face'
+          ? apiRequest<AbhaSession>('abdm/enrol/face', {
+              method: 'POST',
+              body: { facilityId, consent: { ...consent, beneficiaryName: patientName || undefined } },
+            })
+          : apiRequest<AbhaSession>('abdm/enrol/otp', {
+              method: 'POST',
+              body: { facilityId, aadhaar, consent: { ...consent, beneficiaryName: patientName || undefined } },
+            })
         : by === 'mobile'
           ? apiRequest<AbhaSession>('abdm/find/search', { method: 'POST', body: { facilityId, mobile: identifier } })
+          : by === 'mobileLogin'
+            ? apiRequest<AbhaSession>('abdm/verify/otp', { method: 'POST', body: { facilityId, method: 'MOBILE_NUMBER_OTP', mobile: identifier } })
           : apiRequest<AbhaSession>('abdm/verify/otp', {
               method: 'POST',
               body:
@@ -103,6 +112,11 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
   });
   const choose = useMutation({
     mutationFn: () => apiRequest<AbhaSession>(`abdm/find/${session!.id}/otp`, { method: 'POST', body: { index: choice } }),
+    onSuccess: onSession,
+    onError,
+  });
+  const select = useMutation({
+    mutationFn: () => apiRequest<AbhaSession>(`abdm/verify/${session!.id}/select`, { method: 'POST', body: { index: choice } }),
     onSuccess: onSession,
     onError,
   });
@@ -140,10 +154,42 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
         <p className="font-medium">{session.status === 'EXPIRED' ? 'Expired' : 'Failed'}</p>
         <p className="text-sm text-muted">{error ?? 'This request can no longer be used.'}</p>
         <div className="flex flex-wrap gap-2">
-          {notFound && session.method === 'AADHAAR_NUMBER_OTP' ? <Button onClick={() => onCreate(aadhaar)}>Create ABHA</Button> : null}
+          {notFound && (session.method === 'AADHAAR_NUMBER_OTP' || session.method === 'MOBILE_NUMBER_OTP') ? <Button onClick={() => onCreate(aadhaar)}>Create ABHA</Button> : null}
           <Button variant="secondary" onClick={reset}>Start again</Button>
         </div>
       </div>
+    );
+  }
+  if (session?.method === 'FACE_AUTH' && session.status === 'PENDING') {
+    return <FaceStep session={session} aadhaar={aadhaar} onCreated={onSession} onCancel={reset} />;
+  }
+  if (session?.accountSelection && session.choices) {
+    return (
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (choice !== null) select.mutate();
+        }}
+      >
+        <fieldset className="space-y-2">
+          <legend className="mb-2 text-sm font-medium">The OTP is verified. Choose which ABHA to open.</legend>
+          {session.choices.map((c) => (
+            <label key={c.index} className="flex cursor-pointer items-center gap-3 rounded-lg border border-line p-3 text-sm">
+              <input type="radio" name="abha" checked={choice === c.index} onChange={() => setChoice(c.index)} />
+              <span>
+                <span className="block font-medium">{c.name}</span>
+                <span className="text-muted">{c.abhaNumberMasked}{c.gender ? ` · ${c.gender}` : ''}{c.kycVerified ? ' · KYC verified' : ''}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {error ? <p role="alert" className="text-xs text-danger">{error}</p> : null}
+        <div className="flex gap-2">
+          <Button type="submit" loading={select.isPending} disabled={choice === null}>Open ABHA</Button>
+          <Button variant="ghost" onClick={reset}>Start again</Button>
+        </div>
+      </form>
     );
   }
   if (session?.choices && session.chosenIndex === null) {
@@ -204,7 +250,13 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
           start.mutate();
         }}
       >
-        <p className="text-sm text-muted">Method: Aadhaar OTP. Biometric, face and driving licence enrolment are not available.</p>
+        <Field label="Method" htmlFor="createMethod">
+          <Select id="createMethod" value={createMethod} onChange={(e) => setCreateMethod(e.target.value as 'otp' | 'face')}>
+            <option value="otp">Aadhaar OTP</option>
+            <option value="face">Face authentication (QR code, on the patient&apos;s phone)</option>
+          </Select>
+        </Field>
+        <p className="text-xs text-muted">Fingerprint or iris, demographic and driving licence enrolment are not available.</p>
         <Field label="Patient name (for the consent statement)" htmlFor="benName">
           <Input id="benName" value={patientName} onChange={(e) => setPatientName(e.target.value)} />
         </Field>
@@ -218,7 +270,7 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
             <Button variant="secondary" onClick={() => setShowAadhaar((v) => !v)}>{showAadhaar ? 'Hide' : 'Show'}</Button>
           </div>
         </Field>
-        <Button type="submit" loading={start.isPending} disabled={!agreed || !aadhaar}>I agree, send OTP</Button>
+        <Button type="submit" loading={start.isPending} disabled={!agreed || !aadhaar}>{createMethod === 'face' ? 'I agree, show QR code' : 'I agree, send OTP'}</Button>
       </form>
     );
   }
@@ -231,7 +283,7 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
         e.preventDefault();
         if (by === 'address' && !addressMethods) search.mutate();
         else if (by === 'aadhaar' && !/^\d{12}$/.test(aadhaar)) setError('Aadhaar Number is not valid');
-        else if (by === 'mobile' && !/^[6-9]\d{9}$/.test(identifier)) setError('Please enter a valid mobile number.');
+        else if ((by === 'mobile' || by === 'mobileLogin') && !/^[6-9]\d{9}$/.test(identifier)) setError('Please enter a valid mobile number.');
         else start.mutate();
       }}
     >
@@ -253,6 +305,7 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
           <option value="address">ABHA address</option>
           <option value="aadhaar">Aadhaar number</option>
           <option value="mobile">Mobile number (find ABHA)</option>
+          <option value="mobileLogin">Mobile number (OTP first, then choose the ABHA)</option>
         </Select>
       </Field>
       {by === 'aadhaar' ? (
@@ -268,7 +321,7 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
           htmlFor="identifier" error={error ?? undefined}
         >
           <Input
-            id="identifier" value={identifier} inputMode={by === 'mobile' ? 'numeric' : undefined}
+            id="identifier" value={identifier} inputMode={by === 'mobile' || by === 'mobileLogin' ? 'numeric' : undefined}
             placeholder={by === 'number' ? '00-0000-0000-0000' : by === 'address' ? 'name@sbx' : '9000000001'}
             onChange={(e) => {
               setIdentifier(e.target.value);
@@ -278,7 +331,7 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
           />
         </Field>
       )}
-      {notFound && by === 'mobile' ? (
+      {notFound && (by === 'mobile' || by === 'mobileLogin') ? (
         <Button variant="secondary" onClick={() => onCreate('')}>Create ABHA</Button>
       ) : null}
       {methods.length ? (

@@ -28,8 +28,13 @@ export const MOCK_ABHA = '91-1111-2222-3333';
 export function createMockAbdm() {
   const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const der = publicKey.export({ format: 'der', type: 'spki' }).toString('base64');
-  const txns = new Map<string, { identifier: string; hint?: string; token?: string }>();
+  const txns = new Map<string, { identifier: string; hint?: string; token?: string; mobileOtp?: boolean }>();
+  /** Short-lived transfer tokens issued by a mobile OTP verification, and the ABHAs each may be exchanged for. */
+  const transfers = new Map<string, { accounts: string[] }>();
   const tokens = new Map<string, { abha: string; address: string; mobile?: string }>();
+  /** Face authentication transactions: the first poll answers PENDING, the next ones the status a test chose (default COMPLETE). */
+  const faceTxns = new Map<string, { polls: number }>();
+  let faceOutcome = 'COMPLETE';
   const calls: { url: string; method: string; headers: Record<string, string>; body: any; redirect?: string }[] = [];
   type Sink = (route: string, headers: { authorization: string; requestId: string; hipId?: string; timestamp: string }, body: unknown) => Promise<void>;
   let sink: Sink | undefined;
@@ -61,7 +66,9 @@ export function createMockAbdm() {
     ABHANumber: abha, abhaNumber: abha, preferredAbhaAddress: address, abhaAddress: address,
     name: 'Asha Simulated Rao', fullName: 'Asha Simulated Rao', firstName: 'Asha', middleName: 'Simulated', lastName: 'Rao',
     gender: 'F', dayOfBirth: '5', monthOfBirth: '7', yearOfBirth: '1991', mobile: '9000012345',
-    address: 'Simulated Street 1', pincode: '560001', stateName: 'Karnataka', districtName: 'Bengaluru', kycVerified: true, status: 'ACTIVE',
+    address: 'Simulated Street 1', pincode: '560001', stateName: 'Karnataka', districtName: 'Bengaluru',
+    // An ABHA number ending 0000 is a non-KYC one in the simulator: its card cannot be downloaded.
+    kycVerified: !abha.replace(/\D/g, '').endsWith('0000'), status: 'ACTIVE',
   });
   const issue = (abha: string, address: string) => {
     const token = `mock-user-${randomUUID()}`;
@@ -167,10 +174,48 @@ export function createMockAbdm() {
       if (identifier === '999999999999') return fail(429, 'ABDM-1022', 'Too many requests');
       if (identifier === '888888888888') return fail(503, 'ABDM-1024', 'Service unavailable');
       const txnId = body.txnId || randomUUID();
-      txns.set(txnId, { identifier: body.loginHint === 'mobile' ? (txns.get(txnId)?.identifier ?? identifier) : identifier, hint: body.loginHint });
+      txns.set(txnId, {
+        identifier: body.loginHint === 'mobile' ? (txns.get(txnId)?.identifier ?? identifier) : identifier, hint: body.loginHint,
+        mobileOtp: Array.isArray(body.scope) && body.scope.includes('mobile-verify'),
+      });
       // The Aadhaar-linked mobile ends in 2345; an OTP to another mobile names that number's own last digits.
       const ending = body.loginHint === 'mobile' ? identifier.slice(-4) : '2345';
       return json(200, { txnId, message: `OTP sent to mobile number ending ******${ending}` });
+    }
+
+    if (path.endsWith('/enrol/auth/init')) {
+      const txnId = randomUUID();
+      faceTxns.set(txnId, { polls: 0 });
+      return json(200, { txnId, message: 'Transaction Id generated Successfully' });
+    }
+    if (path.endsWith('/enrol/capturePID')) {
+      const t = faceTxns.get(body.txnId);
+      if (!t) return fail(400, 'ABDM-1017', 'Invalid transaction, either the transaction is expired or not found');
+      t.polls += 1;
+      const status = t.polls === 1 ? 'PENDING' : faceOutcome;
+      return json(200, { status, message: status === 'PENDING' ? 'Awaiting PID capture' : status === 'FAILED' ? 'Face authentication failed (PID error 300)' : 'Face authentication completed' });
+    }
+    if (path.endsWith('/enrol/byAadhaar') && body?.authData?.face) {
+      const face = body.authData.face;
+      const t = faceTxns.get(face.txnId);
+      if (!t || t.polls < 2 || faceOutcome !== 'COMPLETE') return fail(400, 'ABDM-1017', 'Invalid transaction, either the transaction is expired or not found');
+      const aadhaar = decrypt(face.aadhaar);
+      const exists = aadhaar === '777777777777';
+      const abha = `91-${aadhaar.slice(0, 4)}-${aadhaar.slice(4, 8)}-${aadhaar.slice(8, 12)}`;
+      const p = person(abha, `asha${aadhaar.slice(-4)}@sbx`);
+      // The simulator knows no Aadhaar-linked mobile for a face authentication: the mobile sent is the communication mobile.
+      return json(200, {
+        message: exists ? 'This account already exist' : 'Account created successfully', isNew: !exists, txnId: face.txnId,
+        tokens: issue(abha, p.abhaAddress),
+        ABHAProfile: { ...p, mobile: undefined, phrAddress: [p.abhaAddress], dob: '05-07-1991' },
+      });
+    }
+
+    if (path.endsWith('/login/verify/user')) {
+      const transfer = transfers.get((headers['T-token'] ?? '').replace('Bearer ', ''));
+      if (!transfer) return fail(400, 'ABDM-MOCK', 'Invalid T-token');
+      if (!transfer.accounts.includes(body.ABHANumber) || headers.ABHANumber !== body.ABHANumber) return fail(400, 'ABDM-MOCK', 'Invalid ABHA Number');
+      return json(200, issue(body.ABHANumber, 'asha.rao@sbx'));
     }
 
     const otp = body?.authData?.otp;
@@ -203,6 +248,27 @@ export function createMockAbdm() {
         if (txn.identifier === '555555555555') return fail(404, 'ABDM-1114', 'No ABHA user registered with this Aadhaar number.');
         txn.identifier = `91-${txn.identifier.slice(0, 4)}-${txn.identifier.slice(4, 8)}-${txn.identifier.slice(8, 12)}`;
       }
+      if (txn.hint === 'mobile' && path.endsWith('/profile/login/verify')) {
+        // Login by mobile number: a short-lived transfer token and every ABHA on the mobile.
+        if (txn.identifier === '9000000000') return fail(404, 'ABDM-1114', 'User not found.');
+        const mine = [MOCK_ABHA, '91-1111-2222-4444'];
+        const transfer = `mock-transfer-${randomUUID()}`;
+        transfers.set(transfer, { accounts: mine });
+        const row = (abha: string, name: string) => ({ ABHANumber: abha, preferredAbhaAddress: 'asha.rao@sbx', name, gender: 'F', dob: '05-07-1991', status: 'ACTIVE', kycVerified: true, profilePhoto: 'x'.repeat(50) });
+        return json(200, { authResult: 'success', message: 'OTP verified successfully', txnId: otp.txnId, token: transfer, expiresIn: 300, accounts: [row(mine[0]!, 'Asha Simulated Rao'), row(mine[1]!, 'Ravi Simulated Rao')] });
+      }
+      if (txn.hint === 'abha-number' && txn.mobileOtp && path.endsWith('/profile/login/verify')) {
+        const account = [{ ABHANumber: txn.identifier, preferredAbhaAddress: 'asha.rao@sbx', name: 'Asha Simulated Rao', status: 'ACTIVE' }];
+        // An ABHA number ending 5151 gets a final token with no refresh token: the exchange is then refused as not needed.
+        if (txn.identifier.endsWith('5151')) {
+          const final = issue(txn.identifier, 'asha.rao@sbx');
+          return json(200, { authResult: 'success', message: 'OTP verified successfully', txnId: otp.txnId, token: final.token, expiresIn: final.expiresIn, accounts: account });
+        }
+        // A mobile OTP verification returns a transfer token (no refresh token), exchanged for the chosen ABHA.
+        const transfer = `mock-transfer-${randomUUID()}`;
+        transfers.set(transfer, { accounts: [txn.identifier] });
+        return json(200, { authResult: 'success', message: 'OTP verified successfully', txnId: otp.txnId, token: transfer, expiresIn: 300, accounts: account });
+      }
       if (path.includes('/phr/web/')) {
         return json(200, {
           authResult: 'success', message: 'OTP verified successfully',
@@ -224,6 +290,10 @@ export function createMockAbdm() {
 
     const holder = tokens.get((headers['X-token'] ?? '').replace('Bearer ', ''));
     if (!holder) return fail(400, 'ABDM-MOCK', 'invalid X-token');
+    if (path.endsWith('/account/qrCode')) {
+      // A 1x1 PNG: the simulator has no real QR code to draw.
+      return new Response(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64'), { status: 200, headers: { 'content-type': 'image/png' } });
+    }
     if (path.endsWith('/abha-card') || path.endsWith('/phr-card')) {
       return new Response(Buffer.from('SIMULATED ABHA CARD'), { status: 200, headers: { 'content-type': 'text/plain' } });
     }
@@ -235,6 +305,8 @@ export function createMockAbdm() {
     /** Where simulated callbacks go: the linking service's handler. */
     setCallbackSink: (fn: Sink) => { sink = fn; },
     setTransferStatus: (status: number) => { transferStatus = status; },
+    /** What a face authentication poll answers after the first PENDING: COMPLETE (default), FAILED or PENDING. */
+    setFaceOutcome: (status: string) => { faceOutcome = status; },
     /** Runs after each page is accepted (a test can revoke the consent mid-transfer). */
     setTransferHook: (fn?: (body: any) => Promise<void> | void) => { transferHook = fn; },
     /** Resolves when every simulated callback sent so far has been handled. */

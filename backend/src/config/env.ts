@@ -33,6 +33,8 @@ export const envSchema = z.object({
   ABDM_ABHA_URL: z.string().url().optional(),
   ABDM_CM_ID: z.string().optional(),
   ABDM_PHR_SHARE_URL: z.string().url().optional(),
+  /** The patient health record app's address (the face authentication QR code points to it). Defaults per mode. */
+  ABDM_PHR_URL: z.string().url().optional(),
   /** 32 random bytes, base64. Encrypts ABHA data at rest; ABDM features stay off without it. */
   ABDM_DATA_KEY: z.string().refine((v) => Buffer.from(v, 'base64').length === 32, 'ABDM_DATA_KEY must be 32 bytes, base64').optional(),
   ABDM_SHARE_TOKEN_EXPIRY_SECONDS: z.coerce.number().int().positive().default(3600),
