@@ -7,6 +7,7 @@ import { Card, PageHeader } from '@/components/ui/card';
 import { Field, Input, Select } from '@/components/ui/form';
 import { EmptyState } from '@/components/ui/states';
 import { ApiError, apiRequest } from '@/lib/client-api';
+import { abhaCreateApi } from '@/api/abha-create';
 import type { FacilityOption } from '@/lib/hooks';
 import { AbhaResult } from './abha-result';
 import { ConsentForm, EMPTY_CONSENT, type ConsentState } from './consent';
@@ -67,7 +68,7 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
     setError(e.message);
     setNotFound(e.code === 'ABDM_NOT_FOUND');
     // Refresh so an expired or failed session is shown as such.
-    if (session) void apiRequest<AbhaSession>(`abdm/sessions/${session.id}`).then(setSession).catch(() => undefined);
+    if (session) void abhaCreateApi.session(session.id).then(setSession).catch(() => undefined);
   };
   const onSession = (s: AbhaSession) => {
     setError(null);
@@ -83,10 +84,7 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
               method: 'POST',
               body: { facilityId, consent: { ...consent, beneficiaryName: patientName || undefined } },
             })
-          : apiRequest<AbhaSession>('abdm/enrol/otp', {
-              method: 'POST',
-              body: { facilityId, aadhaar, consent: { ...consent, beneficiaryName: patientName || undefined } },
-            })
+          : abhaCreateApi.startWithAadhaar({ facilityId, aadhaar, consent: { ...consent, beneficiaryName: patientName || undefined } })
         : by === 'mobile'
           ? apiRequest<AbhaSession>('abdm/find/search', { method: 'POST', body: { facilityId, mobile: identifier } })
           : by === 'mobileLogin'
@@ -123,7 +121,7 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
   const verify = useMutation({
     mutationFn: (otp: string) =>
       tab === 'create'
-        ? apiRequest<AbhaSession>(`abdm/enrol/${session!.id}/verify`, { method: 'POST', body: { otp, mobile } })
+        ? abhaCreateApi.verifyAadhaarOtp(session!.id, otp, mobile)
         : apiRequest<AbhaSession>(`abdm/verify/${session!.id}/confirm`, { method: 'POST', body: { otp } }),
     onSuccess: onSession,
     onError,
@@ -131,7 +129,7 @@ function Flow({ tab, facilityId, workerName, presetPatientId, canRegister, initi
   const resend = useMutation({
     mutationFn: () =>
       tab === 'create'
-        ? apiRequest<AbhaSession>(`abdm/enrol/${session!.id}/resend`, { method: 'POST', body: { aadhaar } })
+        ? abhaCreateApi.resendAadhaarOtp(session!.id, aadhaar)
         : apiRequest<AbhaSession>(`abdm/verify/${session!.id}/resend`, {
             method: 'POST',
             body: session!.method === 'AADHAAR_NUMBER_OTP' ? { aadhaar } : {},

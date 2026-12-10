@@ -9,6 +9,7 @@ import { Field, Input, Select } from '@/components/ui/form';
 import { ConfirmDialog } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 import { ApiError, apiRequest, type Paged } from '@/lib/client-api';
+import { abhaCreateApi } from '@/api/abha-create';
 import { LinkedMobileOffer, MobileUpdateOffer } from './mobile-update';
 import type { AbhaProfile, AbhaSession, PatientRef } from './types';
 
@@ -53,7 +54,7 @@ function AddressStep({ session, onUpdated }: { session: AbhaSession; onUpdated: 
   // CRT_ABHA_112: an address already in use gets one message and two choices.
   const [taken, setTaken] = useState(false);
   const load = useMutation({
-    mutationFn: () => apiRequest<{ suffix: string; suggestions: string[] }>(`abdm/enrol/${session.id}/address-suggestions`),
+    mutationFn: () => abhaCreateApi.addressSuggestions(session.id),
     onSuccess: (r) => {
       setSuggestions(r.suggestions);
       setSuffix(r.suffix);
@@ -62,7 +63,7 @@ function AddressStep({ session, onUpdated }: { session: AbhaSession; onUpdated: 
     onError: (e: Error) => toast.error(e.message),
   });
   const create = useMutation({
-    mutationFn: () => apiRequest<AbhaSession>(`abdm/enrol/${session.id}/address`, { method: 'POST', body: { abhaAddress: value } }),
+    mutationFn: () => abhaCreateApi.createAddress(session.id, value),
     onSuccess: (s) => {
       toast.success('ABHA address created');
       setOpen(false);
@@ -136,9 +137,7 @@ function MobileStep({ session, onUpdated }: { session: AbhaSession; onUpdated: (
 
   const send = useMutation({
     mutationFn: () =>
-      apiRequest<{ message: string; resendsLeft: number; resendAvailableAt: string }>(`abdm/enrol/${session.id}/mobile/otp`, {
-        method: 'POST', body: { mobile },
-      }),
+      abhaCreateApi.sendMobileOtp(session.id, mobile),
     onSuccess: (r) => {
       setError(null);
       setSent({ mobile, resendsLeft: r.resendsLeft, resendAvailableAt: r.resendAvailableAt });
@@ -147,7 +146,7 @@ function MobileStep({ session, onUpdated }: { session: AbhaSession; onUpdated: (
     onError: (e: Error) => setError(e.message),
   });
   const confirm = useMutation({
-    mutationFn: () => apiRequest<AbhaSession>(`abdm/enrol/${session.id}/mobile/verify`, { method: 'POST', body: { mobile: sent!.mobile, otp } }),
+    mutationFn: () => abhaCreateApi.verifyMobileOtp(session.id, sent!.mobile, otp),
     onSuccess: (s) => {
       toast.success('Mobile number verified');
       setSent(null);
@@ -443,7 +442,7 @@ export function AbhaResult({ session, facilityId, presetPatientId, canRegister, 
 }) {
   const toast = useToast();
   const card = useMutation({
-    mutationFn: () => apiRequest<{ contentType: string; base64: string }>(`abdm/sessions/${session.id}/card`),
+    mutationFn: () => abhaCreateApi.card(session.id),
     onSuccess: download,
     onError: (e: Error) => toast.error(e.message),
   });

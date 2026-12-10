@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { CLOCK, type Clock } from '../../common/clock';
 import { PrismaService } from '../../prisma/prisma.service';
+import { ABHA_CREATE_API, ABHA_ENROL_MOBILE_SCOPE, ABHA_ENROL_SCOPE } from '../api/abha-create.api';
 import { rsaEncryptForAbdm } from '../crypto';
 import { safeErrorSummary } from '../../common/safe-error';
 import { AbdmSettings } from '../settings';
@@ -83,13 +84,13 @@ export class AbdmClient {
   // ---- enrolment (Aadhaar OTP) ---------------------------------------------------------------
 
   async enrolRequestOtp(ctx: CallContext, aadhaar: string, txnId = '') {
-    return this.abha<{ txnId: string; message?: string }>(ctx, 'enrol.request-otp', 'POST', '/abha/api/v3/enrollment/request/otp', {
-      body: { txnId, scope: ['abha-enrol'], loginHint: 'aadhaar', loginId: await this.encrypt(ctx, aadhaar), otpSystem: 'aadhaar' },
+    return this.abha<{ txnId: string; message?: string }>(ctx, 'enrol.request-otp', 'POST', ABHA_CREATE_API.requestOtp.path, {
+      body: { txnId, scope: [...ABHA_ENROL_SCOPE], loginHint: 'aadhaar', loginId: await this.encrypt(ctx, aadhaar), otpSystem: 'aadhaar' },
     });
   }
 
   async enrolByAadhaar(ctx: CallContext, txnId: string, otp: string, mobile: string) {
-    return this.abha<Record<string, any>>(ctx, 'enrol.by-aadhaar', 'POST', '/abha/api/v3/enrollment/enrol/byAadhaar', {
+    return this.abha<Record<string, any>>(ctx, 'enrol.by-aadhaar', 'POST', ABHA_CREATE_API.enrolByAadhaar.path, {
       body: {
         authData: { authMethods: ['otp'], otp: { txnId, otpValue: await this.encrypt(ctx, otp), mobile } },
         consent: { code: 'abha-enrollment', version: '1.4' },
@@ -121,25 +122,25 @@ export class AbdmClient {
   }
 
   async enrolMobileOtp(ctx: CallContext, txnId: string, mobile: string) {
-    return this.abha<{ txnId: string; message?: string }>(ctx, 'enrol.mobile-otp', 'POST', '/abha/api/v3/enrollment/request/otp', {
-      body: { txnId, scope: ['abha-enrol', 'mobile-verify'], loginHint: 'mobile', loginId: await this.encrypt(ctx, mobile), otpSystem: 'abdm' },
+    return this.abha<{ txnId: string; message?: string }>(ctx, 'enrol.mobile-otp', 'POST', ABHA_CREATE_API.requestOtp.path, {
+      body: { txnId, scope: [...ABHA_ENROL_MOBILE_SCOPE], loginHint: 'mobile', loginId: await this.encrypt(ctx, mobile), otpSystem: 'abdm' },
     });
   }
 
   async enrolMobileVerify(ctx: CallContext, txnId: string, otp: string) {
-    return this.abha<Record<string, any>>(ctx, 'enrol.mobile-verify', 'POST', '/abha/api/v3/enrollment/auth/byAbdm', {
-      body: { scope: ['abha-enrol', 'mobile-verify'], authData: { authMethods: ['otp'], otp: { txnId, otpValue: await this.encrypt(ctx, otp) } } },
+    return this.abha<Record<string, any>>(ctx, 'enrol.mobile-verify', 'POST', ABHA_CREATE_API.authByAbdm.path, {
+      body: { scope: [...ABHA_ENROL_MOBILE_SCOPE], authData: { authMethods: ['otp'], otp: { txnId, otpValue: await this.encrypt(ctx, otp) } } },
     });
   }
 
   addressSuggestions(ctx: CallContext, txnId: string) {
-    return this.abha<{ abhaAddressList?: string[] }>(ctx, 'address.suggestions', 'GET', '/abha/api/v3/enrollment/enrol/suggestion', {
+    return this.abha<{ abhaAddressList?: string[] }>(ctx, 'address.suggestions', 'GET', ABHA_CREATE_API.addressSuggestions.path, {
       headers: { TRANSACTION_ID: txnId },
     });
   }
 
   createAddress(ctx: CallContext, txnId: string, abhaAddress: string) {
-    return this.abha<{ preferredAbhaAddress?: string }>(ctx, 'address.create', 'POST', '/abha/api/v3/enrollment/enrol/abha-address', {
+    return this.abha<{ preferredAbhaAddress?: string }>(ctx, 'address.create', 'POST', ABHA_CREATE_API.createAddress.path, {
       body: { txnId, abhaAddress, preferred: 1 },
     });
   }
@@ -191,12 +192,12 @@ export class AbdmClient {
   // ---- profile and card ----------------------------------------------------------------------
 
   profile(ctx: CallContext, method: string, userToken: string) {
-    const path = isAddressMethod(method) ? '/abha/api/v3/phr/web/login/profile/abha-profile' : '/abha/api/v3/profile/account';
+    const path = isAddressMethod(method) ? '/abha/api/v3/phr/web/login/profile/abha-profile' : ABHA_CREATE_API.profile.path;
     return this.abha<Record<string, any>>(ctx, 'profile.get', 'GET', path, { headers: { 'X-token': `Bearer ${userToken}` } });
   }
 
   card(ctx: CallContext, method: string, userToken: string) {
-    const path = isAddressMethod(method) ? '/abha/api/v3/phr/web/login/profile/abha/phr-card' : '/abha/api/v3/profile/account/abha-card';
+    const path = isAddressMethod(method) ? '/abha/api/v3/phr/web/login/profile/abha/phr-card' : ABHA_CREATE_API.card.path;
     return this.abha<{ contentType: string; base64: string }>(ctx, 'card.get', 'GET', path, {
       headers: { 'X-token': `Bearer ${userToken}` }, binary: true,
     });
