@@ -123,6 +123,69 @@ async function main() {
       }
       console.log('Seeded synthetic demo tenant "demo-hospital"');
     }
+
+    // Optional TechOTD hospital for the ABDM mock-mode demo: tenant, main campus, one user per role,
+    // the doctor's weekly schedule, the facility mapping and the OPD1 scan-and-share counter.
+    //   SEED_TECHOTD=true + SEED_TECHOTD_PASSWORD (>= 12 chars)
+    //   SEED_TECHOTD_HIP_ID  facility id for the mapping; default TECHOTD-MOCK-01 is a placeholder, NOT a real
+    //                        Health Facility Registry id, so only use it while ABDM_MODE=mock.
+    if (process.env.SEED_TECHOTD === 'true') {
+      const pw = process.env.SEED_TECHOTD_PASSWORD;
+      if (!pw || pw.length < 12) throw new Error('SEED_TECHOTD_PASSWORD (>= 12 chars) is required when SEED_TECHOTD=true');
+      const hipId = process.env.SEED_TECHOTD_HIP_ID ?? 'TECHOTD-MOCK-01';
+      const tenant = await prisma.tenant.upsert({
+        where: { code: 'techotd-hospital' },
+        update: {},
+        create: { name: 'TechOTD Hospital', code: 'techotd-hospital' },
+      });
+      const facility = await prisma.facility.upsert({
+        where: { tenantId_code: { tenantId: tenant.id, code: 'MAIN' } },
+        update: {},
+        create: { tenantId: tenant.id, code: 'MAIN', name: 'Main Campus' },
+      });
+      const staff = [
+        ['admin', 'Hospital Admin', 'HOSPITAL_ADMIN'],
+        ['doctor', 'Dr. Doctor', 'DOCTOR'],
+        ['reception', 'Receptionist', 'RECEPTIONIST'],
+        ['nurse', 'Nurse', 'NURSE'],
+        ['lab', 'Lab Technician', 'LAB_STAFF'],
+        ['pharmacy', 'Pharmacist', 'PHARMACIST'],
+        ['billing', 'Billing Clerk', 'BILLING_STAFF'],
+      ] as const;
+      const passwordHash = await hashPassword(pw);
+      for (const [name, fullName, roleName] of staff) {
+        const mail = `${name}@techotd.test`;
+        if (await prisma.user.findFirst({ where: { tenantId: tenant.id, email: mail } })) continue;
+        const role = await prisma.role.findFirstOrThrow({ where: { tenantId: null, name: roleName } });
+        await prisma.user.create({
+          data: {
+            tenantId: tenant.id, email: mail, fullName, passwordHash,
+            roles: { create: { roleId: role.id } },
+            facilities: { create: { facilityId: facility.id } },
+          },
+        });
+      }
+      const doctor = await prisma.user.findFirstOrThrow({ where: { tenantId: tenant.id, email: 'doctor@techotd.test' } });
+      if (!(await prisma.doctorSchedule.count({ where: { doctorId: doctor.id } }))) {
+        await prisma.doctorSchedule.createMany({
+          data: [1, 2, 3, 4, 5].map((dayOfWeek) => ({
+            tenantId: tenant.id, facilityId: facility.id, doctorId: doctor.id,
+            dayOfWeek, startMinute: 9 * 60, endMinute: 13 * 60, slotMinutes: 15,
+          })),
+        });
+      }
+      // Facility mapping is a platform action, so it is recorded against the super admin. An existing mapping is kept.
+      const platformAdmin = await prisma.user.findFirstOrThrow({ where: { tenantId: null, email } });
+      if (!(await prisma.abdmFacility.findUnique({ where: { facilityId: facility.id } }))) {
+        await prisma.abdmFacility.create({ data: { tenantId: tenant.id, facilityId: facility.id, hipId, configuredBy: platformAdmin.id } });
+      }
+      await prisma.abdmCounter.upsert({
+        where: { facilityId_code: { facilityId: facility.id, code: 'OPD1' } },
+        update: {},
+        create: { tenantId: tenant.id, facilityId: facility.id, code: 'OPD1', name: 'OPD Counter 1' },
+      });
+      console.log('Seeded hospital "techotd-hospital" (7 users, doctor schedule, facility mapping, counter OPD1)');
+    }
   } finally {
     await prisma.$disconnect();
   }
