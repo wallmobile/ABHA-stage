@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { ABDM_MOCK, type MockAbdm } from '../src/abdm/client/mock-transport';
 import { FieldCrypto } from '../src/abdm/crypto';
+import { decodePublicKey } from '../src/abdm/hip/fidelius';
 import { STRONG_PW, SUPER, TestCtx, bearer, bootstrap, tokensFor } from './helpers';
 
 // Clock frozen at 2030-05-15. The simulator plays ABDM, the patient's consent manager and the HIP.
@@ -122,6 +123,11 @@ describe('M3 (HIU): consent request and record retrieval (e2e, simulator)', () =
     const sent = mock.calls.filter((c) => c.url.endsWith('/data-flow/v3/health-information/request')).at(-1)!;
     expect(sent.headers['X-HIU-ID']).toBe(HIU);
     expect(sent.body.hiRequest).toMatchObject({ consent: { id: expect.any(String) }, keyMaterial: { cryptoAlg: 'ECDH', curve: 'curve25519', nonce: expect.any(String) } });
+    // keyValue is X.509 SubjectPublicKeyInfo, as ABDM's M3 page documents, not a bare point: 65-byte point after a 244-byte header.
+    const keyValue = Buffer.from(sent.body.hiRequest.keyMaterial.dhPublicKey.keyValue, 'base64');
+    expect(keyValue).toHaveLength(309);
+    expect(keyValue.subarray(0, 4).toString('hex')).toBe('308201' + '31');
+    expect(() => decodePublicKey(keyValue.toString('base64'))).not.toThrow();
     expect(sent.body.hiRequest.dataPushUrl).toMatch(/\/api\/v1\/hiu\/data-push\/[\w-]{20,}$/);
     // Our private key is dropped once the transfer ends.
     expect((await ctx.prisma.hiuDataRequest.findUniqueOrThrow({ where: { id: req.id } })).privateKeyEnc).toBeNull();

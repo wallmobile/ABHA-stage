@@ -191,7 +191,7 @@ export class HiuService {
           dataPushUrl: dataPushUrl(base, pushToken),
           keyMaterial: {
             cryptoAlg: 'ECDH', curve: 'curve25519',
-            dhPublicKey: { expiry: new Date(this.clock.now().getTime() + KEY_LIFE_MS).toISOString(), parameters: 'Curve25519/32byte random key', keyValue: keys.publicKey },
+            dhPublicKey: { expiry: new Date(this.clock.now().getTime() + KEY_LIFE_MS).toISOString(), parameters: 'Curve25519/32byte random key', keyValue: keys.publicKeySpki },
             nonce: keys.nonce,
           },
         },

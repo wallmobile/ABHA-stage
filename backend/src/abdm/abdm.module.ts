@@ -3,6 +3,8 @@ import { CLOCK, systemClock } from '../common/clock';
 import { AbdmController } from './abdm.controller';
 import { AbhaController } from './abha.controller';
 import { AbhaService } from './abha.service';
+import { BridgeController } from './bridge.controller';
+import { BridgeService } from './bridge.service';
 import { CallbackController } from './callback.controller';
 import { ABDM_FETCH, AbdmClient, type AbdmFetch } from './client/abdm-client';
 import { ABDM_MOCK, createMockAbdm, type MockAbdm } from './client/mock-transport';
@@ -12,12 +14,13 @@ import { ScanShareService } from './scan-share.service';
 import { AbdmSettings } from './settings';
 
 @Module({
-  controllers: [AbdmController, AbhaController, ScanShareController, CallbackController],
+  controllers: [AbdmController, BridgeController, AbhaController, ScanShareController, CallbackController],
   providers: [
     AbdmSettings,
     FieldCrypto,
     AbdmClient,
     AbhaService,
+    BridgeService,
     ScanShareService,
     { provide: CLOCK, useValue: systemClock },
     // The simulator exists only in mock mode, which AbdmSettings disables in production.

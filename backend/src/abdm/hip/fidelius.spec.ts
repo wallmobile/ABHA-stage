@@ -1,4 +1,4 @@
-import { decodePublicKey, decrypt, encrypt, generateKeyMaterial, sharedSecret } from './fidelius';
+import { decodePublicKey, decrypt, encodeSpki, encrypt, generateKeyMaterial, sharedSecret } from './fidelius';
 
 // Worked example from the Fidelius CLI README (github.com/mgrmtech/fidelius-cli), produced by the Java reference tool.
 const requester = {
@@ -26,6 +26,36 @@ describe('ABDM record encryption (Fidelius-compatible)', () => {
 
   it('reads a requester key given in X.509 form, as Fidelius does', () => {
     expect(encrypt(PLAIN, sender, { ...requester, publicKey: REQUESTER_X509 })).toBe(FIDELIUS_OUTPUT);
+  });
+
+  it('wraps the README requester key into exactly the X.509 form the Java tool produced', () => {
+    expect(encodeSpki(requester.publicKey)).toBe(REQUESTER_X509);
+    expect(encodeSpki(REQUESTER_X509)).toBe(REQUESTER_X509); // already X.509: unchanged
+  });
+
+  it('generates key material whose X.509 form is the same key as the raw point', () => {
+    const k = generateKeyMaterial();
+    const spki = Buffer.from(k.publicKeySpki, 'base64');
+    expect(spki).toHaveLength(309);
+    expect(spki.subarray(-65).equals(Buffer.from(k.publicKey, 'base64'))).toBe(true);
+    expect(spki.subarray(0, 244).equals(Buffer.from(REQUESTER_X509, 'base64').subarray(0, 244))).toBe(true);
+    expect(decodePublicKey(k.publicKeySpki)).toEqual(decodePublicKey(k.publicKey));
+  });
+
+  it('encrypts and decrypts the same whichever form of the peer key is given (raw points stay readable)', () => {
+    const hiu = generateKeyMaterial();
+    const hip = generateKeyMaterial();
+    const viaSpki = encrypt(PLAIN, hip, { publicKey: hiu.publicKeySpki, nonce: hiu.nonce });
+    const viaRaw = encrypt(PLAIN, hip, { publicKey: hiu.publicKey, nonce: hiu.nonce });
+    expect(viaSpki).toBe(viaRaw);
+    expect(decrypt(viaSpki, hiu, { publicKey: hip.publicKeySpki, nonce: hip.nonce }).toString()).toBe(PLAIN);
+    expect(decrypt(viaSpki, hiu, { publicKey: hip.publicKey, nonce: hip.nonce }).toString()).toBe(PLAIN);
+  });
+
+  it('refuses to wrap a key that is not a valid point', () => {
+    const bad = Buffer.from(requester.publicKey, 'base64');
+    bad[64] = bad[64]! ^ 1;
+    expect(() => encodeSpki(bad.toString('base64'))).toThrow('InvalidPublicKey');
   });
 
   it('agrees on the shared secret from either side', () => {

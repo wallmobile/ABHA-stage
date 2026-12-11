@@ -69,8 +69,10 @@ const toBytes = (n: bigint, len: number) => Buffer.from(n.toString(16).padStart(
 export interface KeyMaterial {
   /** base64 of the big-endian private scalar (32 bytes). Never leaves this server. */
   privateKey: string;
-  /** base64 of the uncompressed public point (65 bytes). This is what is sent to the other side. */
+  /** base64 of the uncompressed public point (65 bytes). Used for the key agreement itself. */
   publicKey: string;
+  /** base64 X.509 SubjectPublicKeyInfo of the same key: the form ABDM's keyValue field is documented to carry. */
+  publicKeySpki: string;
   /** base64, 32 random bytes. */
   nonce: string;
 }
@@ -79,7 +81,24 @@ export function generateKeyMaterial(rng: (n: number) => Buffer = randomBytes): K
   let d = 0n;
   do d = toBig(rng(32)) % N; while (d === 0n);
   const q = mul(d, G)!;
-  return { privateKey: toBytes(d, 32).toString('base64'), publicKey: encodePoint(q), nonce: rng(32).toString('base64') };
+  const publicKey = encodePoint(q);
+  return { privateKey: toBytes(d, 32).toString('base64'), publicKey, publicKeySpki: encodeSpki(publicKey), nonce: rng(32).toString('base64') };
+}
+
+/**
+ * The fixed start of an X.509 SubjectPublicKeyInfo for Fidelius's curve: the explicit curve parameters, then the
+ * BIT STRING header (03 42 00) that precedes the 65-byte point. Taken from the key in the Fidelius README, which the
+ * Java reference tool produced, and checked byte for byte against it in fidelius.spec.ts.
+ */
+const SPKI_HEADER = Buffer.from(
+  'MIIBMTCB6gYHKoZIzj0CATCB3gIBATArBgcqhkjOPQEBAiB/////////////////////////////////////////7TBEBCAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqYSRShRAQge0Je0Je0Je0Je0Je0Je0Je0Je0Je0Je0JgtenHcQyGQEQQQqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq0kWiCuGaG4oIa04B7dLHdI0UySPU1+bXxhsinpxaJ+ztPZAiAQAAAAAAAAAAAAAAAAAAAAFN753qL3nNZYEmMaXPXT7QIBCANCAA==',
+  'base64',
+);
+
+/** Wraps a public key given as an uncompressed point (or already as X.509) into X.509 SubjectPublicKeyInfo, base64. */
+export function encodeSpki(publicKey: string): string {
+  const q = decodePublicKey(publicKey); // refuses anything that is not a valid point of the large subgroup
+  return Buffer.concat([SPKI_HEADER, Buffer.from([4]), toBytes(q.x, 32), toBytes(q.y, 32)]).toString('base64');
 }
 
 const encodePoint = (q: NonNullable<Point>) => Buffer.concat([Buffer.from([4]), toBytes(q.x, 32), toBytes(q.y, 32)]).toString('base64');

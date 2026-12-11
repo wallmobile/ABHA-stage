@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { decrypt, encrypt, generateKeyMaterial } from './fidelius';
+import { decrypt, encodeSpki, encrypt, generateKeyMaterial } from './fidelius';
 
 // Cross-check against the Java reference tool (Fidelius CLI). Skipped unless `npm run fidelius:crosscheck` has built it
 // and set FIDELIUS_JAVA (the java program) and FIDELIUS_CLASSPATH (its classes and BouncyCastle).
@@ -47,6 +47,21 @@ run('Fidelius-compatible encryption against the Java reference tool', () => {
       const [encrypted] = fidelius('enc', b64(PAYLOADS[name]!), hip.nonce, hiu.nonce, hip.privateKey, hiu.publicKey);
       expect(decrypt(encrypted!, hiu, { publicKey: hip.publicKey, nonce: hip.nonce }).toString('utf8')).toBe(PAYLOADS[name]);
     }
+  });
+
+  it('our X.509 encoding of a key is byte-identical to the Java tool\'s own (so ABDM-side readers get what they expect)', () => {
+    for (let round = 0; round < 3; round++) {
+      const k = javaKeys();
+      expect(encodeSpki(k.publicKey)).toBe(k.x509PublicKey);
+    }
+  });
+
+  it('the Java tool decrypts a page encrypted for it using a key it gave in X.509 form, and decrypts with our X.509 key as sender key', () => {
+    const hiu = javaKeys();
+    const hip = generateKeyMaterial();
+    const encrypted = encrypt(PAYLOADS.fhir!, hip, { publicKey: hiu.x509PublicKey, nonce: hiu.nonce });
+    const [plainB64] = fidelius('dec', encrypted, hip.nonce, hiu.nonce, hiu.privateKey, hip.publicKeySpki);
+    expect(fromB64(plainB64!)).toBe(PAYLOADS.fhir);
   });
 
   it('agrees on the ciphertext itself for the same keys and nonces (deterministic given the inputs)', () => {

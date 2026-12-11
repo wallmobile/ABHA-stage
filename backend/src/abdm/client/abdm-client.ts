@@ -55,6 +55,11 @@ const loginShape = (m: LoginMethod) => {
   };
 };
 
+export interface BridgeServicesResponse {
+  bridge?: { id?: string; name?: string; url?: string; active?: boolean; blocklisted?: boolean };
+  services?: { id?: string; name?: string; types?: string[]; active?: boolean; endpoints?: Record<string, unknown[]> }[];
+}
+
 interface SendOptions {
   body?: unknown;
   headers?: Record<string, string>;
@@ -254,6 +259,37 @@ export class AbdmClient {
     await this.send(ctx, 'm2.hi-transfer', 'POST', url, { body, headers: { Authorization: `Bearer ${await this.accessToken(ctx)}` } });
   }
 
+  // ---- bridge (gateway) ---------------------------------------------------------------------------
+
+  /** Tells ABDM where to send callbacks: PATCH /api/hiecm/gateway/v3/bridge/url, body {url}. Answered 202 with no body. */
+  async setBridgeUrl(ctx: CallContext, url: string): Promise<void> {
+    await this.send(ctx, 'bridge.set-url', 'PATCH', `${this.settings.gatewayUrl}/api/hiecm/gateway/v3/bridge/url`, {
+      body: { url }, headers: { Authorization: `Bearer ${await this.accessToken(ctx)}`, 'X-CM-ID': this.settings.cmId },
+    });
+  }
+
+  /** What ABDM holds for this client: GET /api/hiecm/gateway/v3/bridge-services. An empty answer (204) comes back as {}. */
+  async getBridgeServices(ctx: CallContext) {
+    return this.send<BridgeServicesResponse>(ctx, 'bridge.services', 'GET', `${this.settings.gatewayUrl}/api/hiecm/gateway/v3/bridge-services`, {
+      headers: { Authorization: `Bearer ${await this.accessToken(ctx)}`, 'X-CM-ID': this.settings.cmId },
+    });
+  }
+
+  // ---- diagnostics: each makes one real call and forgets what it got; nothing secret is returned ----
+
+  /** Asks the gateway for a fresh access token (never the cached one) to prove the client id and secret work. */
+  async checkGateway(ctx: CallContext): Promise<void> {
+    this.session = undefined;
+    await this.accessToken(ctx);
+  }
+
+  /** Fetches ABDM's encryption certificate afresh and proves we can encrypt with it. Returns only the algorithm name. */
+  async checkCertificate(ctx: CallContext): Promise<{ algorithm: string }> {
+    this.cert = undefined;
+    await this.encrypt(ctx, '0');
+    return { algorithm: this.cert!.algorithm };
+  }
+
   // ---- internals -----------------------------------------------------------------------------
 
   private async accessToken(ctx: CallContext): Promise<string> {
@@ -287,7 +323,7 @@ export class AbdmClient {
     return this.send<T>(ctx, operation, method, `${this.settings.abhaUrl}${path}`, { ...opts, headers: { ...auth, ...opts.headers } });
   }
 
-  private async send<T>(ctx: CallContext, operation: string, method: 'GET' | 'POST', url: string, opts: SendOptions): Promise<T> {
+  private async send<T>(ctx: CallContext, operation: string, method: 'GET' | 'POST' | 'PATCH', url: string, opts: SendOptions): Promise<T> {
     this.settings.assertEnabled();
     const requestId = opts.requestId ?? randomUUID();
     const started = Date.now();
