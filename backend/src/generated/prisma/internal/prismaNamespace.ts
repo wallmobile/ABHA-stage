@@ -456,7 +456,11 @@ export const ModelName = {
   InboundRequest: 'InboundRequest',
   LinkSession: 'LinkSession',
   Consent: 'Consent',
-  DataTransfer: 'DataTransfer'
+  DataTransfer: 'DataTransfer',
+  HiuConsentRequest: 'HiuConsentRequest',
+  HiuConsentArtefact: 'HiuConsentArtefact',
+  HiuDataRequest: 'HiuDataRequest',
+  HiuRecord: 'HiuRecord'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -472,7 +476,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "tenant" | "facility" | "user" | "role" | "permission" | "userRole" | "rolePermission" | "userFacilityAssignment" | "refreshTokenSession" | "auditLog" | "passwordResetToken" | "patient" | "uhidSequence" | "doctorSchedule" | "appointment" | "appointmentHistory" | "department" | "encounter" | "vital" | "clinicalNote" | "diagnosis" | "prescription" | "prescriptionItem" | "labOrder" | "labResult" | "labResultComponent" | "attachment" | "inventoryItem" | "stockBatch" | "stockMovement" | "dispensingRecord" | "dispensingItem" | "tenantSequence" | "invoice" | "invoiceItem" | "payment" | "refund" | "patientAbha" | "patientAbhaAddress" | "abhaSession" | "abdmFacility" | "abdmCounter" | "scanShareRequest" | "abdmCallback" | "abdmLog" | "job" | "practitionerProfile" | "medicalHistoryEntry" | "allergy" | "consultationRecord" | "admission" | "dischargeSummary" | "fhirDocument" | "careContext" | "hiecmRequest" | "linkToken" | "inboundRequest" | "linkSession" | "consent" | "dataTransfer"
+    modelProps: "tenant" | "facility" | "user" | "role" | "permission" | "userRole" | "rolePermission" | "userFacilityAssignment" | "refreshTokenSession" | "auditLog" | "passwordResetToken" | "patient" | "uhidSequence" | "doctorSchedule" | "appointment" | "appointmentHistory" | "department" | "encounter" | "vital" | "clinicalNote" | "diagnosis" | "prescription" | "prescriptionItem" | "labOrder" | "labResult" | "labResultComponent" | "attachment" | "inventoryItem" | "stockBatch" | "stockMovement" | "dispensingRecord" | "dispensingItem" | "tenantSequence" | "invoice" | "invoiceItem" | "payment" | "refund" | "patientAbha" | "patientAbhaAddress" | "abhaSession" | "abdmFacility" | "abdmCounter" | "scanShareRequest" | "abdmCallback" | "abdmLog" | "job" | "practitionerProfile" | "medicalHistoryEntry" | "allergy" | "consultationRecord" | "admission" | "dischargeSummary" | "fhirDocument" | "careContext" | "hiecmRequest" | "linkToken" | "inboundRequest" | "linkSession" | "consent" | "dataTransfer" | "hiuConsentRequest" | "hiuConsentArtefact" | "hiuDataRequest" | "hiuRecord"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4916,6 +4920,302 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    HiuConsentRequest: {
+      payload: Prisma.$HiuConsentRequestPayload<ExtArgs>
+      fields: Prisma.HiuConsentRequestFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.HiuConsentRequestFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentRequestPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.HiuConsentRequestFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentRequestPayload>
+        }
+        findFirst: {
+          args: Prisma.HiuConsentRequestFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentRequestPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.HiuConsentRequestFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentRequestPayload>
+        }
+        findMany: {
+          args: Prisma.HiuConsentRequestFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentRequestPayload>[]
+        }
+        create: {
+          args: Prisma.HiuConsentRequestCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentRequestPayload>
+        }
+        createMany: {
+          args: Prisma.HiuConsentRequestCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.HiuConsentRequestCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentRequestPayload>[]
+        }
+        delete: {
+          args: Prisma.HiuConsentRequestDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentRequestPayload>
+        }
+        update: {
+          args: Prisma.HiuConsentRequestUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentRequestPayload>
+        }
+        deleteMany: {
+          args: Prisma.HiuConsentRequestDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.HiuConsentRequestUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.HiuConsentRequestUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentRequestPayload>[]
+        }
+        upsert: {
+          args: Prisma.HiuConsentRequestUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentRequestPayload>
+        }
+        aggregate: {
+          args: Prisma.HiuConsentRequestAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateHiuConsentRequest>
+        }
+        groupBy: {
+          args: Prisma.HiuConsentRequestGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.HiuConsentRequestGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.HiuConsentRequestCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.HiuConsentRequestCountAggregateOutputType> | number
+        }
+      }
+    }
+    HiuConsentArtefact: {
+      payload: Prisma.$HiuConsentArtefactPayload<ExtArgs>
+      fields: Prisma.HiuConsentArtefactFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.HiuConsentArtefactFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentArtefactPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.HiuConsentArtefactFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentArtefactPayload>
+        }
+        findFirst: {
+          args: Prisma.HiuConsentArtefactFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentArtefactPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.HiuConsentArtefactFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentArtefactPayload>
+        }
+        findMany: {
+          args: Prisma.HiuConsentArtefactFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentArtefactPayload>[]
+        }
+        create: {
+          args: Prisma.HiuConsentArtefactCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentArtefactPayload>
+        }
+        createMany: {
+          args: Prisma.HiuConsentArtefactCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.HiuConsentArtefactCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentArtefactPayload>[]
+        }
+        delete: {
+          args: Prisma.HiuConsentArtefactDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentArtefactPayload>
+        }
+        update: {
+          args: Prisma.HiuConsentArtefactUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentArtefactPayload>
+        }
+        deleteMany: {
+          args: Prisma.HiuConsentArtefactDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.HiuConsentArtefactUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.HiuConsentArtefactUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentArtefactPayload>[]
+        }
+        upsert: {
+          args: Prisma.HiuConsentArtefactUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuConsentArtefactPayload>
+        }
+        aggregate: {
+          args: Prisma.HiuConsentArtefactAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateHiuConsentArtefact>
+        }
+        groupBy: {
+          args: Prisma.HiuConsentArtefactGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.HiuConsentArtefactGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.HiuConsentArtefactCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.HiuConsentArtefactCountAggregateOutputType> | number
+        }
+      }
+    }
+    HiuDataRequest: {
+      payload: Prisma.$HiuDataRequestPayload<ExtArgs>
+      fields: Prisma.HiuDataRequestFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.HiuDataRequestFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuDataRequestPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.HiuDataRequestFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuDataRequestPayload>
+        }
+        findFirst: {
+          args: Prisma.HiuDataRequestFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuDataRequestPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.HiuDataRequestFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuDataRequestPayload>
+        }
+        findMany: {
+          args: Prisma.HiuDataRequestFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuDataRequestPayload>[]
+        }
+        create: {
+          args: Prisma.HiuDataRequestCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuDataRequestPayload>
+        }
+        createMany: {
+          args: Prisma.HiuDataRequestCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.HiuDataRequestCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuDataRequestPayload>[]
+        }
+        delete: {
+          args: Prisma.HiuDataRequestDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuDataRequestPayload>
+        }
+        update: {
+          args: Prisma.HiuDataRequestUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuDataRequestPayload>
+        }
+        deleteMany: {
+          args: Prisma.HiuDataRequestDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.HiuDataRequestUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.HiuDataRequestUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuDataRequestPayload>[]
+        }
+        upsert: {
+          args: Prisma.HiuDataRequestUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuDataRequestPayload>
+        }
+        aggregate: {
+          args: Prisma.HiuDataRequestAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateHiuDataRequest>
+        }
+        groupBy: {
+          args: Prisma.HiuDataRequestGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.HiuDataRequestGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.HiuDataRequestCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.HiuDataRequestCountAggregateOutputType> | number
+        }
+      }
+    }
+    HiuRecord: {
+      payload: Prisma.$HiuRecordPayload<ExtArgs>
+      fields: Prisma.HiuRecordFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.HiuRecordFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuRecordPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.HiuRecordFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuRecordPayload>
+        }
+        findFirst: {
+          args: Prisma.HiuRecordFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuRecordPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.HiuRecordFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuRecordPayload>
+        }
+        findMany: {
+          args: Prisma.HiuRecordFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuRecordPayload>[]
+        }
+        create: {
+          args: Prisma.HiuRecordCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuRecordPayload>
+        }
+        createMany: {
+          args: Prisma.HiuRecordCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.HiuRecordCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuRecordPayload>[]
+        }
+        delete: {
+          args: Prisma.HiuRecordDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuRecordPayload>
+        }
+        update: {
+          args: Prisma.HiuRecordUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuRecordPayload>
+        }
+        deleteMany: {
+          args: Prisma.HiuRecordDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.HiuRecordUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.HiuRecordUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuRecordPayload>[]
+        }
+        upsert: {
+          args: Prisma.HiuRecordUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiuRecordPayload>
+        }
+        aggregate: {
+          args: Prisma.HiuRecordAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateHiuRecord>
+        }
+        groupBy: {
+          args: Prisma.HiuRecordGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.HiuRecordGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.HiuRecordCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.HiuRecordCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -6034,6 +6334,101 @@ export const DataTransferScalarFieldEnum = {
 export type DataTransferScalarFieldEnum = (typeof DataTransferScalarFieldEnum)[keyof typeof DataTransferScalarFieldEnum]
 
 
+export const HiuConsentRequestScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  hiuId: 'hiuId',
+  patientId: 'patientId',
+  abhaAddressEnc: 'abhaAddressEnc',
+  initRequestId: 'initRequestId',
+  consentRequestId: 'consentRequestId',
+  status: 'status',
+  purposeCode: 'purposeCode',
+  purposeText: 'purposeText',
+  hiTypes: 'hiTypes',
+  accessMode: 'accessMode',
+  rangeFrom: 'rangeFrom',
+  rangeTo: 'rangeTo',
+  dataEraseAt: 'dataEraseAt',
+  hipId: 'hipId',
+  requesterName: 'requesterName',
+  error: 'error',
+  createdById: 'createdById',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  statusChangedAt: 'statusChangedAt'
+} as const
+
+export type HiuConsentRequestScalarFieldEnum = (typeof HiuConsentRequestScalarFieldEnum)[keyof typeof HiuConsentRequestScalarFieldEnum]
+
+
+export const HiuConsentArtefactScalarFieldEnum = {
+  id: 'id',
+  requestRowId: 'requestRowId',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  artefactId: 'artefactId',
+  status: 'status',
+  detailEnc: 'detailEnc',
+  signatureEnc: 'signatureEnc',
+  hipId: 'hipId',
+  hipName: 'hipName',
+  hiTypes: 'hiTypes',
+  rangeFrom: 'rangeFrom',
+  rangeTo: 'rangeTo',
+  expiresAt: 'expiresAt',
+  fetchRequestId: 'fetchRequestId',
+  fetchedAt: 'fetchedAt',
+  statusChangedAt: 'statusChangedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type HiuConsentArtefactScalarFieldEnum = (typeof HiuConsentArtefactScalarFieldEnum)[keyof typeof HiuConsentArtefactScalarFieldEnum]
+
+
+export const HiuDataRequestScalarFieldEnum = {
+  id: 'id',
+  artefactRowId: 'artefactRowId',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  hiuId: 'hiuId',
+  requestedById: 'requestedById',
+  requestId: 'requestId',
+  transactionId: 'transactionId',
+  pushToken: 'pushToken',
+  status: 'status',
+  rangeFrom: 'rangeFrom',
+  rangeTo: 'rangeTo',
+  privateKeyEnc: 'privateKeyEnc',
+  nonce: 'nonce',
+  pageCount: 'pageCount',
+  pagesReceived: 'pagesReceived',
+  reason: 'reason',
+  createdAt: 'createdAt',
+  completedAt: 'completedAt'
+} as const
+
+export type HiuDataRequestScalarFieldEnum = (typeof HiuDataRequestScalarFieldEnum)[keyof typeof HiuDataRequestScalarFieldEnum]
+
+
+export const HiuRecordScalarFieldEnum = {
+  id: 'id',
+  dataRequestId: 'dataRequestId',
+  tenantId: 'tenantId',
+  patientId: 'patientId',
+  careContextReference: 'careContextReference',
+  pageNumber: 'pageNumber',
+  hiType: 'hiType',
+  media: 'media',
+  contentEnc: 'contentEnc',
+  checksumOk: 'checksumOk',
+  receivedAt: 'receivedAt'
+} as const
+
+export type HiuRecordScalarFieldEnum = (typeof HiuRecordScalarFieldEnum)[keyof typeof HiuRecordScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -6864,6 +7259,48 @@ export type EnumTransferStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$P
 export type ListEnumTransferStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TransferStatus[]'>
     
 
+
+/**
+ * Reference to a field of type 'HiuRequestStatus'
+ */
+export type EnumHiuRequestStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'HiuRequestStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'HiuRequestStatus[]'
+ */
+export type ListEnumHiuRequestStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'HiuRequestStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'HiuArtefactStatus'
+ */
+export type EnumHiuArtefactStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'HiuArtefactStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'HiuArtefactStatus[]'
+ */
+export type ListEnumHiuArtefactStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'HiuArtefactStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'HiuTransferStatus'
+ */
+export type EnumHiuTransferStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'HiuTransferStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'HiuTransferStatus[]'
+ */
+export type ListEnumHiuTransferStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'HiuTransferStatus[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -7075,6 +7512,10 @@ export type GlobalOmitConfig = {
   linkSession?: Prisma.LinkSessionOmit
   consent?: Prisma.ConsentOmit
   dataTransfer?: Prisma.DataTransferOmit
+  hiuConsentRequest?: Prisma.HiuConsentRequestOmit
+  hiuConsentArtefact?: Prisma.HiuConsentArtefactOmit
+  hiuDataRequest?: Prisma.HiuDataRequestOmit
+  hiuRecord?: Prisma.HiuRecordOmit
 }
 
 /* Types for Logging */

@@ -9,6 +9,7 @@ const PUBLIC: Record<string, { count: number; protectedBy: string }> = {
   'auth/auth.controller.ts': { count: 4, protectedBy: 'sign-in, refresh and password reset: rate limited, no data returned without valid credentials' },
   'health/health.controller.ts': { count: 1, protectedBy: 'class-level: two routes that return only "ok"' },
   'abdm/callback.controller.ts': { count: 1, protectedBy: 'scan and share (M1): bearer token, recent timestamp, a facility and counter we serve' },
+  'abdm/hiu/hiu-callback.controller.ts': { count: 6, protectedBy: 'M3 callbacks: bearer token, REQUEST-ID, recent timestamp, an HIU we serve, and for answers a REQUEST-ID we sent; the data push also needs the secret in its address' },
   'abdm/hip/hiecm-callback.controller.ts': { count: 9, protectedBy: 'M2 callbacks: bearer token, REQUEST-ID, recent timestamp, a HIP we serve, and for answers a REQUEST-ID we sent' },
 };
 

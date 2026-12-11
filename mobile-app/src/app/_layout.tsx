@@ -20,6 +20,7 @@ function Routes() {
         <Stack.Screen name="patients/[id]" options={{ title: 'Patient' }} />
         <Stack.Screen name="appointments/index" options={{ title: 'Appointments' }} />
         <Stack.Screen name="appointments/new" options={{ title: 'Book appointment' }} />
+        <Stack.Screen name="abha/create" options={{ title: "Create ABHA" }} />
         <Stack.Screen name="queue" options={{ title: 'OPD queue' }} />
         <Stack.Screen name="encounters/[id]" options={{ title: 'Consultation' }} />
         <Stack.Screen name="lab/index" options={{ title: 'Laboratory' }} />

@@ -325,3 +325,23 @@ export type Consent = Prisma.ConsentModel
  * One health-information request from an HIU under a consent, and what was sent for it.
  */
 export type DataTransfer = Prisma.DataTransferModel
+/**
+ * Model HiuConsentRequest
+ * One consent request we raised as an HIU. One request can produce several artefacts (one per HIP).
+ */
+export type HiuConsentRequest = Prisma.HiuConsentRequestModel
+/**
+ * Model HiuConsentArtefact
+ * 
+ */
+export type HiuConsentArtefact = Prisma.HiuConsentArtefactModel
+/**
+ * Model HiuDataRequest
+ * One health-information request under one artefact. Holds our one-time private key until the transfer ends.
+ */
+export type HiuDataRequest = Prisma.HiuDataRequestModel
+/**
+ * Model HiuRecord
+ * A record received from a HIP, decrypted and stored encrypted with our own key.
+ */
+export type HiuRecord = Prisma.HiuRecordModel

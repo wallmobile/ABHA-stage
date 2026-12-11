@@ -20,6 +20,9 @@ import { FhirController } from './fhir/fhir.controller';
 import { CareContextsController } from './abdm/hip/care-contexts.controller';
 import { CareContextsService } from './abdm/hip/care-contexts.service';
 import { HiecmCallbackController } from './abdm/hip/hiecm-callback.controller';
+import { HiuCallbackController, HiuDataPushController } from './abdm/hiu/hiu-callback.controller';
+import { HiuController } from './abdm/hiu/hiu.controller';
+import { HiuService } from './abdm/hiu/hiu.service';
 import { DataFlowService } from './abdm/hip/data-flow.service';
 import { HipLinkingService } from './abdm/hip/linking.service';
 import { MonitoringController } from './abdm/monitoring.controller';
@@ -48,9 +51,9 @@ import { FILE_STORE, LocalEncryptedFileStore } from './files/file-store';
     PatientsController, DoctorsController, AppointmentsController, ClinicalController,
     PrescriptionsController,
     LabController, PharmacyController, BillingController, AuditController, DashboardController, ReportsController, EmrController,
-    AttachmentsController, DepartmentsController, AdmissionsController, FhirController, CareContextsController, HiecmCallbackController, MonitoringController,
+    AttachmentsController, DepartmentsController, AdmissionsController, FhirController, CareContextsController, HiecmCallbackController, HiuController, HiuCallbackController, HiuDataPushController, MonitoringController,
   ],
-  providers: [TenantsService, FhirDocumentsService, CareContextsService, HipLinkingService, UserLinkingService, DataFlowService, MonitoringService,
+  providers: [TenantsService, FhirDocumentsService, CareContextsService, HipLinkingService, UserLinkingService, DataFlowService, HiuService, MonitoringService,
     // The linking OTP: simulated in mock mode; no SMS provider is integrated yet, so elsewhere it is not configured.
     { provide: OTP_SENDER, inject: [AbdmSettings], useFactory: (s: AbdmSettings) => (s.mode === 'mock' ? new SimulatedOtpSender() : new UnconfiguredOtpSender()) }, { provide: CLOCK, useValue: systemClock }, { provide: FILE_STORE, useClass: LocalEncryptedFileStore }],
 })

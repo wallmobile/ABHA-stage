@@ -1,4 +1,5 @@
-import { constants, generateKeyPairSync, privateDecrypt, randomUUID } from 'node:crypto';
+import { constants, createHash, generateKeyPairSync, privateDecrypt, randomUUID } from 'node:crypto';
+import { encrypt as fideliusEncrypt, generateKeyMaterial } from '../hip/fidelius';
 import type { AbdmFetch } from './abdm-client';
 
 /**
@@ -10,6 +11,10 @@ import type { AbdmFetch } from './abdm-client';
  *   ABHA number 00-0000-0000-0000 or an address starting "nouser" -> not found.
  *   The Aadhaar-linked mobile is 9000012345: enrolling with any other number requires a mobile OTP.
  *   Aadhaar 555555555555 (login) -> no ABHA on that Aadhaar. Mobile 9000000000 (search) -> no ABHA on that mobile.
+ *
+ * M3 (HIU): a consent request is answered by on-init, then the patient decides by the ABHA address: "deny..." denies,
+ *   "expire..." expires, "pending..." waits, "two..." grants two artefacts (two HIPs), anything else grants. A data request is
+ *   answered by on-request, then the simulated HIP pushes two encrypted FHIR pages to the data push address.
  *
  * M2 (HIE-CM): calls are accepted with 202 and answered by a simulated callback delivered to the sink the
  * linking service registers, through the same checks a real callback passes.
@@ -39,6 +44,13 @@ export function createMockAbdm() {
   type Sink = (route: string, headers: { authorization: string; requestId: string; hipId?: string; timestamp: string }, body: unknown) => Promise<void>;
   let sink: Sink | undefined;
   const pending = new Set<Promise<void>>();
+  // M3: callbacks and pushed pages go to the HIU service's own handlers.
+  type HiuSink = (route: string, headers: { authorization: string; requestId: string; hiuId?: string; timestamp: string }, body: unknown) => Promise<void>;
+  type PushSink = (token: string, headers: { authorization: string }, body: unknown) => Promise<void>;
+  let hiuSink: HiuSink | undefined;
+  let pushSink: PushSink | undefined;
+  const consents = new Map<string, { request: any; requestId: string; hiuId: string; hipId: string; hipName: string; status: string }>();
+  let corruptChecksum = false;
   const linkTokens = new Map<string, string>(); // token -> abha address
   const refused = new Set<string>();
   /** Lets a test make the receiving side (HIU) refuse a page, as a real one may. */
@@ -55,6 +67,18 @@ export function createMockAbdm() {
       .catch(() => undefined)
       .finally(() => pending.delete(p));
     pending.add(p);
+  };
+
+  /** Delivers a simulated M3 callback to the HIU service, through the same checks a real one passes. */
+  const hiuCallBack = (route: string, hiuId: string | undefined, body: unknown, after?: Promise<void>): Promise<void> => {
+    if (!hiuSink) return Promise.resolve();
+    const timestamp = lastTimestamp;
+    const p: Promise<void> = (after ?? new Promise<void>((resolve) => setImmediate(resolve)))
+      .then(() => hiuSink!(route, { authorization: 'Bearer mock-hiecm', requestId: randomUUID(), hiuId, timestamp }, body))
+      .catch(() => undefined)
+      .finally(() => pending.delete(p));
+    pending.add(p);
+    return p;
   };
 
   const decrypt = (v: string) =>
@@ -134,6 +158,82 @@ export function createMockAbdm() {
       }
       return fail(transferStatus, transferStatus === 400 ? '4500' : 'ABDM-MOCK', 'The simulated HIU refused the page');
     }
+    // ---- M3 (we are the HIU) ----
+    const hiu = headers['X-HIU-ID'];
+    if (path.endsWith('/consent/v3/request/init')) {
+      const c = body?.consent;
+      if (!c?.purpose?.code) return fail(400, 'ABDM-9999', 'Consent purpose code cannot be null');
+      const requestId = randomUUID();
+      // The patient decides after ABDM has answered the request: the notice is delivered once on-init has been handled.
+      const initDone = hiuCallBack('hiu/consent/request/on-init', c.hiu?.id, { consentRequest: { id: requestId }, response: answer });
+      const address = String(c.patient?.id ?? '');
+      const notify = (status: string, ids: string[]) =>
+        hiuCallBack('hiu/consent/request/notify', c.hiu?.id, { notification: { consentRequestId: requestId, status, reason: null, consentArtefacts: ids.map((id) => ({ id })) } }, initDone);
+      if (address.startsWith('pending')) return json(202, {});
+      if (address.startsWith('deny')) notify('DENIED', []);
+      else if (address.startsWith('expire')) notify('EXPIRED', []);
+      else {
+        // One request can produce one artefact per HIP.
+        const hips = address.startsWith('two') ? [['MOCK-HIP-1', 'Mock Hospital One'], ['MOCK-HIP-2', 'Mock Hospital Two']] : [['MOCK-HIP-1', 'Mock Hospital One']];
+        const ids = hips.map(([hipId, hipName]) => {
+          const id = randomUUID();
+          consents.set(id, { request: c, requestId, hiuId: c.hiu.id, hipId: hipId!, hipName: hipName!, status: 'GRANTED' });
+          return id;
+        });
+        notify('GRANTED', ids);
+      }
+      return json(202, {});
+    }
+    if (path.endsWith('/consent/v3/request/status')) {
+      hiuCallBack('hiu/consent/request/on-status', hiu, { consentRequest: { id: body.consentRequestId, status: 'REQUESTED' }, error: null, response: answer, resp: null });
+      return json(202, {});
+    }
+    if (path.endsWith('/consent/v3/fetch')) {
+      const k = consents.get(body?.consentId);
+      if (!k) return fail(404, 'ABDM-1001', 'No data found');
+      hiuCallBack('hiu/consent/on-fetch', hiu, {
+        consent: {
+          status: k.status,
+          consentDetail: {
+            consentId: body.consentId, hip: { id: k.hipId, name: k.hipName }, hiu: k.request.hiu, hiTypes: k.request.hiTypes, patient: k.request.patient, purpose: k.request.purpose,
+            createdAt: new Date().toISOString(), requester: k.request.requester,
+            permission: { accessMode: k.request.permission.accessMode, dateRange: k.request.permission.dateRange, dataEraseAt: k.request.permission.dataEraseAt, frequency: k.request.permission.frequency },
+            dataEraseAt: k.request.permission.dataEraseAt, frequency: k.request.permission.frequency, lastUpdated: new Date().toISOString(),
+            careContexts: [{ patientReference: 'mock-patient', careContextReference: 'MOCK-OPD-1' }], schemaVersion: 'v3', consentManager: { id: 'sbx' },
+          },
+          signature: Buffer.from('mock-signature').toString('base64'),
+        },
+        error: null, response: answer, resp: null,
+      });
+      return json(202, {});
+    }
+    if (path.endsWith('/data-flow/v3/health-information/request')) {
+      const hi = body?.hiRequest;
+      const k = consents.get(hi?.consent?.id);
+      if (!k) return fail(404, 'ABDM-1001', 'No data found');
+      if (k.status !== 'GRANTED') return fail(400, 'ABDM-1062', 'Consent not granted');
+      const transactionId = randomUUID();
+      hiuCallBack('hiu/health-information/on-request', hiu, { hiRequest: { transactionId, sessionStatus: 'REQUESTED' }, response: answer });
+      // The simulated HIP then pushes two pages, each encrypted with fresh keys against the HIU's key material.
+      const token = String(hi.dataPushUrl).split('/').pop()!;
+      const peer = { publicKey: hi.keyMaterial.dhPublicKey.keyValue, nonce: hi.keyMaterial.nonce };
+      const sample: [string, string, string][] = [['MOCK-OPD-1', '371530004', 'OP consultation'], ['MOCK-OPD-1', '440545006', 'Prescription']];
+      const p = new Promise<void>((resolve) => setTimeout(resolve, 20)).then(async () => {
+        for (const [i, [ref, code, title]] of sample.entries()) {
+          const content = JSON.stringify({ resourceType: 'Bundle', type: 'document', entry: [{ resource: { resourceType: 'Composition', title, type: { coding: [{ system: 'http://snomed.info/sct', code }] } } }] });
+          const own = generateKeyMaterial();
+          await pushSink?.(token, { authorization: 'Bearer mock-hip' }, {
+            pageNumber: i, pageCount: sample.length, transactionId,
+            entries: [{ content: fideliusEncrypt(content, own, peer), media: 'application/fhir+json', checksum: createHash('md5').update(corruptChecksum ? `${content} ` : content).digest('hex'), careContextReference: ref }],
+            keyMaterial: { cryptoAlg: 'ECDH', curve: 'Curve25519', dhPublicKey: { expiry: new Date(Date.now() + 86_400_000).toISOString(), parameters: 'Curve25519/32byte random key', keyValue: own.publicKey }, nonce: own.nonce },
+          });
+        }
+      }).catch(() => undefined).finally(() => pending.delete(p));
+      pending.add(p);
+      return json(202, {});
+    }
+    if (/\/(consent\/v3\/request\/hiu\/on-notify|data-flow\/v3\/health-information\/notify)$/.test(path) && body?.notification?.notifier?.type === 'HIU') return json(202, {});
+    if (path.endsWith('/consent/v3/request/hiu/on-notify')) return json(202, {});
     // Our answers to consent notices and data requests, and the transfer notification: accepted, nothing follows.
     if (/\/(consent\/v3\/request\/hip\/on-notify|data-flow\/v3\/health-information\/hip\/on-request|data-flow\/v3\/health-information\/notify)$/.test(path)) return json(202, {});
     // Our answers to ABDM's discovery and linking requests: accepted, nothing follows.
@@ -304,6 +404,18 @@ export function createMockAbdm() {
     fetch, calls, decrypt,
     /** Where simulated callbacks go: the linking service's handler. */
     setCallbackSink: (fn: Sink) => { sink = fn; },
+    /** M3: where the simulated ABDM delivers callbacks to the HIU, and the simulated HIP its pushed pages. */
+    setHiuSink: (callbacks: HiuSink, push: PushSink) => { hiuSink = callbacks; pushSink = push; },
+    /** M3 tests: the patient revokes (or lets expire) a consent they granted. */
+    endConsent: (artefactId: string, status: 'REVOKED' | 'EXPIRED') => {
+      const k = consents.get(artefactId);
+      if (!k) return;
+      k.status = status;
+      hiuCallBack('hiu/consent/request/notify', k.hiuId, { notification: { consentRequestId: k.requestId, status, reason: null, consentArtefacts: [{ id: artefactId }] } });
+    },
+    consentIds: () => [...consents.keys()],
+    /** M3 tests: the simulated HIP sends a checksum that does not match its content. */
+    setCorruptChecksum: (on: boolean) => { corruptChecksum = on; },
     setTransferStatus: (status: number) => { transferStatus = status; },
     /** What a face authentication poll answers after the first PENDING: COMPLETE (default), FAILED or PENDING. */
     setFaceOutcome: (status: string) => { faceOutcome = status; },

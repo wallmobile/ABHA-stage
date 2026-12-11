@@ -1,6 +1,6 @@
 import {
   Activity, BedDouble, Building2, CalendarDays, ClipboardList, FlaskConical, Hospital, LayoutDashboard, LineChart, Pill,
-  IdCard, QrCode, Receipt, ScrollText, Settings, ShieldCheck, Users, UserRound, type LucideIcon,
+  FileDown, IdCard, QrCode, Receipt, ScrollText, Settings, ShieldCheck, Users, UserRound, type LucideIcon,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -28,6 +28,7 @@ export const NAV: NavItem[] = [
   { href: '/laboratory', label: 'Laboratory', icon: FlaskConical, anyOf: ['lab:order:read'], scope: 'tenant' },
   { href: '/pharmacy', label: 'Pharmacy', icon: Pill, anyOf: ['prescription:read', 'inventory:manage'], scope: 'tenant' },
   { href: '/billing', label: 'Billing & Finance', icon: Receipt, anyOf: ['invoice:manage', 'refund:approve'], scope: 'tenant' },
+  { href: '/abdm/records', label: 'Records from others', icon: FileDown, anyOf: ['abdm:hiu:read', 'abdm:hiu:request'], scope: 'tenant' },
   { href: '/abdm', label: 'ABDM Integration', icon: ShieldCheck, anyOf: ['abdm:status:read', 'tenant:read'] },
   { href: '/reports', label: 'Reports & Analytics', icon: LineChart, anyOf: ['report:read', 'tenant:read'] },
   { href: '/audit-logs', label: 'Audit Logs', icon: ScrollText, anyOf: ['audit:read'] },

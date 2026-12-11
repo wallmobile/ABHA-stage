@@ -1265,6 +1265,57 @@ export type EnumTransferStatusWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumTransferStatusFilter<$PrismaModel>
 }
 
+export type EnumHiuRequestStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.HiuRequestStatus | Prisma.EnumHiuRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.HiuRequestStatus[] | Prisma.ListEnumHiuRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.HiuRequestStatus[] | Prisma.ListEnumHiuRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumHiuRequestStatusFilter<$PrismaModel> | $Enums.HiuRequestStatus
+}
+
+export type EnumHiuRequestStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.HiuRequestStatus | Prisma.EnumHiuRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.HiuRequestStatus[] | Prisma.ListEnumHiuRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.HiuRequestStatus[] | Prisma.ListEnumHiuRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumHiuRequestStatusWithAggregatesFilter<$PrismaModel> | $Enums.HiuRequestStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumHiuRequestStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumHiuRequestStatusFilter<$PrismaModel>
+}
+
+export type EnumHiuArtefactStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.HiuArtefactStatus | Prisma.EnumHiuArtefactStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.HiuArtefactStatus[] | Prisma.ListEnumHiuArtefactStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.HiuArtefactStatus[] | Prisma.ListEnumHiuArtefactStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumHiuArtefactStatusFilter<$PrismaModel> | $Enums.HiuArtefactStatus
+}
+
+export type EnumHiuArtefactStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.HiuArtefactStatus | Prisma.EnumHiuArtefactStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.HiuArtefactStatus[] | Prisma.ListEnumHiuArtefactStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.HiuArtefactStatus[] | Prisma.ListEnumHiuArtefactStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumHiuArtefactStatusWithAggregatesFilter<$PrismaModel> | $Enums.HiuArtefactStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumHiuArtefactStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumHiuArtefactStatusFilter<$PrismaModel>
+}
+
+export type EnumHiuTransferStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.HiuTransferStatus | Prisma.EnumHiuTransferStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.HiuTransferStatus[] | Prisma.ListEnumHiuTransferStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.HiuTransferStatus[] | Prisma.ListEnumHiuTransferStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumHiuTransferStatusFilter<$PrismaModel> | $Enums.HiuTransferStatus
+}
+
+export type EnumHiuTransferStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.HiuTransferStatus | Prisma.EnumHiuTransferStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.HiuTransferStatus[] | Prisma.ListEnumHiuTransferStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.HiuTransferStatus[] | Prisma.ListEnumHiuTransferStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumHiuTransferStatusWithAggregatesFilter<$PrismaModel> | $Enums.HiuTransferStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumHiuTransferStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumHiuTransferStatusFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -2458,6 +2509,57 @@ export type NestedEnumTransferStatusWithAggregatesFilter<$PrismaModel = never> =
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumTransferStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumTransferStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumHiuRequestStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.HiuRequestStatus | Prisma.EnumHiuRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.HiuRequestStatus[] | Prisma.ListEnumHiuRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.HiuRequestStatus[] | Prisma.ListEnumHiuRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumHiuRequestStatusFilter<$PrismaModel> | $Enums.HiuRequestStatus
+}
+
+export type NestedEnumHiuRequestStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.HiuRequestStatus | Prisma.EnumHiuRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.HiuRequestStatus[] | Prisma.ListEnumHiuRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.HiuRequestStatus[] | Prisma.ListEnumHiuRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumHiuRequestStatusWithAggregatesFilter<$PrismaModel> | $Enums.HiuRequestStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumHiuRequestStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumHiuRequestStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumHiuArtefactStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.HiuArtefactStatus | Prisma.EnumHiuArtefactStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.HiuArtefactStatus[] | Prisma.ListEnumHiuArtefactStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.HiuArtefactStatus[] | Prisma.ListEnumHiuArtefactStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumHiuArtefactStatusFilter<$PrismaModel> | $Enums.HiuArtefactStatus
+}
+
+export type NestedEnumHiuArtefactStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.HiuArtefactStatus | Prisma.EnumHiuArtefactStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.HiuArtefactStatus[] | Prisma.ListEnumHiuArtefactStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.HiuArtefactStatus[] | Prisma.ListEnumHiuArtefactStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumHiuArtefactStatusWithAggregatesFilter<$PrismaModel> | $Enums.HiuArtefactStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumHiuArtefactStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumHiuArtefactStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumHiuTransferStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.HiuTransferStatus | Prisma.EnumHiuTransferStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.HiuTransferStatus[] | Prisma.ListEnumHiuTransferStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.HiuTransferStatus[] | Prisma.ListEnumHiuTransferStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumHiuTransferStatusFilter<$PrismaModel> | $Enums.HiuTransferStatus
+}
+
+export type NestedEnumHiuTransferStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.HiuTransferStatus | Prisma.EnumHiuTransferStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.HiuTransferStatus[] | Prisma.ListEnumHiuTransferStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.HiuTransferStatus[] | Prisma.ListEnumHiuTransferStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumHiuTransferStatusWithAggregatesFilter<$PrismaModel> | $Enums.HiuTransferStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumHiuTransferStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumHiuTransferStatusFilter<$PrismaModel>
 }
 
 

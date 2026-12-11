@@ -24,7 +24,7 @@ export default function Home() {
   const router = useRouter();
   const hasFacility = !!facility;
   const hasAnyScreen =
-    can('patient:read') || (hasFacility && (can('appointment:read') || can('lab:order:read') || can('prescription:read') || can('invoice:manage')));
+    can('patient:read') || (hasFacility && (can('appointment:read') || can('lab:order:read') || can('prescription:read') || can('invoice:manage') || can('abha:manage')));
 
   const dashRole = dashboardRoleFor(me?.roles);
   const wide = useWideWeb();
@@ -36,6 +36,7 @@ export default function Home() {
     can('appointment:read') && hasFacility && { href: '/queue', label: 'OPD queue', glyph: '🩺', tint: '#CCFBF1' },
     can('lab:order:read') && can('lab:result:record') && hasFacility && { href: '/lab', label: 'Laboratory', glyph: '🧪', tint: '#FFEDD5' },
     can('prescription:read') && hasFacility && { href: '/pharmacy', label: 'Pharmacy', glyph: '💊', tint: '#F3E8FF' },
+    can('abha:manage') && hasFacility && { href: '/abha/create', label: 'Create ABHA', glyph: '🪪', tint: '#DCFCE7' },
     can('invoice:manage') && hasFacility && { href: '/billing', label: 'Billing', glyph: '🧾', tint: '#FCE7F3' },
   ].filter(Boolean) as { href: string; label: string; glyph: string; tint: string }[];
 

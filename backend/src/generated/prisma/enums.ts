@@ -502,3 +502,38 @@ export const TransferStatus = {
 } as const
 
 export type TransferStatus = (typeof TransferStatus)[keyof typeof TransferStatus]
+
+
+export const HiuRequestStatus = {
+  SENT: 'SENT',
+  REQUESTED: 'REQUESTED',
+  GRANTED: 'GRANTED',
+  DENIED: 'DENIED',
+  EXPIRED: 'EXPIRED',
+  REVOKED: 'REVOKED',
+  FAILED: 'FAILED'
+} as const
+
+export type HiuRequestStatus = (typeof HiuRequestStatus)[keyof typeof HiuRequestStatus]
+
+
+export const HiuArtefactStatus = {
+  NOTIFIED: 'NOTIFIED',
+  GRANTED: 'GRANTED',
+  REVOKED: 'REVOKED',
+  EXPIRED: 'EXPIRED',
+  DENIED: 'DENIED'
+} as const
+
+export type HiuArtefactStatus = (typeof HiuArtefactStatus)[keyof typeof HiuArtefactStatus]
+
+
+export const HiuTransferStatus = {
+  SENT: 'SENT',
+  ACKNOWLEDGED: 'ACKNOWLEDGED',
+  RECEIVING: 'RECEIVING',
+  RECEIVED: 'RECEIVED',
+  FAILED: 'FAILED'
+} as const
+
+export type HiuTransferStatus = (typeof HiuTransferStatus)[keyof typeof HiuTransferStatus]

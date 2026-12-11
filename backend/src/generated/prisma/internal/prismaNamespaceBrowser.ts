@@ -110,7 +110,11 @@ export const ModelName = {
   InboundRequest: 'InboundRequest',
   LinkSession: 'LinkSession',
   Consent: 'Consent',
-  DataTransfer: 'DataTransfer'
+  DataTransfer: 'DataTransfer',
+  HiuConsentRequest: 'HiuConsentRequest',
+  HiuConsentArtefact: 'HiuConsentArtefact',
+  HiuDataRequest: 'HiuDataRequest',
+  HiuRecord: 'HiuRecord'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -1206,6 +1210,101 @@ export const DataTransferScalarFieldEnum = {
 } as const
 
 export type DataTransferScalarFieldEnum = (typeof DataTransferScalarFieldEnum)[keyof typeof DataTransferScalarFieldEnum]
+
+
+export const HiuConsentRequestScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  hiuId: 'hiuId',
+  patientId: 'patientId',
+  abhaAddressEnc: 'abhaAddressEnc',
+  initRequestId: 'initRequestId',
+  consentRequestId: 'consentRequestId',
+  status: 'status',
+  purposeCode: 'purposeCode',
+  purposeText: 'purposeText',
+  hiTypes: 'hiTypes',
+  accessMode: 'accessMode',
+  rangeFrom: 'rangeFrom',
+  rangeTo: 'rangeTo',
+  dataEraseAt: 'dataEraseAt',
+  hipId: 'hipId',
+  requesterName: 'requesterName',
+  error: 'error',
+  createdById: 'createdById',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  statusChangedAt: 'statusChangedAt'
+} as const
+
+export type HiuConsentRequestScalarFieldEnum = (typeof HiuConsentRequestScalarFieldEnum)[keyof typeof HiuConsentRequestScalarFieldEnum]
+
+
+export const HiuConsentArtefactScalarFieldEnum = {
+  id: 'id',
+  requestRowId: 'requestRowId',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  artefactId: 'artefactId',
+  status: 'status',
+  detailEnc: 'detailEnc',
+  signatureEnc: 'signatureEnc',
+  hipId: 'hipId',
+  hipName: 'hipName',
+  hiTypes: 'hiTypes',
+  rangeFrom: 'rangeFrom',
+  rangeTo: 'rangeTo',
+  expiresAt: 'expiresAt',
+  fetchRequestId: 'fetchRequestId',
+  fetchedAt: 'fetchedAt',
+  statusChangedAt: 'statusChangedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type HiuConsentArtefactScalarFieldEnum = (typeof HiuConsentArtefactScalarFieldEnum)[keyof typeof HiuConsentArtefactScalarFieldEnum]
+
+
+export const HiuDataRequestScalarFieldEnum = {
+  id: 'id',
+  artefactRowId: 'artefactRowId',
+  tenantId: 'tenantId',
+  facilityId: 'facilityId',
+  hiuId: 'hiuId',
+  requestedById: 'requestedById',
+  requestId: 'requestId',
+  transactionId: 'transactionId',
+  pushToken: 'pushToken',
+  status: 'status',
+  rangeFrom: 'rangeFrom',
+  rangeTo: 'rangeTo',
+  privateKeyEnc: 'privateKeyEnc',
+  nonce: 'nonce',
+  pageCount: 'pageCount',
+  pagesReceived: 'pagesReceived',
+  reason: 'reason',
+  createdAt: 'createdAt',
+  completedAt: 'completedAt'
+} as const
+
+export type HiuDataRequestScalarFieldEnum = (typeof HiuDataRequestScalarFieldEnum)[keyof typeof HiuDataRequestScalarFieldEnum]
+
+
+export const HiuRecordScalarFieldEnum = {
+  id: 'id',
+  dataRequestId: 'dataRequestId',
+  tenantId: 'tenantId',
+  patientId: 'patientId',
+  careContextReference: 'careContextReference',
+  pageNumber: 'pageNumber',
+  hiType: 'hiType',
+  media: 'media',
+  contentEnc: 'contentEnc',
+  checksumOk: 'checksumOk',
+  receivedAt: 'receivedAt'
+} as const
+
+export type HiuRecordScalarFieldEnum = (typeof HiuRecordScalarFieldEnum)[keyof typeof HiuRecordScalarFieldEnum]
 
 
 export const SortOrder = {

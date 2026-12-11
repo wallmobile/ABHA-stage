@@ -1675,3 +1675,155 @@ model DataTransfer {
   @@unique([hipId, transactionId])
   @@index([consentId])
 }
+
+// ---------------------------------------------------------------------------------------------------------
+// ABDM Milestone 3 (HIU): asking a patient's consent manager for records another provider holds.
+// ---------------------------------------------------------------------------------------------------------
+
+enum HiuRequestStatus {
+  /// Init accepted by ABDM (202); the consent request id has not arrived yet.
+  SENT
+  /// ABDM gave the request an id and the patient has been asked.
+  REQUESTED
+  GRANTED
+  DENIED
+  EXPIRED
+  REVOKED
+  /// ABDM refused the request or answered it with an error.
+  FAILED
+}
+
+/// One consent request we raised as an HIU. One request can produce several artefacts (one per HIP).
+model HiuConsentRequest {
+  id               String           @id @default(uuid()) @db.Uuid
+  tenantId         String           @db.Uuid
+  facilityId       String           @db.Uuid
+  hiuId            String
+  patientId        String           @db.Uuid
+  /// Encrypted: the patient's ABHA address.
+  abhaAddressEnc   String
+  /// REQUEST-ID of our init call. The on-init callback answers it.
+  initRequestId    String           @unique
+  /// ABDM's id for the request, from on-init.
+  consentRequestId String?          @unique
+  status           HiuRequestStatus @default(SENT)
+  purposeCode      String
+  purposeText      String
+  hiTypes          String[]
+  accessMode       String
+  rangeFrom        DateTime
+  rangeTo          DateTime
+  /// When the consent should end (dataEraseAt).
+  dataEraseAt      DateTime
+  hipId            String?
+  requesterName    String
+  error            String?
+  createdById      String           @db.Uuid
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  statusChangedAt  DateTime         @default(now())
+
+  artefacts HiuConsentArtefact[]
+
+  @@index([tenantId, facilityId, createdAt])
+  @@index([patientId])
+}
+
+enum HiuArtefactStatus {
+  /// ABDM told us the artefact exists; its details have not been fetched yet.
+  NOTIFIED
+  GRANTED
+  REVOKED
+  EXPIRED
+  DENIED
+}
+
+model HiuConsentArtefact {
+  id              String            @id @default(uuid()) @db.Uuid
+  requestRowId    String            @db.Uuid
+  tenantId        String            @db.Uuid
+  facilityId      String            @db.Uuid
+  artefactId      String            @unique
+  status          HiuArtefactStatus @default(NOTIFIED)
+  /// The consent detail as ABDM sent it, encrypted. The signature is stored but never shown as verified.
+  detailEnc       String?
+  signatureEnc    String?
+  hipId           String?
+  hipName         String?
+  hiTypes         String[]
+  rangeFrom       DateTime?
+  rangeTo         DateTime?
+  expiresAt       DateTime?
+  fetchRequestId  String?
+  fetchedAt       DateTime?
+  statusChangedAt DateTime          @default(now())
+  createdAt       DateTime          @default(now())
+
+  request      HiuConsentRequest @relation(fields: [requestRowId], references: [id])
+  dataRequests HiuDataRequest[]
+
+  @@index([requestRowId])
+}
+
+enum HiuTransferStatus {
+  /// Request sent to ABDM (202); the transaction id has not arrived yet.
+  SENT
+  /// ABDM gave a transaction id; the HIP has not pushed records yet.
+  ACKNOWLEDGED
+  /// Some pages have arrived.
+  RECEIVING
+  /// Every page arrived, decrypted and checked.
+  RECEIVED
+  FAILED
+}
+
+/// One health-information request under one artefact. Holds our one-time private key until the transfer ends.
+model HiuDataRequest {
+  id               String            @id @default(uuid()) @db.Uuid
+  artefactRowId    String            @db.Uuid
+  tenantId         String            @db.Uuid
+  facilityId       String            @db.Uuid
+  hiuId            String
+  requestedById    String            @db.Uuid
+  /// REQUEST-ID of our call. The on-request callback answers it.
+  requestId        String            @unique
+  transactionId    String?           @unique
+  /// Secret part of the data push address: the only way a push is accepted for this request.
+  pushToken        String            @unique
+  status           HiuTransferStatus @default(SENT)
+  rangeFrom        DateTime
+  rangeTo          DateTime
+  /// Our Curve25519 private key (encrypted) and nonce for this request. Cleared when the transfer ends.
+  privateKeyEnc    String?
+  nonce            String
+  pageCount        Int?
+  pagesReceived    Int               @default(0)
+  reason           String?
+  createdAt        DateTime          @default(now())
+  completedAt      DateTime?
+
+  artefact HiuConsentArtefact @relation(fields: [artefactRowId], references: [id])
+  records  HiuRecord[]
+
+  @@index([artefactRowId])
+}
+
+/// A record received from a HIP, decrypted and stored encrypted with our own key.
+model HiuRecord {
+  id                   String   @id @default(uuid()) @db.Uuid
+  dataRequestId        String   @db.Uuid
+  tenantId             String   @db.Uuid
+  patientId            String   @db.Uuid
+  careContextReference String
+  pageNumber           Int
+  hiType               String?
+  media                String
+  contentEnc           String
+  checksumOk           Boolean
+  receivedAt           DateTime @default(now())
+
+  dataRequest HiuDataRequest @relation(fields: [dataRequestId], references: [id])
+
+  @@unique([dataRequestId, pageNumber, careContextReference])
+  @@index([tenantId, patientId])
+}
