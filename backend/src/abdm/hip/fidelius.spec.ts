@@ -52,6 +52,13 @@ describe('ABDM record encryption (Fidelius-compatible)', () => {
     expect(decrypt(viaSpki, hiu, { publicKey: hip.publicKey, nonce: hip.nonce }).toString()).toBe(PLAIN);
   });
 
+  it('reads the example key printed in ABDM\'s own documentation (a raw point, though the schema text says X.509), and its X.509 wrapping', () => {
+    const docsExample = 'BFN7KTdOT0jIAExG2A8Jg+01wMPWxptiGqwHRVvtiVEsUq2FR7P2UdqZxJyPJSeR6muai21iQhasNxnhh8I5M+g=';
+    expect(Buffer.from(docsExample, 'base64')).toHaveLength(65);
+    const q = decodePublicKey(docsExample);
+    expect(decodePublicKey(encodeSpki(docsExample))).toEqual(q);
+  });
+
   it('refuses to wrap a key that is not a valid point', () => {
     const bad = Buffer.from(requester.publicKey, 'base64');
     bad[64] = bad[64]! ^ 1;

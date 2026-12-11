@@ -36,12 +36,12 @@ Public (unauthenticated) ABDM-facing routes: 6 in `HiuCallbackController`/`HiuDa
 |---|---|---|---|
 | M1 ABHA | Broad, careful | Never run | Simulator-validated only |
 | M2 HIP | Broad | Never run | Simulator-validated only; blocked by bridge registration, callback auth, SMS OTP |
-| M3 HIU | Built 2026-12-11 | Never run | Simulator-validated only; likely key-format defect (G-14) |
+| M3 HIU | Built 2026-12-11 | Never run | Simulator-validated only; `keyValue` encoding ambiguous in ABDM docs (I-1) |
 | M4 Registry | **Nothing** (only a manual `hipId` field) | n/a | Missing |
 | Patient app/portal | **Nothing** | n/a | Missing |
 | Production readiness | No Docker/nginx, no STQC/WASA, no secret manager | n/a | Not started |
 
-The three biggest risks, in order: (1) inbound callbacks are not authenticated, only checked for the presence of a bearer string; (2) the bridge URL is never registered with ABDM, so no callback can ever arrive; (3) the HIU public key is sent as a raw point where the docs say X.509 SubjectPublicKeyInfo.
+The three biggest risks, in order: (1) inbound callbacks are not authenticated, only checked for the presence of a bearer string; (2) the bridge URL is never registered with ABDM, so no callback can ever arrive; (3) the `keyValue` encoding is ambiguous in ABDM's docs (schema says X.509 SubjectPublicKeyInfo, its example is a raw point); both forms are now readable and the HIU request sends X.509, to be settled in the sandbox.
 
 ---
 
@@ -99,7 +99,7 @@ Every item below must be replaced or proven against the real sandbox.
 
 | ID | Finding | Location | Evidence | Priority |
 |---|---|---|---|---|
-| I-1 | HIU `keyValue` is sent as a raw 65-byte uncompressed point. The docs describe `keyValue` as Base64 **X.509 SubjectPublicKeyInfo**. | `hiu.service.ts:187` using `fidelius.ts:85 encodePoint` | Docs (M3 health-information request page). The decoder accepts both forms inbound, but the outbound HIU key is raw | **Critical** (will likely make every real HIP fail to decrypt) |
+| I-1 | HIU `keyValue` encoding is ambiguous in ABDM's docs. Schema text (M2 page 09, M3 request page): Base64 **X.509 SubjectPublicKeyInfo**. The curl example on page 09 is a 65-byte **raw point** (valid on Fidelius's curve). We sent raw; as of 2026-12-11 the HIU request sends X.509 (schema text). The HIP push (M2 page 10) has no `keyValue` description and keeps raw. | `hiu.service.ts`, `hip/data-flow.service.ts`, `fidelius.ts` | Docs contradict themselves; Fidelius accepts both forms. **Not a confirmed defect**; settle in the sandbox | Medium (was rated Critical on the schema text alone; that overstated it) |
 | I-2 | `curve: 'curve25519'` lowercase; the docs' prose says `Curve25519`, its own curl example uses lowercase | `hiu.service.ts:186` | Docs inconsistent | Medium, confirm in sandbox |
 | I-3 | `X-HIU-ID` is sent on consent init (via `hiecm` extra headers), the docs list only REQUEST-ID, TIMESTAMP, X-CM-ID for init | `hiu.service.ts:~140` | Docs, consent init page | Low (extra header is probably harmless; confirm) |
 | I-4 | Callback status codes: code answers 200 on some and 202 on others; docs disagree with themselves (callback pages say 200, M2 journey text says 202) | `hiecm-callback.controller.ts` | Docs | Medium, test in sandbox |
@@ -350,7 +350,7 @@ No part of this is done. **This platform is not certified for any milestone.**
 |---|---|---|---|
 | 1 | **Callback authenticity**: get NHA's answer, implement verification, rewrite the 5 `/^Bearer/` checks into one shared verifier | G-1, D-3 | Public endpoints are open to forgery today; everything else builds on them |
 | 2 | **Bridge registration client + admin action + status check** | G-3, M2-1 | Without it no callback ever arrives |
-| 3 | **Fix HIU `keyValue` to SPKI**, add the Java-decrypt test | I-1, I-2 | Defect that breaks every real M3 transfer |
+| 3 | ~~Fix HIU `keyValue` to SPKI~~ done 2026-12-11 (Java cross-check still to run); confirm in sandbox | I-1, I-2 | Docs ambiguous, see I-1 |
 | 4 | **Sandbox switch dry run**: set credentials, `ABDM_MODE=sandbox`, call `sessions` and `certificate`, record real responses | S-1..S-3, S-7 | First real evidence; sources contract fixtures |
 | 5 | **M1 in sandbox** against the NHA workbook | M1-1..M1-9 | Smallest certification slice; the workbook exists |
 | 6 | M4 minimum: facility dedupe/register, `MutipleHRPAddUpdateServices`, HFR lookup in the mapping screen | M4-1, M4-2, M4-5, D-1 | Needed for M2/M3 |

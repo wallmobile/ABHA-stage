@@ -190,6 +190,7 @@ export class HiuService {
           dateRange: { from: from.toISOString(), to: to.toISOString() },
           dataPushUrl: dataPushUrl(base, pushToken),
           keyMaterial: {
+            // keyValue: X.509 SubjectPublicKeyInfo, as the schema text says. ABDM's own example is a raw point; see docs/abdm/m3-hiu-implementation.md (open point 1).
             cryptoAlg: 'ECDH', curve: 'curve25519',
             dhPublicKey: { expiry: new Date(this.clock.now().getTime() + KEY_LIFE_MS).toISOString(), parameters: 'Curve25519/32byte random key', keyValue: keys.publicKeySpki },
             nonce: keys.nonce,

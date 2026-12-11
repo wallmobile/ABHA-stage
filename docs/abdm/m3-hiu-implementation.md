@@ -44,7 +44,7 @@ Simulator: an address starting `deny` is denied, `expire` expires, `pending` wai
 
 ## Open points (not confirmed against the sandbox)
 
-1. `dhPublicKey.keyValue`: the page says X.509 SubjectPublicKeyInfo, its example is a raw point. We send the raw point (as the HIP side does); `fidelius.decodePublicKey` reads both.
+1. `dhPublicKey.keyValue`: ABDM's own pages contradict themselves. The schema text (M2 page 09 `hiRequest.keyMaterial.dhPublicKey.keyValue`, and the M3 health-information request page) says "Base64 encoded, in X.509 SubjectPublicKeyInfo form"; the curl example on page 09 is a 65-byte raw point (`BFN7…`, first byte 0x04, a valid point on Fidelius's curve). The HIU request now sends **X.509 SubjectPublicKeyInfo**, following the written schema; the Fidelius reference tool and `fidelius.decodePublicKey` accept both forms, so a Fidelius-based HIP reads either. The HIP push (M2 page 10) has no description of `keyValue`, only "in the same shape as the requester's keyMaterial", so it keeps the raw point. **Unresolved until a real sandbox exchange: if a HIP rejects the X.509 form, switch the HIU request back to the raw point (one line, `hiu.service.ts`).**
 2. `hiRequest.nonce`: documented as optional but described as required; we always send it (32 random bytes, base64).
 3. The HIP's push body (`pageNumber`, `pageCount`, `entries[]`, `keyMaterial`) was not found as an API page; we follow the M2 transfer shape our own HIP side sends. Without `pageCount` a push is treated as one page.
 4. `sessionStatus` FAILED and `hiStatus` ERRORED for a failed transfer are used as the page describes them for the HIU; confirm in the sandbox.

@@ -297,6 +297,8 @@ export class DataFlowService implements OnModuleInit {
       const doc = await this.prisma.fhirDocument.findUnique({ where: { id: rec.documentId } });
       if (!doc || doc.supersededAt) continue; // replaced since the request: the newer version is not part of this request
       const content = JSON.stringify(this.fhir.read(doc));
+      // keyValue stays the raw point: the transfer schema (M2 page 10) does not describe its encoding, only that it has the
+      // requester's shape, and ABDM's example of that shape is a raw point. Readers built on Fidelius accept both forms.
       const own = generateKeyMaterial();
       const page = {
         pageNumber: i, pageCount: records.length, transactionId: t.transactionId,
